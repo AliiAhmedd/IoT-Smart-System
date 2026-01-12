@@ -1,35 +1,52 @@
+import { HapticTab } from '@/components/haptic-tab';
+import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+export default function TabLayout(){
+    return(
+        <Tabs
+        screenOptions={({ route }) => ({
+            headerShown:false,
+            //tabBarButton:HapticTab,
+            tabBarIcon:({focused,size,color})=>{
+            let iconName : keyof typeof Ionicons.glyphMap;
+            switch (route.name) {
+            case "settings":
+              iconName = focused ? "hammer" : "hammer-outline";
+              break;
+            case "register":
+              iconName = focused ? "log-in" : "log-in-outline";
+              break;
+            case "index":
+              iconName = focused ? "map" : "map-outline";
+              break;
+            default:
+              iconName = "ellipse-outline";
+            }
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+            return <Ionicons name={iconName} size={size} color={color} aria-label={route.name}/>;
+            }
+            })}>
+            <Tabs.Screen
+            name='index'
+            options={{
+                title: 'Map'
+            }}
+            />
 
-  return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-    </Tabs>
-  );
+            <Tabs.Screen
+                name="register"
+                options={{
+                    title:"Register"
+                }}
+                />
+            <Tabs.Screen
+                name='settings'
+                options={{
+                    title:"Settings"
+                }}
+                />
+        </Tabs>
+    )
 }
