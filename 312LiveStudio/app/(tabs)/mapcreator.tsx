@@ -1,11 +1,33 @@
-import { useState } from "react";
-import { TextInput, Text, View, } from "react-native";
+import React, { useCallback, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import GridMap from "../../components/GridMap";
 
 export default function mapCreator() {
   const [rows, setRows] = useState("");
   const [cols, setCols] = useState("");
-
+  const [selected,setSelected] = useState<Set<number>>(new Set());
+  const cellSize=16;
+  const handleCellPress = useCallback((index:number)=>{
+    console.log("Cell pressed:", index);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if(next.has(index)) next.delete(index); // deselect
+      else next.add(index);
+      console.log("Selected cells:", Array.from(next));
+      //next(index).style.backgroundColor = "#2069f1";
+      return next;
+      
+    });
+  },[]);
+  const clearSelection = ()=>{
+    console.log("Clearing selection");
+    setSelected(new Set());
+  }
+  const saveRoom = ()=>{
+    console.log("Saving Room");
+    
+  }
   return (
     <SafeAreaView
       style={{
@@ -36,8 +58,21 @@ export default function mapCreator() {
       />
 
       {/*add validation*/}
+      <GridMap
+        rows = {parseInt(rows) || 0}
+        cols = {parseInt(cols) || 0}
+        cellSize= {48}
+        selected = {selected}
+        onCellPress = {handleCellPress}
+      />
+      <View>
 
-      
+      <Pressable
+        onPress={clearSelection}
+        >
+          Clear Selection
+        </Pressable>
+      </View>
 
     </SafeAreaView>
   );
