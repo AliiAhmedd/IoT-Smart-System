@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import GridMap from "../../components/GridMap";
 
@@ -66,14 +66,27 @@ export default function mapCreator() {
         onCellPress = {handleCellPress}
       />
       <View>
-
+        <Pressable
+          onPress={saveRoom}
+        >
+          <Text>
+            Add Room
+          </Text>
+        </Pressable>      
       <Pressable
         onPress={clearSelection}
         >
-          Clear Selection
+          <Text style={styles.clearBtn}>
+            Clear Selection
+          </Text>
         </Pressable>
       </View>
-
+      <popupForm />
     </SafeAreaView>
   );
 }
+const styles = StyleSheet.create({
+  clearBtn:{
+    color:'red'
+  }
+})
