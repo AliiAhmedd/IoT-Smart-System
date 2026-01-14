@@ -1,8 +1,8 @@
-import React, { useCallback, useState } from 'react';
-import { Pressable, Text, TextInput, View, StyleSheet, Alert, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import GridMap from '@/components/GridMap';
 import { useRooms } from '@/contexts/RoomContext';
+import React, { useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function MapCreator() {
   const { rooms, addRoom, removeRoom, updateRoomCapacity } = useRooms();
@@ -10,20 +10,44 @@ export default function MapCreator() {
   const [cols, setCols] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [roomName, setRoomName] = useState('');
-  const [maxCapacity, setMaxCapacity] = useState('2');
+  const [maxCapacity, setMaxCapacity] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [saved,setSaved] = useState<Set<number>>(new Set());
+  
 
   const cellSize = 16;
 
-  const handleCellPress = useCallback((index: number) => {
+  const handleCellPress = useCallback((index:number)=>{
+    console.log("Saved Cells:", Array.from(saved));
+    console.log("Cell pressed:", index);
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
+      if(saved.has(index)) {
+        console.log("Cell is saved, cannot select:", index);
+        return next; 
+      }
+      if(next.has(index) ) next.delete(index); // deselect
       else next.add(index);
+      console.log("Selected cells:", Array.from(next));
+      //next(index).style.backgroundColor = "#2069f1";
       return next;
+      
     });
-  }, []);
-
+  },[saved]);
+    const saveRoom = ()=>{
+    console.log("Saving Room");
+    console.log("Room Name:", roomName);
+    console.log("Max Occupancy:", maxCapacity);
+    console.log("Selected Cells:", Array.from(selected));
+    setSaved(prev => new Set([...prev, ...selected]));
+    
+    // clear form.
+    setRoomName("");
+    setMaxCapacity("");
+    setSelected(new Set());
+    setShowAddForm(false);
+    
+  }
   const clearSelection = () => {
     setSelected(new Set());
   };
@@ -48,9 +72,10 @@ export default function MapCreator() {
 
     try {
       await addRoom(roomName.trim(), capacity);
+      setSaved(prev => new Set([...prev, ...selected]));
       Alert.alert('Success', 'Room added successfully');
       setRoomName('');
-      setMaxCapacity('2');
+      setMaxCapacity('');
       setShowAddForm(false);
     } catch (error) {
       Alert.alert('Error', 'Failed to add room');
@@ -172,6 +197,7 @@ export default function MapCreator() {
                 rows={parseInt(rows) || 0}
                 cols={parseInt(cols) || 0}
                 cellSize={48}
+                saved={saved}
                 selected={selected}
                 onCellPress={handleCellPress}
               />
