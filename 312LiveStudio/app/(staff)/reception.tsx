@@ -1,19 +1,19 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
-  Pressable,
-  Alert,
-  Modal,
-  FlatList,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useVisitors } from '@/contexts/VisitorContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRooms } from '@/contexts/RoomContext';
+import { useVisitors } from '@/contexts/VisitorContext';
+import React, { useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors } = useVisitors();
@@ -207,7 +207,7 @@ export default function Reception() {
                 onPress={handleCheckOut}
                 disabled={!selectedVisitorId}
               >
-                <Text style={styles.buttonText}>Check Out Selected</Text>
+                <Text style={styles.buttonText}>Check Out</Text>
               </Pressable>
             </>
           ) : (

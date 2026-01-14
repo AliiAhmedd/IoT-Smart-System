@@ -1,5 +1,6 @@
 import GridMap from '@/components/GridMap';
 import { useRooms } from '@/contexts/RoomContext';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,17 @@ export default function MapCreator() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [saved,setSaved] = useState<Set<number>>(new Set());
   
-
+  type Room = {
+    roomName: String;
+    maxOccupancy: number;
+    cells:number[]
+  }
+  type MapLayout ={
+    rows:number;
+    columns:number;
+    rooms:Room[]; // arr of rooms
+  }
+  const API_HOST ="http://hospital-server:3000"
   const cellSize = 16;
 
   const handleCellPress = useCallback((index:number)=>{
@@ -83,6 +94,8 @@ export default function MapCreator() {
   };
 
   const handleRemoveRoom = (roomId: string, roomName: string) => {
+    console.log("Removing Room:", roomId, roomName);
+
     Alert.alert(
       'Remove Room',
       `Are you sure you want to remove ${roomName}?`,
@@ -97,6 +110,7 @@ export default function MapCreator() {
               Alert.alert('Success', 'Room removed successfully');
             } catch (error) {
               Alert.alert('Error', 'Failed to remove room');
+              console.log("Error Removing Room: ",error);
             }
           },
         },
@@ -111,7 +125,9 @@ export default function MapCreator() {
     setEditingRoomId(roomId);
     setEditCapacity(currentCapacity.toString());
   };
-
+  const showInstructions= () =>{
+    Alert.alert(`1. Select the map size \n 2. Select squares for the room, then press "Add Room" \n 3. Fill in details and press "Save Room"`);
+  }
   const saveCapacityUpdate = async () => {
     if (!editingRoomId) return;
 
@@ -135,6 +151,9 @@ export default function MapCreator() {
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
+          <Pressable onPress={showInstructions}>          
+            <Ionicons name="help" style={{ fontSize: 24 }}/>
+          </Pressable>
           <Text style={styles.title}>Map Creator</Text>
           <Pressable
             style={styles.addButton}
@@ -173,7 +192,7 @@ export default function MapCreator() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Visual Map Creator</Text>
           <Text style={styles.helperText}>
-            Set grid dimensions to visualize room layout
+            Set grid dimensions to visualise room layout
           </Text>
           <View style={styles.inputRow}>
             <TextInput
@@ -206,6 +225,17 @@ export default function MapCreator() {
               </Pressable>
             </View>
           )}
+            <View style={styles.keyContainer}>
+              <View style={styles.keyItem}>
+                <View style={[styles.keyBox, styles.selected]} />
+                <Text style={styles.label}>Selected</Text>
+              </View>
+          
+              <View style={styles.keyItem}>
+                <View style={[styles.keyBox, styles.saved]} />
+                <Text style={styles.label}>Saved</Text>
+              </View>
+            </View>
         </View>
 
         {/* Room List */}
@@ -281,6 +311,31 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+    keyContainer: {
+    flexDirection: "row",
+    gap: 16,
+    marginVertical: 8,
+    alignItems: "center",
+  },
+  keyItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  keyBox: {
+    width: 14,
+    height: 14,
+    borderRadius: 3,
+  },
+  selected: {
+    backgroundColor: "#2069f1",
+  },
+  saved: {
+    backgroundColor: "#52ec5f",
+  },
+  label: {
+    fontSize: 12,
   },
   header: {
     flexDirection: 'row',
