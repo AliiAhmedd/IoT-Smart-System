@@ -6,7 +6,6 @@ type gridMapProps={
     cols:number;
     cellSize:number;
     selected:Set<number>;
-    saved:Set<number>;
     onCellPress:(index:number) => void;
 }
 type gridCell={
@@ -14,17 +13,16 @@ type gridCell={
     selected:boolean;
     onPress:(index:number)=>void;
     size:number;
-    saved:boolean;
 }
 
-const Cell = memo(function Cell({index,selected,saved,size, onPress}:gridCell) {
+const Cell = memo(function Cell({index,selected,size, onPress}:gridCell) {
       
         return(
-        <Pressable onPress={()=> onPress(index)} style={[styles.cell, { width: size, height: size }, selected && styles.cellSelected, saved && styles.cellSaved]}/>
+        <Pressable onPress={()=> onPress(index)} style={[styles.cell, { width: size, height: size }, selected && styles.cellSelected]}/>
         );
 });
 
-export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:gridMapProps ){
+export default function GridMap({rows,cols,cellSize,selected,onCellPress}:gridMapProps ){
   const total = rows * cols;
   const indices = useMemo(()=> Array.from({length:total},(_,i)=>i),[total]);
   return (
@@ -34,7 +32,6 @@ export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:
           key={i}
           index={i}
           selected={selected.has(i)}
-          saved={saved.has(i)}
           size={cellSize}
           onPress={() => onCellPress(i)}/>
       ))}
@@ -55,7 +52,4 @@ const styles = StyleSheet.create({
   cellSelected: {
     backgroundColor: "#2069f1",
   },
-  cellSaved:{
-    backgroundColor: "#52ec5f",
-  }
 });
