@@ -55,19 +55,64 @@ export default function mapCreator() {
   }
   return (
     <SafeAreaView
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
+      style={styles.page}
     >
-      <View>
-      <Text>To Add your first room:</Text>
-      <Text>1. Select the Map Size</Text>
-      <Text>2. Add a room by selecting the squares for this room then press "Add Room"</Text>
-      <Text>3. Fill in the room details and press "Save Room"</Text>
+      <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Map Creator</Text>
+        <Text style={styles.subtitle}>
+            Pick a map size, select cells for a room, then save it.
+        </Text>
       </View>
-      <Text>Map</Text>
+      {/*Instructions*/}
+      <View style={styles.card}>
+          <Text style={styles.cardTitle}>How it works</Text>
+          <View style={styles.steps}>
+            <Text style={styles.stepText}>1. Select the map size</Text>
+            <Text style={styles.stepText}>
+              2. Select squares for the room, then press "Add Room"
+            </Text>
+            <Text style={styles.stepText}>
+              3. Fill in details and press "Save Room"
+            </Text>
+          </View>
+        </View>
+        {/*Map Size Entry*/}
+      <View style={styles.card}>
+          <Text style={styles.cardTitle}>Map Size</Text>
+
+          <View style={styles.inputRow}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Rows</Text>
+              <TextInput
+                accessible={true}
+                accessibilityLabel="Rows Input"
+                style={styles.input}
+                value={rows}
+                onChangeText={(rows) => setRows(rows)}
+                keyboardType="numeric"
+                placeholder="e.g. 10"
+                placeholderTextColor="#9ca3af"
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Columns</Text>
+              <TextInput
+                accessible={true}
+                accessibilityLabel="Columns Input"
+                style={styles.input}
+                value={cols}
+                onChangeText={(cols) => setCols(cols)}
+                keyboardType="numeric"
+                inputMode="numeric"
+                placeholder="e.g. 12"
+                placeholderTextColor="#9ca3af"
+              />
+            </View>
+          </View>
+        </View>
+      {/* <Text>Map</Text>
       <TextInput 
         accessible={true}
         accessibilityLabel="Rows Input"
@@ -86,60 +131,75 @@ export default function mapCreator() {
         keyboardType="numeric"
         inputMode="numeric"
         placeholder="Columns:"
-      />
+      /> */}
 
-      {/*add validation*/}
-      <GridMap
-        rows = {parseInt(rows) || 0}
-        cols = {parseInt(cols) || 0}
-        cellSize= {48}
-        selected = {selected}
-        saved = {saved}
-        onCellPress = {handleCellPress}
-      />
-      <View>
+      {/*add validation -> before submitting*/}
+      <View style={styles.gridWrap}>
+        <GridMap
+          rows = {parseInt(rows) || 0}
+          cols = {parseInt(cols) || 0}
+          cellSize= {48}
+          selected = {selected}
+          saved = {saved}
+          onCellPress = {handleCellPress}
+        />
+      </View>
+
+      <View style={styles.actionsRow}>
         <Pressable
+          style={styles.primaryBtn}
           onPress={()=>setShowForm(true)}
         >
-          <Text>
+          <Text style={styles.primaryBtnText}>
             Add Room
           </Text>
         </Pressable>      
       <Pressable
+        style={styles.ghostBtn}
         onPress={clearSelection}
         >
-          <Text style={styles.clearBtn}>
+          <Text style={styles.ghostBtnText}>
             Clear Selection
           </Text>
         </Pressable>
       </View>
       {showForm && (
-        <View>
-          <Text>Room Name:
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Room Details</Text>
+          <View style={styles.formGroup}>
+          <Text style={styles.inputLabel}>Room Name:
             <TextInput
                 value={roomName}
                 accessible={true}
                 accessibilityLabel="Room Name Input"
                 onChangeText={(roomName)=>setRoomName(roomName)}
-                placeholder='...'
+                placeholder='e.g. Ward A'
+                style={styles.input}
             ></TextInput>
         </Text>
-        <Text>Room Max Occupancy:
+        </View>
+        <View style={styles.formGroup}>
+        <Text style={styles.inputLabel}> Max Occupancy:
             <TextInput
                 value={maxOccupancy}
                 accessible={true}
                 accessibilityLabel="Room Max Occupancy Input"
                 onChangeText={(maxOccupancy)=>setMaxOccupancy(maxOccupancy)}
-                placeholder='...'
+                placeholder='e.g. 4'
+                keyboardType="numeric"
+                style={styles.input}
             ></TextInput>
         </Text>
+        </View>
         <Pressable
+          style={styles.primaryBtn}
           onPress={saveRoom}
         >
-          <Text>
+          <Text style={styles.primaryBtnText}>
             Save Room
           </Text>
         </Pressable>
+        
         </View>)}
 
         <Pressable
@@ -159,6 +219,7 @@ export default function mapCreator() {
         <View style={[styles.keyBox, styles.saved]} />
         <Text style={styles.label}>Saved</Text>
       </View>
+    </View>
     </View>
     </SafeAreaView>
   );
@@ -191,5 +252,148 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
+  },
+  page: {
+    flex: 1,
+    backgroundColor: "#f3f4f6",
+  },
+  container: {
+    flex: 1,
+    padding: 16,
+    gap: 12,
+  },
+
+  header: {
+    paddingHorizontal: 4,
+    gap: 6,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#111827",
+  },
+  subtitle: {
+    fontSize: 13,
+    color: "#6b7280",
+    lineHeight: 18,
+  },
+
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    gap: 10,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#111827",
+  },
+
+  steps: {
+    gap: 6,
+  },
+  stepText: {
+    fontSize: 13,
+    color: "#374151",
+    lineHeight: 18,
+  },
+
+  inputRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  inputGroup: {
+    flex: 1,
+    gap: 6,
+  },
+  inputLabel: {
+    fontSize: 12,
+    color: "#6b7280",
+    fontWeight: "700",
+  },
+  input: {
+    height: 44,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: "#f9fafb",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.10)",
+    color: "#111827",
+    fontSize: 14,
+  },
+
+  cardHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  gridWrap: {
+    padding: 10,
+    borderRadius: 14,
+    backgroundColor: "#f9fafb",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.06)",
+    alignSelf: "flex-start",
+  },
+
+  actionsRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  primaryBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#111827",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.12)",
+  },
+  primaryBtnText: {
+    color: "#ffffff",
+    fontWeight: "800",
+    fontSize: 14,
+  },
+
+  ghostBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.10)",
+  },
+  ghostBtnText: {
+    color: "#111827",
+    fontWeight: "800",
+    fontSize: 14,
+  },
+
+  formGroup: {
+    gap: 6,
+  },
+
+  debugBtn: {
+    alignSelf: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  debugBtnText: {
+    color: "#6b7280",
+    fontSize: 12,
+    textDecorationLine: "underline",
+  },
+  keyLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#111827",
   },
 })

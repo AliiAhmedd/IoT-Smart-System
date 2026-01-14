@@ -44,13 +44,18 @@ export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:
 }
 
 const styles = StyleSheet.create({
-    grid: {
+  grid: {
     flexDirection: "row",
     flexWrap: "wrap",
+    backgroundColor: "#f9fafb",
+    borderRadius: 12,
+    borderColor: "rgba(0,0,0,0.08)",
   },
   cell: {
     borderWidth: 1,
-    borderColor: "#ccc",
+    borderColor: "rgba(0,0,0,0.12)",
+    backgroundColor: "#ffffff",
+    borderRadius: 4,
   },
   cellSelected: {
     backgroundColor: "#2069f1",
