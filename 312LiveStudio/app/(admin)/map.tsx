@@ -1,0 +1,210 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRooms } from '@/contexts/RoomContext';
+import { useVisitors } from '@/contexts/VisitorContext';
+
+export default function Map() {
+  const { rooms, getRoomById } = useRooms();
+  const { activeVisitors, getVisitorsByRoom } = useVisitors();
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollView}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Room Map</Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Room Overview</Text>
+          <View style={styles.roomGrid}>
+            {rooms.map((room) => {
+              const roomVisitors = getVisitorsByRoom(room.id);
+              const isOccupied = roomVisitors.length > 0;
+              const isFull = roomVisitors.length >= room.maxCapacity;
+              
+              return (
+                <View
+                  key={room.id}
+                  style={[
+                    styles.roomCard,
+                    isFull ? styles.roomFull : isOccupied ? styles.roomOccupied : styles.roomAvailable,
+                  ]}
+                >
+                  <Text style={styles.roomName}>{room.name}</Text>
+                  <Text style={styles.roomCapacity}>
+                    {roomVisitors.length}/{room.maxCapacity}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.roomStatus,
+                      isFull ? styles.statusFull : isOccupied ? styles.statusOccupied : styles.statusAvailable,
+                    ]}
+                  >
+                    {isFull ? 'Full' : isOccupied ? 'Occupied' : 'Available'}
+                  </Text>
+                  {roomVisitors.length > 0 && (
+                    <View style={styles.visitorsList}>
+                      {roomVisitors.map((visitor) => (
+                        <Text key={visitor.id} style={styles.visitorName}>
+                          {visitor.name}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Statistics</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{rooms.length}</Text>
+              <Text style={styles.statLabel}>Total Rooms</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>
+                {rooms.filter((r) => {
+                  const visitors = getVisitorsByRoom(r.id);
+                  return visitors.length > 0;
+                }).length}
+              </Text>
+              <Text style={styles.statLabel}>Occupied</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>
+                {rooms.filter((r) => {
+                  const visitors = getVisitorsByRoom(r.id);
+                  return visitors.length < r.maxCapacity;
+                }).length}
+              </Text>
+              <Text style={styles.statLabel}>Available</Text>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  header: {
+    padding: 20,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  section: {
+    backgroundColor: '#fff',
+    margin: 16,
+    padding: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 16,
+  },
+  roomGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  roomCard: {
+    width: '30%',
+    minWidth: 120,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+  },
+  roomAvailable: {
+    backgroundColor: '#e8f5e9',
+    borderColor: '#4caf50',
+  },
+  roomOccupied: {
+    backgroundColor: '#fff3e0',
+    borderColor: '#ff9800',
+  },
+  roomFull: {
+    backgroundColor: '#ffebee',
+    borderColor: '#f44336',
+  },
+  roomName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+  },
+  roomCapacity: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2069f1',
+    marginBottom: 4,
+  },
+  roomStatus: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  statusAvailable: {
+    color: '#4caf50',
+  },
+  statusOccupied: {
+    color: '#ff9800',
+  },
+  statusFull: {
+    color: '#f44336',
+  },
+  visitorsList: {
+    width: '100%',
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+  },
+  visitorName: {
+    fontSize: 11,
+    color: '#666',
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  statItem: {
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#2069f1',
+    marginBottom: 8,
+  },
+  statLabel: {
+    fontSize: 14,
+    color: '#666',
+  },
+});
