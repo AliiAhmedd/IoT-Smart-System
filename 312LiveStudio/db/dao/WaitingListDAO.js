@@ -1,16 +1,7 @@
-/**
- * Waiting List Data Access Object
- * Handles all database operations for the hospital waiting list/queue system
- */
-
 import { executeQuery, executeStatement } from '../db';
 
 export class WaitingListDAO {
-  /**
-   * Get all waiting list entries
-   * @param {Object} filters - Optional filters
-   * @returns {Promise<Array>} Array of waiting list entries
-   */
+
   static async getAllWaitingEntries(filters = {}) {
     let sql = `
       SELECT wl.*,
@@ -57,7 +48,7 @@ export class WaitingListDAO {
    * @returns {Promise<Object|null>} Waiting list entry or null
    */
   static async getWaitingEntryById(waitingID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT wl.*,
         v.name as visitorName,
         s.name as staffName,
@@ -70,8 +61,7 @@ export class WaitingListDAO {
       INNER JOIN staff s ON wl.requestedStaffID = s.staffID
       LEFT JOIN room w ON s.currentRoomID = w.roomID
       WHERE wl.waitingID = ?
-    `;
-    const results = await executeQuery(sql, [waitingID]);
+    `, [waitingID]);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -89,21 +79,18 @@ export class WaitingListDAO {
     } = waitingData;
 
     // Check if staff is available
-    const staffSql = 'SELECT * FROM staff WHERE staffID = ?';
-    const staff = await executeQuery(staffSql, [requestedStaffID]);
+    const staff = await executeQuery('SELECT * FROM staff WHERE staffID = ?', [requestedStaffID]);
     
     if (staff.length === 0) {
       throw new Error('Requested staff member not found');
     }
 
-    const sql = `
+    const result = await executeStatement(`
       INSERT INTO waiting_list (
         visitorID, requestedStaffID, urgency, reason
       )
       VALUES (?, ?, ?, ?)
-    `;
-
-    const result = await executeStatement(sql, [
+    `, [
       visitorID, requestedStaffID, urgency, reason
     ]);
 
@@ -130,13 +117,11 @@ export class WaitingListDAO {
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const values = fields.map(field => updates[field]);
     
-    const sql = `
+    await executeStatement(`
       UPDATE waiting_list 
       SET ${setClause}
       WHERE waitingID = ?
-    `;
-    
-    await executeStatement(sql, [...values, waitingID]);
+    `, [...values, waitingID]);
     return await this.getWaitingEntryById(waitingID);
   }
 
@@ -181,8 +166,7 @@ export class WaitingListDAO {
    * @returns {Promise<boolean>} Success status
    */
   static async deleteWaitingEntry(waitingID) {
-    const sql = 'DELETE FROM waiting_list WHERE waitingID = ?';
-    await executeStatement(sql, [waitingID]);
+    await executeStatement('DELETE FROM waiting_list WHERE waitingID = ?', [waitingID]);
     return true;
   }
 
@@ -205,7 +189,7 @@ export class WaitingListDAO {
    * @returns {Promise<Object|null>} Next waiting list entry or null
    */
   static async getNextInQueue(staffID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT wl.*,
         v.name as visitorName
       FROM waiting_list wl
@@ -213,8 +197,7 @@ export class WaitingListDAO {
       WHERE wl.requestedStaffID = ? AND wl.status = 'waiting'
       ORDER BY wl.urgency ASC
       LIMIT 1
-    `;
-    const results = await executeQuery(sql, [staffID]);
+    `, [staffID]);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -224,7 +207,7 @@ export class WaitingListDAO {
    * @returns {Promise<Object|null>} Staff location information
    */
   static async getStaffLocation(staffID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT s.*,
         w.roomName,
         w.gridRow,
@@ -235,8 +218,7 @@ export class WaitingListDAO {
       LEFT JOIN room w ON s.currentRoomID = w.roomID
       LEFT JOIN maps m ON w.mapID = m.mapID
       WHERE s.staffID = ?
-    `;
-    const results = await executeQuery(sql, [staffID]);
+    `, [staffID]);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -245,7 +227,7 @@ export class WaitingListDAO {
    * @returns {Promise<Object>} Waiting list statistics
    */
   static async getWaitingListStatistics() {
-    const sql = `
+    const results = await executeQuery(`
       SELECT 
         COUNT(*) as totalEntries,
         COUNT(CASE WHEN status = 'waiting' THEN 1 END) as waitingCount,
@@ -254,8 +236,7 @@ export class WaitingListDAO {
         COUNT(CASE WHEN status = 'cancelled' THEN 1 END) as cancelledCount,
         COUNT(CASE WHEN urgency = 1 THEN 1 END) as urgentCount
       FROM waiting_list
-    `;
-    const results = await executeQuery(sql);
+    `);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -268,15 +249,13 @@ export class WaitingListDAO {
     const entry = await this.getWaitingEntryById(waitingID);
     if (!entry || entry.status !== 'waiting') return null;
 
-    const sql = `
+    const results = await executeQuery(`
       SELECT COUNT(*) + 1 as position
       FROM waiting_list
       WHERE requestedStaffID = ?
         AND status = 'waiting'
         AND urgency < ?
-    `;
-    
-    const results = await executeQuery(sql, [
+    `, [
       entry.requestedStaffID,
       entry.urgency
     ]);
@@ -284,12 +263,7 @@ export class WaitingListDAO {
     return results.length > 0 ? results[0].position : null;
   }
 
-  /**
-   * Update urgency level
-   * @param {number} waitingID - Waiting list entry identifier
-   * @param {number} newUrgency - New urgency level (1-5)
-   * @returns {Promise<Object>} Updated waiting list entry
-   */
+
   static async updateUrgency(waitingID, newUrgency) {
     if (newUrgency < 1 || newUrgency > 5) {
       throw new Error('Urgency must be between 1 and 5');
@@ -298,10 +272,6 @@ export class WaitingListDAO {
     return await this.updateWaitingEntry(waitingID, { urgency: newUrgency });
   }
 
-  /**
-   * Get high priority entries (urgency 1-2)
-   * @returns {Promise<Array>} Array of high priority entries
-   */
   static async getHighPriorityEntries() {
     return await this.getAllWaitingEntries({ 
       status: 'waiting',

@@ -36,7 +36,7 @@ export class StaffDAO {
   }
 
   static async getStaffById(staffID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT s.*,
         w.roomName as currentLocation,
         m.mapID,
@@ -45,8 +45,7 @@ export class StaffDAO {
       LEFT JOIN room w ON s.currentRoomID = w.roomID
       LEFT JOIN maps m ON w.mapID = m.mapID
       WHERE s.staffID = ?
-    `;
-    const results = await executeQuery(sql, [staffID]);
+    `, [staffID]);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -63,14 +62,12 @@ export class StaffDAO {
       throw new Error('Invalid staff type. Must be nurse, doctor, or admin');
     }
 
-    const sql = `
+    const result = await executeStatement(`
       INSERT INTO staff (
         name, staffType, currentRoomID, isAvailable
       )
       VALUES (?, ?, ?, ?)
-    `;
-
-    const result = await executeStatement(sql, [
+    `, [
       name, staffType, currentRoomID, isAvailable
     ]);
 
@@ -92,19 +89,16 @@ export class StaffDAO {
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const values = fields.map(field => updates[field]);
     
-    const sql = `
+    await executeStatement(`
       UPDATE staff 
       SET ${setClause}
       WHERE staffID = ?
-    `;
-    
-    await executeStatement(sql, [...values, staffID]);
+    `, [...values, staffID]);
     return await this.getStaffById(staffID);
   }
 
   static async deleteStaff(staffID) {
-    const sql = 'DELETE FROM staff WHERE staffID = ?';
-    await executeStatement(sql, [staffID]);
+    await executeStatement('DELETE FROM staff WHERE staffID = ?', [staffID]);
     return true;
   }
 
@@ -161,15 +155,13 @@ export class StaffDAO {
   static async getAssignedVisitors(staffID, assignmentType = 'nurse') {
     const column = assignmentType === 'nurse' ? 'assignedNurseID' : 'assignedDoctorID';
     
-    const sql = `
+    return await executeQuery(`
       SELECT v.*,
         w.roomName as currentRoomName
       FROM visitors v
       LEFT JOIN room w ON v.currentRoomID = w.roomID
       WHERE v.${column} = ? AND v.isActive = 1
-    `;
-    
-    return await executeQuery(sql, [staffID]);
+    `, [staffID]);
   }
 
 
@@ -179,25 +171,22 @@ export class StaffDAO {
 
     const assignmentColumn = staff.staffType === 'nurse' ? 'assignedNurseID' : 'assignedDoctorID';
     
-    const sql = `
+    const results = await executeQuery(`
       SELECT 
         COUNT(*) as totalAssigned,
         COUNT(CASE WHEN currentRoomID IS NOT NULL THEN 1 END) as admitted,
         COUNT(CASE WHEN currentRoomID IS NULL THEN 1 END) as outpatient
       FROM visitors
       WHERE ${assignmentColumn} = ? AND isActive = 1
-    `;
-    
-    const results = await executeQuery(sql, [staffID]);
+    `, [staffID]);
     const workload = results.length > 0 ? results[0] : null;
 
     // Get waiting list count
-    const waitingSql = `
+    const waitingResults = await executeQuery(`
       SELECT COUNT(*) as waitingCount
       FROM waiting_list
       WHERE requestedStaffID = ? AND status = 'waiting'
-    `;
-    const waitingResults = await executeQuery(waitingSql, [staffID]);
+    `, [staffID]);
     const waitingCount = waitingResults.length > 0 ? waitingResults[0].waitingCount : 0;
 
     return {
@@ -208,7 +197,8 @@ export class StaffDAO {
   }
 
   static async findAvailableStaff(staffType) {
-    let sql = `
+    const params = [staffType];
+    return await executeQuery(`
       SELECT s.*,
         w.roomName as currentLocation,
         COUNT(v.visitorID) as patientCount
@@ -222,41 +212,37 @@ export class StaffDAO {
       ) AND v.isActive = 1
       WHERE s.staffType = ? AND s.isAvailable = 1
       GROUP BY s.staffID ORDER BY patientCount ASC, s.name
-    `;
-    const params = [staffType];
-    return await executeQuery(sql, params);
+    `, params);
   }
 
 
   static async searchStaff(searchTerm) {
-    const sql = `
+    const searchPattern = `%${searchTerm}%`;
+    return await executeQuery(`
       SELECT s.*,
         w.roomName as currentLocation
       FROM staff s
       LEFT JOIN room w ON s.currentRoomID = w.roomID
       WHERE s.name LIKE ?
       ORDER BY s.staffType, s.name
-    `;
-    const searchPattern = `%${searchTerm}%`;
-    return await executeQuery(sql, [searchPattern]);
+    `, [searchPattern]);
   }
 
 
   static async getStaffSchedule(date = null) {
-    const sql = `
+    return await executeQuery(`
       SELECT s.*,
         w.roomName as currentLocation
       FROM staff s
       LEFT JOIN room w ON s.currentRoomID = w.roomID
       WHERE s.staffType IN ('nurse', 'doctor')
       ORDER BY s.staffType, s.name
-    `;
-    return await executeQuery(sql);
+    `);
   }
 
 
   static async getStaffStatistics() {
-    const sql = `
+    const results = await executeQuery(`
       SELECT 
         COUNT(*) as totalStaff,
         COUNT(CASE WHEN staffType = 'nurse' THEN 1 END) as totalNurses,
@@ -266,8 +252,7 @@ export class StaffDAO {
         COUNT(CASE WHEN isAvailable = 0 THEN 1 END) as unavailableStaff,
         COUNT(CASE WHEN currentRoomID IS NOT NULL THEN 1 END) as staffOnDuty
       FROM staff
-    `;
-    const results = await executeQuery(sql);
+    `);
     return results.length > 0 ? results[0] : null;
   }
 

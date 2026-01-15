@@ -6,35 +6,28 @@
 import { executeQuery, executeStatement } from '../db';
 
 export class MapDAO {
-  /**
-   * Get all maps
-   * @returns {Promise<Array>} Array of map objects
-   */
   static async getAllMaps() {
-    const sql = `
+    return await executeQuery(`
       SELECT * FROM maps 
       ORDER BY createdAt DESC
-    `;
-    return await executeQuery(sql);
+    `);
   }
 
 
   static async getMapById(mapID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT * FROM maps 
       WHERE mapID = ?
-    `;
-    const results = await executeQuery(sql, [mapID]);
+    `, [mapID]);
     return results.length > 0 ? results[0] : null;
   }
 
 
   static async createMap({ mapName, rows, columns }) {
-    const sql = `
+    const result = await executeStatement(`
       INSERT INTO maps (mapName, rows, columns)
       VALUES (?, ?, ?)
-    `;
-    const result = await executeStatement(sql, [mapName, rows, columns]);
+    `, [mapName, rows, columns]);
     return await this.getMapById(result.lastInsertRowId);
   }
 
@@ -61,18 +54,16 @@ export class MapDAO {
   }
 
   static async deleteMap(mapID) {
-    const sql = `DELETE FROM maps WHERE mapID = ?`;
-    await executeStatement(sql, [mapID]);
+    await executeStatement(`DELETE FROM maps WHERE mapID = ?`, [mapID]);
     return true;
   }
 
   static async getWardsByMap(mapID) {
-    const sql = `
+    return await executeQuery(`
       SELECT * FROM room 
       WHERE mapID = ?
       ORDER BY gridRow, gridColumn
-    `;
-    return await executeQuery(sql, [mapID]);
+    `, [mapID]);
   }
 
   static async getMapWithLayout(mapID) {
@@ -101,15 +92,14 @@ export class MapDAO {
   }
 
   static async getMapStatistics(mapID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT 
         COUNT(w.roomID) as totalRooms,
         SUM(w.maxOccupancy) as totalCapacity,
         SUM(w.currentOccupancy) as currentOccupancy
       FROM room w
       WHERE w.mapID = ?
-    `;
-    const results = await executeQuery(sql, [mapID]);
+    `, [mapID]);
     return results.length > 0 ? results[0] : null;
   }
 }

@@ -8,6 +8,7 @@ export { WardDAO } from './WardDAO';
 export { VisitorDAO } from './VisitorDAO';
 export { WaitingListDAO } from './WaitingListDAO';
 export { StaffDAO } from './StaffDAO';
+export { LocationDAO } from './LocationDAO';
 
 // Default export as a namespace object
 export default {
@@ -16,4 +17,5 @@ export default {
   VisitorDAO: require('./VisitorDAO').VisitorDAO,
   WaitingListDAO: require('./WaitingListDAO').WaitingListDAO,
   StaffDAO: require('./StaffDAO').StaffDAO,
+  LocationDAO: require('./LocationDAO').LocationDAO,
 };
