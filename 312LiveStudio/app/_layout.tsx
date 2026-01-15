@@ -1,4 +1,6 @@
 import { Stack } from "expo-router";
+import { useEffect, useState } from 'react';
+import { initializeDatabase } from '../db/db';
 
 export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
@@ -21,18 +23,8 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
-      <RoomProvider>
-        <VisitorProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(auth)/signin" />
-            <Stack.Screen name="(admin)" />
-            <Stack.Screen name="(staff)" />
-            <Stack.Screen name="(tabs)" />
-          </Stack>
-        </VisitorProvider>
-      </RoomProvider>
-    </AuthProvider>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" />
+    </Stack>
   );
 }
