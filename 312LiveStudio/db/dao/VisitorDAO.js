@@ -1,17 +1,8 @@
-/**
- * Visitor Data Access Object
- * Handles all database operations for hospital visitors/patients
- */
 
 import { executeQuery, executeStatement } from '../db';
 import { WardDAO } from './WardDAO';
 
 export class VisitorDAO {
-  /**
-   * Get all visitors
-   * @param {Object} filters - Optional filters
-   * @returns {Promise<Array>} Array of visitor objects
-   */
   static async getAllVisitors(filters = {}) {
     let sql = `
       SELECT v.*,
@@ -56,7 +47,7 @@ export class VisitorDAO {
    * @returns {Promise<Object|null>} Visitor object or null
    */
   static async getVisitorById(visitorID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT v.*,
         n.name as nurseName,
         d.name as doctorName,
@@ -66,8 +57,7 @@ export class VisitorDAO {
       LEFT JOIN staff d ON v.assignedDoctorID = d.staffID
       LEFT JOIN room w ON v.currentRoomID = w.roomID
       WHERE v.visitorID = ?
-    `;
-    const results = await executeQuery(sql, [visitorID]);
+    `, [visitorID]);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -86,15 +76,13 @@ export class VisitorDAO {
       isActive = 1
     } = visitorData;
 
-    const sql = `
+    const result = await executeStatement(`
       INSERT INTO visitors (
         name, assignedNurseID, assignedDoctorID, currentRoomID,
         medicalCondition, isActive
       )
       VALUES (?, ?, ?, ?, ?, ?)
-    `;
-
-    const result = await executeStatement(sql, [
+    `, [
       name, assignedNurseID, assignedDoctorID, currentRoomID,
       medicalCondition, isActive
     ]);
@@ -123,13 +111,11 @@ export class VisitorDAO {
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const values = fields.map(field => updates[field]);
     
-    const sql = `
+    await executeStatement(`
       UPDATE visitors 
       SET ${setClause}
       WHERE visitorID = ?
-    `;
-    
-    await executeStatement(sql, [...values, visitorID]);
+    `, [...values, visitorID]);
     return await this.getVisitorById(visitorID);
   }
 
@@ -150,8 +136,7 @@ export class VisitorDAO {
    * @returns {Promise<boolean>} Success status
    */
   static async permanentlyDeleteVisitor(visitorID) {
-    const sql = 'DELETE FROM visitors WHERE visitorID = ?';
-    await executeStatement(sql, [visitorID]);
+    await executeStatement('DELETE FROM visitors WHERE visitorID = ?', [visitorID]);
     return true;
   }
 
@@ -228,7 +213,7 @@ export class VisitorDAO {
     if (!visitor) return null;
 
     // Get appointments
-    const appointmentsSql = `
+    const appointments = await executeQuery(`
       SELECT a.*,
         s.name as staffName,
         s.staffType,
@@ -238,19 +223,17 @@ export class VisitorDAO {
       LEFT JOIN room w ON a.roomID = w.roomID
       WHERE a.visitorID = ?
       ORDER BY a.appointmentDate DESC
-    `;
-    const appointments = await executeQuery(appointmentsSql, [visitorID]);
+    `, [visitorID]);
 
     // Get waiting list entries
-    const waitingListSql = `
+    const waitingList = await executeQuery(`
       SELECT wl.*,
         s.name as staffName,
         s.staffType
       FROM waiting_list wl
       LEFT JOIN staff s ON wl.requestedStaffID = s.staffID
       WHERE wl.visitorID = ?
-    `;
-    const waitingList = await executeQuery(waitingListSql, [visitorID]);
+    `, [visitorID]);
 
     return {
       ...visitor,
@@ -265,7 +248,8 @@ export class VisitorDAO {
    * @returns {Promise<Array>} Array of matching visitors
    */
   static async searchVisitors(searchTerm) {
-    const sql = `
+    const searchPattern = `%${searchTerm}%`;
+    return await executeQuery(`
       SELECT v.*,
         n.name as nurseName,
         d.name as doctorName,
@@ -276,9 +260,7 @@ export class VisitorDAO {
       LEFT JOIN room w ON v.currentRoomID = w.roomID
       WHERE v.name LIKE ?
       ORDER BY v.name
-    `;
-    const searchPattern = `%${searchTerm}%`;
-    return await executeQuery(sql, [searchPattern]);
+    `, [searchPattern]);
   }
 
   /**
@@ -294,7 +276,7 @@ export class VisitorDAO {
    * @returns {Promise<Object>} Overall visitor statistics
    */
   static async getVisitorStatistics() {
-    const sql = `
+    const results = await executeQuery(`
       SELECT 
         COUNT(*) as totalVisitors,
         COUNT(CASE WHEN isActive = 1 THEN 1 END) as activeVisitors,
@@ -303,8 +285,7 @@ export class VisitorDAO {
         COUNT(DISTINCT assignedNurseID) as uniqueNurses,
         COUNT(DISTINCT assignedDoctorID) as uniqueDoctors
       FROM visitors
-    `;
-    const results = await executeQuery(sql);
+    `);
     return results.length > 0 ? results[0] : null;
   }
 }

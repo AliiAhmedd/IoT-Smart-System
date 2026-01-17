@@ -86,7 +86,6 @@ export async function initializeDatabase() {
   }
 }
 
-// Reads the schema SQL from a file (for development purposes)
 async function readSchemaFile() {
   try {
     // In development, read from file system
@@ -136,6 +135,14 @@ function getInlineSchema() {
         currentRoomID INTEGER,
         isAvailable INTEGER DEFAULT 1 CHECK(isAvailable IN (0, 1)),
         FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS location (
+        locationCoordinates TEXT PRIMARY KEY,
+        roomId INTEGER NOT NULL,
+        staffId INTEGER NOT NULL,
+        FOREIGN KEY (roomId) REFERENCES room (roomID) ON DELETE CASCADE,
+        FOREIGN KEY (staffId) REFERENCES staff (staffID) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS visitors (
@@ -271,8 +278,9 @@ export async function resetDatabase() {
       DROP TABLE IF EXISTS appointments;
       DROP TABLE IF EXISTS waiting_list;
       DROP TABLE IF EXISTS visitors;
+      DROP TABLE IF EXISTS location;
       DROP TABLE IF EXISTS staff;
-      DROP TABLE IF EXISTS wards;
+      DROP TABLE IF EXISTS room;
       DROP TABLE IF EXISTS maps;
     `;
     

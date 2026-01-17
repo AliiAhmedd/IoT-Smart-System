@@ -30,8 +30,7 @@ export class WardDAO {
    * @returns {Promise<Object|null>} Ward object or null
    */
   static async getWardById(roomID) {
-    const sql = 'SELECT * FROM room WHERE roomID = ?';
-    const results = await executeQuery(sql, [roomID]);
+    const results = await executeQuery('SELECT * FROM room WHERE roomID = ?', [roomID]);
     return results.length > 0 ? results[0] : null;
   }
 
@@ -55,7 +54,7 @@ export class WardDAO {
       //gridColumn = null
     } = wardData;
 
-    const sql = `
+    const sql =`
       INSERT INTO room (
         roomName, maxOccupancy,
         mapID, position,currentOccupancy,numberOfNurses
@@ -91,13 +90,11 @@ export class WardDAO {
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const values = fields.map(field => updates[field]);
     
-    const sql = `
+    await executeStatement(`
       UPDATE room 
       SET ${setClause}
       WHERE roomID = ?
-    `;
-    
-    await executeStatement(sql, [...values, roomID]);
+    `, [...values, roomID]);
     return await this.getWardById(roomID);
   }
 
@@ -107,8 +104,7 @@ export class WardDAO {
    * @returns {Promise<boolean>} Success status
    */
   static async deleteWard(roomID) {
-    const sql = 'DELETE FROM room WHERE roomID = ?';
-    await executeStatement(sql, [roomID]);
+    await executeStatement('DELETE FROM room WHERE roomID = ?', [roomID]);
     return true;
   }
 
@@ -118,7 +114,7 @@ export class WardDAO {
    * @returns {Promise<Array>} Array of visitor objects
    */
   static async getVisitorsInWard(roomID) {
-    const sql = `
+    return await executeQuery(`
       SELECT v.*, 
         n.name as nurseName,
         d.name as doctorName
@@ -126,8 +122,7 @@ export class WardDAO {
       LEFT JOIN staff n ON v.assignedNurseID = n.staffID
       LEFT JOIN staff d ON v.assignedDoctorID = d.staffID
       WHERE v.currentRoomID = ? AND v.isActive = 1
-    `;
-    return await executeQuery(sql, [roomID]);
+    `, [roomID]);
   }
 
   /**
@@ -136,12 +131,11 @@ export class WardDAO {
    * @returns {Promise<Array>} Array of staff objects
    */
   static async getStaffInWard(roomID) {
-    const sql = `
+    return await executeQuery(`
       SELECT * FROM staff 
       WHERE currentRoomID = ?
       ORDER BY staffType, name
-    `;
-    return await executeQuery(sql, [roomID]);
+    `, [roomID]);
   }
 
   /**
@@ -175,13 +169,12 @@ export class WardDAO {
    * @returns {Promise<Array>} Array of available wards
    */
   static async getAvailableWards() {
-    let sql = `
+    return await executeQuery(`
       SELECT *, (maxOccupancy - currentOccupancy) as availableCapacity
       FROM room 
       WHERE currentOccupancy < maxOccupancy
       ORDER BY availableCapacity DESC, roomName
-    `;
-    return await executeQuery(sql);
+    `);
   }
 
   /**
@@ -190,7 +183,7 @@ export class WardDAO {
    * @returns {Promise<Object>} Ward statistics
    */
   static async getWardStatistics(roomID) {
-    const sql = `
+    const results = await executeQuery(`
       SELECT 
         w.*,
         (w.maxOccupancy - w.currentOccupancy) as availableCapacity,
@@ -203,8 +196,7 @@ export class WardDAO {
       LEFT JOIN staff s ON s.currentRoomID = w.roomID
       WHERE w.roomID = ?
       GROUP BY w.roomID
-    `;
-    const results = await executeQuery(sql, [roomID]);
+    `, [roomID]);
     return results.length > 0 ? results[0] : null;
   }
 
