@@ -116,12 +116,18 @@ function getInlineSchema() {
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
         updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
     );
-
+    CREATE TABLE IF NOT EXISTS temperature_logs (
+        logID INTEGER PRIMARY KEY AUTOINCREMENT,
+        roomID INTEGER NOT NULL,
+        temperature REAL NOT NULL,
+        FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS room (
         roomID INTEGER PRIMARY KEY AUTOINCREMENT,
         roomName TEXT NOT NULL,
         maxOccupancy INTEGER NOT NULL CHECK(maxOccupancy > 0),
         currentOccupancy INTEGER DEFAULT 0 CHECK(currentOccupancy >= 0),
+        position TEXT NOT NULL,
         numberOfNurses INTEGER DEFAULT 0 CHECK(numberOfNurses >= 0),
         mapID INTEGER NOT NULL,
         FOREIGN KEY (mapID) REFERENCES maps(mapID) ON DELETE CASCADE,

@@ -1,6 +1,7 @@
 "use strict";
 import cors from 'cors';
 import express from 'express';
+import WardDAO from '../db/dao/WardDAO';
 import { MapDAO } from './db/dao';
 const app = express();
 app.use(cors())
@@ -48,40 +49,66 @@ app.get('/api/currentOccupancy',(req,res)=>{
         console.log("Error on Current Occupancy");
     }
 })
-app.post('api/saveMapLayout',async (req,res)=>{
+app.post('/api/saveMapLayout',async (req,res)=>{
     
     try{
         const rows = req.body.rows;
         const cols = req.body.cols;
         const mapName = req.body.mapName;
+        if (!mapName || typeof mapName !== 'string') {
+             return res.status(400).json({ error: 'Map name is required' });
+        }
+        if (!Number.isInteger(rows) || rows <= 0) {
+            return res.status(400).json({ error: 'rows must be a positive integer' });
+        }
+        if (!Number.isInteger(cols) || cols <= 0) {
+            return res.status(400).json({ error: 'cols must be a positive integer' });
+        }
+        if (!Array.isArray(rooms)) {
+            return res.status(400).json({ error: 'rooms must be an array' });
+        }
+
         const mapID = await MapDAO.createMap({
-            mapName: mapName,
+            mapName: mapName.trim(),
             rows: rows,
             columns: cols
         })
         const rooms = req.body.rooms; // comes through as array of JSON obj
         if(Array.isArray(rooms)){
             // valid arr
-            rooms.forEach(element => {
+            rooms.forEach(async element => {
                 // breakdown and insert 
-                createWard({
+                if(!element.roomName || typeof element.roomName !== 'string'){
+                    return res.status(400).json({ error: 'Invalid room name' });
+                }
+                if(!Array.isArray(element.roomSquares)){
+                    return res.status(400).json({ error: 'Invalid room squares' });
+                }
+                if(!Number.isInteger(element.maxOccupancy) || element.maxOccupancy < 0){
+                    return res.status(400).json({ error: 'Invalid max occupancy' });
+                }
+                const positionJSON = JSON.stringify(element.roomSquares);
+                await WardDAO.createWard({
                     mapID:mapID,
                     roomName: element.roomName,
-                    position: element.roomSquares,
+                    position: positionJSON,
                     maxOccupancy: element.maxOccupancy,
                     currentOccupancy: element.currentOccupancy,
                     numberOfNurses: element.numberOfNurses
                 })
             });
+            res.status(201).json({ message: 'Map and rooms saved successfully', mapID: mapID });
+
         }
 
     }
     catch (err) {
-        console.log("Error on Save Map Layout");
+        console.log("Error on Save Map Layout: ",err);
+        return res.status(500).json({ error: 'Internal Server Error' });
     }
 })
 
-app.post('api/loadMapLayout',async (req,res)=>{
+app.post('/api/loadMapLayout',async (req,res)=>{
     try{
         const mapID = req.body.mapID;
         const mapDetails = await MapDAO.getMapById(mapID);
@@ -95,3 +122,33 @@ app.post('api/loadMapLayout',async (req,res)=>{
         console.log("Error on Load Map Layout");
     }
 })
+
+app.post('/api/roomTemperature',async (req,res)=>{
+    try{
+        const roomID = req.body.roomID;
+        const temperature = req.body.temperature;
+        // store in database
+        await WardDAO.logRoomTemperature(roomID, temperature);
+    }
+    catch (err) {
+        console.log("Error on Room Temperature");
+    }
+});
+app.get('/api/alarmStatus',(req,res)=>{
+    try {
+        // get from DB
+        // check when last alarm was.
+    } catch (error) {
+        console.log("Error on Alarm Status");
+    }
+});
+app.post('/api/patientAlarm',async (req,res)=>{
+    try {
+        const roomID = req.body.roomID;
+        console.log("Patient Alarm activated in room: ",roomID);
+        const roomInfo = WardDAO.getWardById(roomID);
+        console.log("Room: ",roomInfo.roomName);
+    } catch (error) {
+        
+    }
+    });

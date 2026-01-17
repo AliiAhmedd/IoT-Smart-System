@@ -44,7 +44,7 @@ export class WardDAO {
       roomName,
       maxOccupancy,
       mapID,
-      position = {},
+      position,
       currentOccupancy = 0,
       numberOfNurses = 0,
       //currentOccupancy = 0,
@@ -69,6 +69,14 @@ export class WardDAO {
     return await this.getWardById(result.lastInsertRowId);
   }
 
+
+  static async logRoomTemperature(roomID, temperature) {
+    const sql = `
+      INSERT INTO temperature_logs (roomID, temperature)
+      VALUES (?, ?)
+    `;
+    await executeStatement(sql, [roomID, temperature]);
+  }
   /**
    * Update an existing ward
    * @param {number} roomID - Room identifier
