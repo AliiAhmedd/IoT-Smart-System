@@ -3,8 +3,8 @@
  * Handles SQLite database setup for the Hospital Smart System
  */
 
-import { Platform } from 'react-native';
 import * as SQLite from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 const DB_NAME = 'hospital.db';
 
@@ -123,12 +123,8 @@ function getInlineSchema() {
         roomName TEXT NOT NULL,
         maxOccupancy INTEGER NOT NULL CHECK(maxOccupancy > 0),
         currentOccupancy INTEGER DEFAULT 0 CHECK(currentOccupancy >= 0),
-        size REAL NOT NULL CHECK(size > 0),
         numberOfNurses INTEGER DEFAULT 0 CHECK(numberOfNurses >= 0),
-        nurseNames TEXT,
         mapID INTEGER NOT NULL,
-        gridRow INTEGER,
-        gridColumn INTEGER,
         FOREIGN KEY (mapID) REFERENCES maps(mapID) ON DELETE CASCADE,
         CHECK (currentOccupancy <= maxOccupancy)
     );

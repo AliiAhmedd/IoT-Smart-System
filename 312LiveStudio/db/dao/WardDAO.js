@@ -44,26 +44,27 @@ export class WardDAO {
     const {
       roomName,
       maxOccupancy,
-      size,
       mapID,
+      position = {},
       currentOccupancy = 0,
       numberOfNurses = 0,
-      nurseNames = null,
-      gridRow = null,
-      gridColumn = null
+      //currentOccupancy = 0,
+      //numberOfNurses = 0,
+      //nurseNames = null,
+      //gridRow = null,
+      //gridColumn = null
     } = wardData;
 
     const sql = `
       INSERT INTO room (
-        roomName, maxOccupancy, currentOccupancy, size, 
-        numberOfNurses, nurseNames, mapID, gridRow, gridColumn
+        roomName, maxOccupancy,
+        mapID, position,currentOccupancy,numberOfNurses
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?)
     `;
 
     const result = await executeStatement(sql, [
-      roomName, maxOccupancy, currentOccupancy, size,
-      numberOfNurses, nurseNames, mapID, gridRow, gridColumn
+      roomName, maxOccupancy, mapID, position, currentOccupancy, numberOfNurses
     ]);
 
     return await this.getWardById(result.lastInsertRowId);
@@ -77,9 +78,8 @@ export class WardDAO {
    */
   static async updateWard(roomID, updates) {
     const allowedFields = [
-      'roomName', 'maxOccupancy', 'currentOccupancy', 'size',
-      'numberOfNurses', 'nurseNames', 'mapID', 'gridRow', 
-      'gridColumn'
+      'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses'
+      
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));

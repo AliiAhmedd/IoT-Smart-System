@@ -1,3 +1,6 @@
+import { AuthProvider } from "@/contexts/AuthContext";
+import { RoomProvider } from "@/contexts/RoomContext";
+import { VisitorProvider } from "@/contexts/VisitorContext";
 import { Stack } from "expo-router";
 import { useEffect, useState } from 'react';
 import { initializeDatabase } from '../db/db';
@@ -10,9 +13,9 @@ export default function RootLayout() {
       try {
         await initializeDatabase();
         setDbReady(true);
-        console.log('✅ Database initialized');
+        console.log('Database initialized');
       } catch (error) {
-        console.error('❌ Database initialization failed:', error);
+        console.error('Database initialization failed:', error);
       }
     }
     setupDatabase();
@@ -23,8 +26,18 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-    </Stack>
+    <AuthProvider>
+      <RoomProvider>
+        <VisitorProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(auth)/signin" />
+            <Stack.Screen name="(admin)" />
+            <Stack.Screen name="(staff)" />
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+        </VisitorProvider>
+      </RoomProvider>
+    </AuthProvider>
   );
 }
