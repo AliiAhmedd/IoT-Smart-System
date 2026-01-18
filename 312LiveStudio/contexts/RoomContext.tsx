@@ -1,15 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import axios from 'axios';
+import React, { createContext, ReactNode, useContext, useState } from 'react';
 
+const SERVER_URL = "http://127.0.0.1:3000";
+    
 export interface Room {
   id: string;
   name: string;
   maxCapacity: number;
+  cells:number[];
 }
 
 interface RoomContextType {
   rooms: Room[];
-  addRoom: (name: string, maxCapacity: number) => Promise<void>;
+  addRoom: (name: string, maxCapacity: number, cells: number[]) => Promise<void>;
   removeRoom: (roomId: string) => Promise<void>;
   updateRoomCapacity: (roomId: string, maxCapacity: number) => Promise<void>;
   getRooms: () => Room[];
@@ -25,25 +29,35 @@ const DEFAULT_ROOMS: Room[] = Array.from({ length: 6 }, (_, i) => ({
   id: `room-${i + 1}`,
   name: `Room ${i + 1}`,
   maxCapacity: 2, // Default capacity
+  cells: [],
 }));
 
 export function RoomProvider({ children }: { children: ReactNode }) {
   const [rooms, setRooms] = useState<Room[]>(DEFAULT_ROOMS);
+  const [mapDetails, setMapDetails] = useState<{rows:number, columns:number}>({rows:0, columns:0});
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadRooms();
-  }, []);
+/*   useEffect(() => {
+    loadRooms(0);
+  }, []); */
 
-  const loadRooms = async () => {
+  const loadRooms = async (mapID:number) => {
     try {
-      const savedRooms = await AsyncStorage.getItem(ROOMS_KEY);
+      axios.post(SERVER_URL+'/api/loadMapLayout',
+        {mapID: mapID})
+        .then((response)=>{
+          setRooms(response.data.wards);
+        })
+        .catch((error)=>{
+          console.error("Error loading map layout:", error);
+        });
+/*       const savedRooms = await AsyncStorage.getItem(ROOMS_KEY);
       if (savedRooms) {
         setRooms(JSON.parse(savedRooms));
       } else {
         // First time - save default rooms
         await AsyncStorage.setItem(ROOMS_KEY, JSON.stringify(DEFAULT_ROOMS));
-      }
+      } */
     } catch (error) {
       console.error('Error loading rooms:', error);
     } finally {
@@ -60,11 +74,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addRoom = async (name: string, maxCapacity: number) => {
+  const addRoom = async (name: string, maxCapacity: number, cells: number[]) => {
     const newRoom: Room = {
       id: `room-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       name,
       maxCapacity,
+      cells:cells,
     };
     const updated = [...rooms, newRoom];
     await saveRooms(updated);

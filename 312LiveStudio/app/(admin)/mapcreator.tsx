@@ -5,6 +5,11 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+/* const SERVER_URL =
+  Platform.OS === "web"
+    ? "http://localhost:3000"
+    : "http://192.168.0.42:3000"; // machine IP */
+    const SERVER_URL = "http://127.0.0.1:3000";
 export default function MapCreator() {
   const { rooms, addRoom, removeRoom, updateRoomCapacity } = useRooms();
   const [rows, setRows] = useState('');
@@ -25,8 +30,6 @@ export default function MapCreator() {
     columns:number;
     rooms:Room[]; // arr of rooms
   }
-  const API_HOST ="http://hospital-server:3000"
-  const cellSize = 16;
 
   const handleCellPress = useCallback((index:number)=>{
     console.log("Saved Cells:", Array.from(saved));
@@ -82,7 +85,7 @@ export default function MapCreator() {
     }
 
     try {
-      await addRoom(roomName.trim(), capacity);
+      await addRoom(roomName.trim(), capacity, Array.from(selected));
       setSaved(prev => new Set([...prev, ...selected]));
       Alert.alert('Success', 'Room added successfully');
       setRoomName('');
@@ -237,7 +240,23 @@ export default function MapCreator() {
               </View>
             </View>
         </View>
-
+          <View>
+            <Pressable style={styles.saveButton} onPress={()=>{
+              // construct map layout object
+              const mapLayout:MapLayout={
+                rows: parseInt(rows),
+                columns: parseInt(cols),
+                rooms: rooms.map((room)=>{
+                  return {
+                    roomName: room.name,
+                    maxOccupancy: room.maxCapacity,
+                    cells: room.cells,
+                  }
+                })
+              }}} >
+              <Text>Save Map Layout to Server</Text>
+            </Pressable>
+          </View>
         {/* Room List */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Current Rooms</Text>

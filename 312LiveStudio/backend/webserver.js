@@ -1,8 +1,8 @@
 "use strict";
 import cors from 'cors';
 import express from 'express';
-import WardDAO from '../db/dao/WardDAO';
-import { MapDAO } from './db/dao';
+import MapDAO from "../db/dao/MapDAO.js";
+import WardDAO from "../db/dao/WardDAO.js";
 const app = express();
 app.use(cors())
 app.use(express.json());
@@ -112,10 +112,22 @@ app.post('/api/loadMapLayout',async (req,res)=>{
     try{
         const mapID = req.body.mapID;
         const mapDetails = await MapDAO.getMapById(mapID);
-        const wards = await WardDAO.getWardsByMapId(mapID);
+        const wardRows = await MapDAO.getWardsByMap(mapID);
+        const wards = wardRows.map(row => ({
+            id: row.roomID,
+            name: row.roomName,
+            capacity: {
+                max: row.maxOccupancy,
+                current: row.currentOccupancy
+            },
+            position: JSON.parse(row.position),
+            nurses: row.numberOfNurses
+    }));
         res.json({
-            mapDetails: mapDetails,
-            wards: wards,
+            mapName: mapDetails.mapName,
+            rows: mapDetails.rows,
+            columns: mapDetails.columns,
+            wards,
         })
     }
     catch (err) {

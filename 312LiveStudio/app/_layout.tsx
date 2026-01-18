@@ -3,7 +3,11 @@ import { RoomProvider } from "@/contexts/RoomContext";
 import { VisitorProvider } from "@/contexts/VisitorContext";
 import { Stack } from "expo-router";
 import { useEffect, useState } from 'react';
+import { Platform } from "react-native";
 import { initializeDatabase } from '../db/db';
+if (Platform.OS !== "web") {
+  require("../db/db"); // only loads on native
+}
 
 export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);

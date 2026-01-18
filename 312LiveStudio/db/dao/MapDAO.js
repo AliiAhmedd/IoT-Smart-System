@@ -3,7 +3,7 @@
  * Handles all database operations for hospital maps
  */
 
-import { executeQuery, executeStatement } from '../db';
+import { executeQuery, executeStatement } from '../db.js';
 
 export class MapDAO {
   static async getAllMaps() {
@@ -62,7 +62,6 @@ export class MapDAO {
     return await executeQuery(`
       SELECT * FROM room 
       WHERE mapID = ?
-      ORDER BY gridRow, gridColumn
     `, [mapID]);
   }
 

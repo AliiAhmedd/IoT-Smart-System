@@ -3,7 +3,7 @@
  * Handles all database operations for hospital wards and rooms
  */
 
-import { executeQuery, executeStatement } from '../db';
+import { executeQuery, executeStatement } from '../db.js';
 
 export class WardDAO {
   /**

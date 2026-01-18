@@ -4,14 +4,14 @@
  */
 
 import * as SQLite from 'expo-sqlite';
-import { Platform } from 'react-native';
+//import { Platform } from 'react-native';
 
 const DB_NAME = 'hospital.db';
 
 let database = null;
 
 // is the application running on web
-const isWeb = Platform.OS === 'web';
+//const isWeb = Platform.OS === 'web';
 
 // Opens the database connection
 export async function openDatabase() {
@@ -20,15 +20,15 @@ export async function openDatabase() {
   }
 
   try {
-    if (isWeb) {
+    //if (isWeb) {
       // For web, use the legacy openDatabase API which works better
-      database = SQLite.openDatabase(DB_NAME);
-      console.log('Database opened successfully (Web)');
-    } else {
+     // database = SQLite.openDatabase(DB_NAME);
+      //console.log('Database opened successfully (Web)');
+   // } else {
       // For mobile, use the async API
       database = await SQLite.openDatabaseAsync(DB_NAME);
       console.log('Database opened successfully (Mobile)');
-    }
+    //}
     return database;
   } catch (error) {
     console.error('Error opening database:', error);
@@ -50,7 +50,7 @@ export async function initializeDatabase() {
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0 && !stmt.startsWith('--'));
 
-    if (isWeb) {
+/*     if (isWeb) {
       await new Promise((resolve, reject) => { // For web, use transaction-based execution
         db.transaction(
           tx => {
@@ -70,14 +70,14 @@ export async function initializeDatabase() {
           }
         );
       });
-    } else {
+    } else { */
       for (const statement of statements) { // For mobile, use async execution
         if (statement.trim()) {
           await db.execAsync(statement);
         }
       }
       console.log('Database initialized successfully (Mobile)');
-    }
+    //}
 
     return true;
   } catch (error) {
@@ -197,7 +197,7 @@ export async function executeQuery(sql, params = []) {
   try {
     const db = await openDatabase();
     
-    if (isWeb) {
+    /*if (isWeb) {
       return await new Promise((resolve, reject) => { // For web, use transaction-based execution
         db.transaction(tx => {
           tx.executeSql(
@@ -217,11 +217,11 @@ export async function executeQuery(sql, params = []) {
           );
         });
       });
-    } else {
+    } else {*/
       // For mobile, use async API
       const result = await db.getAllAsync(sql, params);
       return result;
-    }
+    //}
   } catch (error) {
     console.error('Error executing query:', error);
     throw error;
@@ -233,7 +233,7 @@ export async function executeStatement(sql, params = []) {
   try {
     const db = await openDatabase();
     
-    if (isWeb) {
+/*     if (isWeb) {
       // For web, use transaction-based execution
       return await new Promise((resolve, reject) => {
         db.transaction(tx => {
@@ -253,11 +253,11 @@ export async function executeStatement(sql, params = []) {
           );
         });
       });
-    } else {
+    } else { */
       // For mobile, use async API
       const result = await db.runAsync(sql, params);
       return result;
-    }
+    //}
   } catch (error) {
     console.error('Error executing statement:', error);
     throw error;
@@ -267,9 +267,9 @@ export async function executeStatement(sql, params = []) {
 // Closes the db connection
 export async function closeDatabase() {
   if (database) {
-    if (!isWeb) {
+    //if (!isWeb) {
       await database.closeAsync();
-    }
+    //}
     database = null;
     console.log('Database closed');
   }
@@ -290,7 +290,7 @@ export async function resetDatabase() {
       DROP TABLE IF EXISTS maps;
     `;
     
-    if (isWeb) {
+   /*  if (isWeb) {
       await new Promise((resolve, reject) => {
         db.transaction(
           tx => {
@@ -304,9 +304,9 @@ export async function resetDatabase() {
           () => resolve(true)
         );
       });
-    } else {
+    } else { */
       await db.execAsync(dropStatements);
-    }
+    //}
     
     console.log('Database reset successfully');
     await initializeDatabase();
