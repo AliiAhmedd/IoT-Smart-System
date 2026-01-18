@@ -111,22 +111,21 @@ function getInlineSchema() {
     CREATE TABLE IF NOT EXISTS maps (
         mapID INTEGER PRIMARY KEY AUTOINCREMENT,
         mapName TEXT NOT NULL,
-        rows INTEGER NOT NULL CHECK(rows > 0),
-        columns INTEGER NOT NULL CHECK(columns > 0),
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
+        rows INTEGER NOT NULL,
+        columns INTEGER NOT NULL,
     );
 
     CREATE TABLE IF NOT EXISTS room (
         roomID INTEGER PRIMARY KEY AUTOINCREMENT,
         roomName TEXT NOT NULL,
-        maxOccupancy INTEGER NOT NULL CHECK(maxOccupancy > 0),
-        currentOccupancy INTEGER DEFAULT 0 CHECK(currentOccupancy >= 0),
+        roomTemp INTEGER ,
+        maxOccupancy INTEGER NOT NULL,
+        currentOccupancy INTEGER DEFAULT 0 ,
         size REAL NOT NULL CHECK(size > 0),
-        numberOfNurses INTEGER DEFAULT 0 CHECK(numberOfNurses >= 0),
+        numberOfNurses INTEGER DEFAULT 0,
         nurseNames TEXT,
         mapID INTEGER NOT NULL,
-        gridRow INTEGER,
+        gridRnuow INTEGER,
         gridColumn INTEGER,
         FOREIGN KEY (mapID) REFERENCES maps(mapID) ON DELETE CASCADE,
         CHECK (currentOccupancy <= maxOccupancy)
@@ -163,7 +162,7 @@ function getInlineSchema() {
     );
 
     CREATE TABLE IF NOT EXISTS waiting_list (
-        waitingID INTEGER PRIMARY KEY AUTOINCREMENT,
+        listID INTEGER PRIMARY KEY AUTOINCREMENT,
         visitorID INTEGER NOT NULL,
         requestedStaffID INTEGER NOT NULL,
         urgency INTEGER NOT NULL DEFAULT 3 CHECK(urgency BETWEEN 1 AND 5),

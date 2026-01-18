@@ -42,6 +42,7 @@ export class WardDAO {
   static async createWard(wardData) {
     const {
       roomName,
+      roomTemp = null,
       maxOccupancy,
       size,
       mapID,
@@ -54,12 +55,12 @@ export class WardDAO {
 
     const result = await executeStatement(`
       INSERT INTO room (
-        roomName, maxOccupancy, currentOccupancy, size, 
+        roomName, roomTemp, maxOccupancy, currentOccupancy, size, 
         numberOfNurses, nurseNames, mapID, gridRow, gridColumn
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
-      roomName, maxOccupancy, currentOccupancy, size,
+      roomName, roomTemp, maxOccupancy, currentOccupancy, size,
       numberOfNurses, nurseNames, mapID, gridRow, gridColumn
     ]);
 
@@ -74,7 +75,7 @@ export class WardDAO {
    */
   static async updateWard(roomID, updates) {
     const allowedFields = [
-      'roomName', 'maxOccupancy', 'currentOccupancy', 'size',
+      'roomName', 'roomTemp', 'maxOccupancy', 'currentOccupancy', 'size',
       'numberOfNurses', 'nurseNames', 'mapID', 'gridRow', 
       'gridColumn'
     ];

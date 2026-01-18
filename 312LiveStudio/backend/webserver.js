@@ -1,5 +1,16 @@
 "use strict";
 const express = require('express');
+const cors = require('cors');
+const { initializeDatabase } = require('./db/db');
+const { 
+  MapDAO, 
+  WardDAO, 
+  StaffDAO, 
+  VisitorDAO, 
+  WaitingListDAO, 
+  LocationDAO 
+} = require('./db/dao');
+
 const app = express();
 app.use(cors())
 app.use(express.json());
