@@ -1,6 +1,6 @@
-import { executeQuery, executeStatement } from '../db';
+const { executeQuery, executeStatement } = require('../db');
 
-export class LocationDAO {
+class LocationDAO {
   static async getAllLocations() {
     return await executeQuery(`
       SELECT l.*,
@@ -8,60 +8,64 @@ export class LocationDAO {
         s.name as staffName,
         s.staffType
       FROM location l
-      LEFT JOIN room r ON l.roomId = r.roomID
-      LEFT JOIN staff s ON l.staffId = s.staffID
+      JOIN room r ON l.roomId = r.roomID
+      JOIN staff s ON l.staffId = s.staffID
       ORDER BY l.locationCoordinates
     `);
   }
 
-  static async getLocationByCoordinates(locationCoordinates) {
+  static async getLocationByCoordinates(coordinates) {
     const results = await executeQuery(`
       SELECT l.*,
         r.roomName,
         s.name as staffName,
         s.staffType
       FROM location l
-      LEFT JOIN room r ON l.roomId = r.roomID
-      LEFT JOIN staff s ON l.staffId = s.staffID
+      JOIN room r ON l.roomId = r.roomID
+      JOIN staff s ON l.staffId = s.staffID
       WHERE l.locationCoordinates = ?
-    `, [locationCoordinates]);
+    `, [coordinates]);
     return results.length > 0 ? results[0] : null;
   }
 
   static async getLocationsByRoom(roomId) {
     return await executeQuery(`
       SELECT l.*,
+        r.roomName,
         s.name as staffName,
         s.staffType
       FROM location l
-      LEFT JOIN staff s ON l.staffId = s.staffID
+      JOIN room r ON l.roomId = r.roomID
+      JOIN staff s ON l.staffId = s.staffID
       WHERE l.roomId = ?
-      ORDER BY l.locationCoordinates
     `, [roomId]);
   }
 
   static async getLocationsByStaff(staffId) {
     return await executeQuery(`
       SELECT l.*,
-        r.roomName
+        r.roomName,
+        s.name as staffName,
+        s.staffType
       FROM location l
-      LEFT JOIN room r ON l.roomId = r.roomID
+      JOIN room r ON l.roomId = r.roomID
+      JOIN staff s ON l.staffId = s.staffID
       WHERE l.staffId = ?
-      ORDER BY l.locationCoordinates
     `, [staffId]);
   }
 
   static async createLocation(locationData) {
     const { locationCoordinates, roomId, staffId } = locationData;
 
-    await executeStatement(`
+    const result = await executeStatement(`
       INSERT INTO location (locationCoordinates, roomId, staffId)
       VALUES (?, ?, ?)
     `, [locationCoordinates, roomId, staffId]);
+
     return await this.getLocationByCoordinates(locationCoordinates);
   }
 
-  static async updateLocation(locationCoordinates, updates) {
+  static async updateLocation(coordinates, updates) {
     const allowedFields = ['roomId', 'staffId'];
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));
     
@@ -72,32 +76,34 @@ export class LocationDAO {
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const values = fields.map(field => updates[field]);
     
-    const sql = `
+    await executeStatement(`
       UPDATE location 
       SET ${setClause}
       WHERE locationCoordinates = ?
-    `;
+    `, [...values, coordinates]);
     
-    await executeStatement(sql, [...values, locationCoordinates]);
-    return await this.getLocationByCoordinates(locationCoordinates);
+    return await this.getLocationByCoordinates(coordinates);
   }
 
-  static async deleteLocation(locationCoordinates) {
-    await executeStatement('DELETE FROM location WHERE locationCoordinates = ?', [locationCoordinates]);
+  static async deleteLocation(coordinates) {
+    await executeStatement(`
+      DELETE FROM location 
+      WHERE locationCoordinates = ?
+    `, [coordinates]);
     return true;
   }
 
-  static async getStaffAtLocation(locationCoordinates) {
+  static async getStaffAtLocation(coordinates) {
     const results = await executeQuery(`
       SELECT s.*,
         r.roomName as currentLocation
-      FROM staff s
-      INNER JOIN location l ON s.staffID = l.staffId
-      LEFT JOIN room r ON s.currentRoomID = r.roomID
+      FROM location l
+      JOIN staff s ON l.staffId = s.staffID
+      JOIN room r ON l.roomId = r.roomID
       WHERE l.locationCoordinates = ?
-    `, [locationCoordinates]);
+    `, [coordinates]);
     return results.length > 0 ? results[0] : null;
   }
 }
 
-export default LocationDAO;
+module.exports = LocationDAO;

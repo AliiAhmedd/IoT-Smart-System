@@ -1,8 +1,16 @@
 "use strict";
-import cors from 'cors';
-import express from 'express';
-import MapDAO from "../db/dao/MapDAO.js";
-import WardDAO from "../db/dao/WardDAO.js";
+const express = require('express');
+const cors = require('cors');
+const { initializeDatabase } = require('./db/db');
+const { 
+  MapDAO, 
+  WardDAO, 
+  StaffDAO, 
+  VisitorDAO, 
+  WaitingListDAO, 
+  LocationDAO 
+} = require('./db/dao');
+
 const app = express();
 app.use(cors())
 app.use(express.json());
