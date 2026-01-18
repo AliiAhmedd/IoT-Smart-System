@@ -1,3 +1,4 @@
+import GridMap from '@/components/GridMap';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import React from 'react';
@@ -5,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Map() {
-  const { rooms, getRoomById } = useRooms();
+  const { rooms, getRoomById , loadRooms} = useRooms();
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
 
   return (
@@ -14,7 +15,17 @@ export default function Map() {
         <View style={styles.header}>
           <Text style={styles.title}>Room Map</Text>
         </View>
-
+        <View style={styles.mapContainer}>
+          <GridMap
+            rows={5}
+            cols={5}
+            cellSize={48}
+            saved={new Set(rooms.flatMap((room) => room.cells))}
+            //saved={new Set([0,1, 2,5, 6,7])}
+            selected={new Set()}
+            onCellPress={() => {}}
+          />
+        </View>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Room Overview</Text>
           <View style={styles.roomGrid}>
@@ -130,6 +141,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
+  },
+  mapContainer: {
+    alignItems: 'center',
+    marginTop: 16,
   },
   roomCard: {
     width: '30%',

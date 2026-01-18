@@ -12,14 +12,6 @@ app.listen(port,hostname,()=>{
     console.log(`Server running at http://${hostname}:${port}/`);
 })
 
-app.post('/api/getMapLayout',(req,res)=>{
-    try{
-        // get from DB
-    }
-    catch (err) {
-        console.log("Error on Get Map Layout");
-    }   
-});
 
 app.get('/api/testServer',(req,res)=>{
     try {
@@ -53,7 +45,7 @@ app.post('/api/saveMapLayout',async (req,res)=>{
     
     try{
         const rows = req.body.rows;
-        const cols = req.body.cols;
+        const cols = req.body.columns;
         const mapName = req.body.mapName;
         if (!mapName || typeof mapName !== 'string') {
              return res.status(400).json({ error: 'Map name is required' });
@@ -78,7 +70,7 @@ app.post('/api/saveMapLayout',async (req,res)=>{
             // valid arr
             rooms.forEach(async element => {
                 // breakdown and insert 
-                if(!element.roomName || typeof element.roomName !== 'string'){
+                if(!element.name || typeof element.name !== 'string'){
                     return res.status(400).json({ error: 'Invalid room name' });
                 }
                 if(!Array.isArray(element.roomSquares)){
@@ -87,14 +79,14 @@ app.post('/api/saveMapLayout',async (req,res)=>{
                 if(!Number.isInteger(element.maxOccupancy) || element.maxOccupancy < 0){
                     return res.status(400).json({ error: 'Invalid max occupancy' });
                 }
-                const positionJSON = JSON.stringify(element.roomSquares);
+                const positionJSON = JSON.stringify(element.cells);
                 await WardDAO.createWard({
                     mapID:mapID,
-                    roomName: element.roomName,
+                    name: element.name,
                     position: positionJSON,
-                    maxOccupancy: element.maxOccupancy,
-                    currentOccupancy: element.currentOccupancy,
-                    numberOfNurses: element.numberOfNurses
+                    maxOccupancy: element.maxCapacity,
+                    currentOccupancy: element.currentOccupancy || 0,
+                    numberOfNurses: element.nurses || 0
                 })
             });
             res.status(201).json({ message: 'Map and rooms saved successfully', mapID: mapID });

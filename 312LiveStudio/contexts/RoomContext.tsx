@@ -10,13 +10,19 @@ export interface Room {
   maxCapacity: number;
   cells:number[];
 }
-
+  type MapLayout ={
+    rows:number;
+    columns:number;
+    rooms:Room[]; // arr of rooms
+  }
 interface RoomContextType {
   rooms: Room[];
   addRoom: (name: string, maxCapacity: number, cells: number[]) => Promise<void>;
   removeRoom: (roomId: string) => Promise<void>;
   updateRoomCapacity: (roomId: string, maxCapacity: number) => Promise<void>;
   getRooms: () => Room[];
+  loadRooms: (mapID:number)=> Promise<void>;
+  saveMap: (layout:MapLayout)=> Promise<void>;
   getRoomById: (roomId: string) => Room | undefined;
 }
 
@@ -25,15 +31,15 @@ const RoomContext = createContext<RoomContextType | undefined>(undefined);
 const ROOMS_KEY = '@rooms';
 
 // Initialize with 6 default rooms
-const DEFAULT_ROOMS: Room[] = Array.from({ length: 6 }, (_, i) => ({
+/* const DEFAULT_ROOMS: Room[] = Array.from({ length: 6 }, (_, i) => ({
   id: `room-${i + 1}`,
   name: `Room ${i + 1}`,
   maxCapacity: 2, // Default capacity
   cells: [],
-}));
+})); */
 
 export function RoomProvider({ children }: { children: ReactNode }) {
-  const [rooms, setRooms] = useState<Room[]>(DEFAULT_ROOMS);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [mapDetails, setMapDetails] = useState<{rows:number, columns:number}>({rows:0, columns:0});
   const [isLoading, setIsLoading] = useState(true);
 
@@ -47,6 +53,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         {mapID: mapID})
         .then((response)=>{
           setRooms(response.data.wards);
+          setMapDetails({rows: response.data.rows, columns: response.data.columns});
         })
         .catch((error)=>{
           console.error("Error loading map layout:", error);
@@ -66,14 +73,30 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   };
 
   const saveRooms = async (updatedRooms: Room[]) => {
+    // add all rooms to DB
     try {
       await AsyncStorage.setItem(ROOMS_KEY, JSON.stringify(updatedRooms));
       setRooms(updatedRooms);
+
     } catch (error) {
       console.error('Error saving rooms:', error);
     }
   };
-
+  const saveMap = async (layout : MapLayout) => {
+    try{
+        await AsyncStorage.setItem(ROOMS_KEY, JSON.stringify(layout.rooms));
+      setRooms(layout.rooms);
+        axios.post(SERVER_URL+'/api/saveMapLayout',{
+        rows: layout.rows,
+        columns: layout.columns,
+        mapName: "Default Map",
+        rooms: layout.rooms
+      })
+    }
+    catch(error){
+      console.error('Error saving map',error);
+    }
+  }
   const addRoom = async (name: string, maxCapacity: number, cells: number[]) => {
     const newRoom: Room = {
       id: `room-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -112,6 +135,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         updateRoomCapacity,
         getRooms,
         getRoomById,
+        saveMap,
+        loadRooms,
       }}
     >
       {children}

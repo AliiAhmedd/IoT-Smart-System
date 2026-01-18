@@ -21,8 +21,8 @@ export default function MapCreator() {
   const [saved,setSaved] = useState<Set<number>>(new Set());
   
   type Room = {
-    roomName: String;
-    maxOccupancy: number;
+    name: String;
+    maxCapacity: number;
     cells:number[]
   }
   type MapLayout ={
@@ -248,12 +248,15 @@ export default function MapCreator() {
                 columns: parseInt(cols),
                 rooms: rooms.map((room)=>{
                   return {
-                    roomName: room.name,
-                    maxOccupancy: room.maxCapacity,
+                    name: room.name,
+                    maxCapacity: room.maxCapacity,
                     cells: room.cells,
                   }
                 })
-              }}} >
+              }
+              console.log("Saving Map Layout to Server:", mapLayout);
+              
+              }} >
               <Text>Save Map Layout to Server</Text>
             </Pressable>
           </View>
