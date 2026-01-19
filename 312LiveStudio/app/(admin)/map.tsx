@@ -1,14 +1,16 @@
 import GridMap from '@/components/GridMap';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/build/Ionicons';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Map() {
-  const { rooms, getRoomById , loadRooms} = useRooms();
+  const { rooms, getRoomById , loadRooms } = useRooms();
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
-
+  const [filteredRooms, setFilteredRooms] = useState(rooms);
+  
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
@@ -23,13 +25,24 @@ export default function Map() {
             saved={new Set(rooms.flatMap((room) => room.cells))}
             //saved={new Set([0,1, 2,5, 6,7])}
             selected={new Set()}
-            onCellPress={() => {}}
+            onCellPress={(index:number) => {
+              if(rooms.some((room) => room.cells.includes(index))) {
+                const room = rooms.find((room) => room.cells.includes(index));
+                setFilteredRooms(room ? [room] : []);
+                } else {
+                  setFilteredRooms(rooms);
+                }
+                      
+              }}
           />
         </View>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Room Overview</Text>
+          <Pressable onPress={() => setFilteredRooms(rooms)}>
+            <Ionicons name="refresh-circle-outline"/> Reset Filter
+          </Pressable>
           <View style={styles.roomGrid}>
-            {rooms.map((room) => {
+            {filteredRooms.map((room) => {
               const roomVisitors = getVisitorsByRoom(room.id);
               const isOccupied = roomVisitors.length > 0;
               const isFull = roomVisitors.length >= room.maxCapacity;
