@@ -19,39 +19,46 @@ class WardDAO {
     return results.length > 0 ? results[0] : null;
   }
 
-  static async createWard(wardData) {
+
+ static async createWard(wardData) {
     const {
       roomName,
-      roomTemp = null,
       maxOccupancy,
-      size,
       mapID,
+      position,
       currentOccupancy = 0,
       numberOfNurses = 0,
-      nurseNames = null,
-      gridRow = null,
-      gridColumn = null
+      //currentOccupancy = 0,
+      //numberOfNurses = 0,
+      //nurseNames = null,
+      //gridRow = null,
+      //gridColumn = null
     } = wardData;
 
-    const result = await executeStatement(`
+    const sql =`
       INSERT INTO room (
-        roomName, roomTemp, maxOccupancy, currentOccupancy, size, 
-        numberOfNurses, nurseNames, mapID, gridRow, gridColumn
+        roomName, maxOccupancy,
+        mapID, position,currentOccupancy,numberOfNurses
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [
-      roomName, roomTemp, maxOccupancy, currentOccupancy, size,
-      numberOfNurses, nurseNames, mapID, gridRow, gridColumn
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+
+    const result = await executeStatement(sql, [
+      roomName, maxOccupancy, mapID, position, currentOccupancy, numberOfNurses
     ]);
 
     return await this.getWardById(result.lastInsertRowId);
   }
-
+    static async logRoomTemperature(roomID, temperature) {
+    const sql = `
+      INSERT INTO temperature_logs (roomID, temperature)
+      VALUES (?, ?)
+    `;
+    await executeStatement(sql, [roomID, temperature]);
+  }
   static async updateWard(roomID, updates) {
     const allowedFields = [
-      'roomName', 'roomTemp', 'maxOccupancy', 'currentOccupancy', 'size',
-      'numberOfNurses', 'nurseNames', 'mapID', 'gridRow', 
-      'gridColumn'
+      'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses'
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));

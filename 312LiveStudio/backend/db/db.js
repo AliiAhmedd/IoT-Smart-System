@@ -30,23 +30,23 @@ function getSchema() {
         rows INTEGER NOT NULL,
         columns INTEGER NOT NULL
     );
-
+    CREATE TABLE IF NOT EXISTS temperature_logs (
+        logID INTEGER PRIMARY KEY AUTOINCREMENT,
+        roomID INTEGER NOT NULL,
+        temperature REAL NOT NULL,
+        FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS room (
         roomID INTEGER PRIMARY KEY AUTOINCREMENT,
         roomName TEXT NOT NULL,
-        roomTemp INTEGER,
-        maxOccupancy INTEGER NOT NULL,
-        currentOccupancy INTEGER DEFAULT 0,
-        size REAL NOT NULL CHECK(size > 0),
-        numberOfNurses INTEGER DEFAULT 0,
-        nurseNames TEXT,
+        maxOccupancy INTEGER NOT NULL CHECK(maxOccupancy > 0),
+        currentOccupancy INTEGER DEFAULT 0 CHECK(currentOccupancy >= 0),
+        position TEXT NOT NULL,
+        numberOfNurses INTEGER DEFAULT 0 CHECK(numberOfNurses >= 0),
         mapID INTEGER NOT NULL,
-        gridRow INTEGER,
-        gridColumn INTEGER,
         FOREIGN KEY (mapID) REFERENCES maps(mapID) ON DELETE CASCADE,
         CHECK (currentOccupancy <= maxOccupancy)
     );
-
     CREATE TABLE IF NOT EXISTS staff (
         staffID INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
