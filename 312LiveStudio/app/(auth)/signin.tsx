@@ -92,7 +92,8 @@ export default function SignIn() {
 
         <View style={styles.info}>
           <Text style={styles.infoText}>Admin: admin.*@lancs.uk</Text>
-          <Text style={styles.infoText}>Staff: staff.*@lancs.uk</Text>
+          <Text style={styles.infoText}>Reception: staff.abdulla@lancs.uk</Text>
+          <Text style={styles.infoText}>Monitor: staff.ali@lancs.uk</Text>
           <Text style={styles.infoText}>Password: passwords123</Text>
         </View>
       </View>

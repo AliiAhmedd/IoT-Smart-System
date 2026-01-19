@@ -23,8 +23,12 @@ export default function Index() {
     return <Redirect href="/(admin)/dashboard" />;
   }
 
-  if (role === 'staff') {
+  if (role === 'reception') {
     return <Redirect href="/(staff)/reception" />;
+  }
+
+  if (role === 'monitor') {
+    return <Redirect href="/(staff)/monitor" />;
   }
 
   return <Redirect href="/(auth)/signin" />;

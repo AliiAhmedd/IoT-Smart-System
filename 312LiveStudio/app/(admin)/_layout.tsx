@@ -33,6 +33,9 @@ export default function AdminLayout() {
             case 'mapcreator':
               iconName = focused ? 'create' : 'create-outline';
               break;
+            case 'emergency':
+              iconName = focused ? 'alert' : 'alert-circle-outline';
+              break;
             default:
               iconName = 'ellipse-outline';
           }
@@ -49,7 +52,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="staff"
         options={{
-          title: 'Staff',
+          title: 'HR Human Resources',
         }}
       />
       <Tabs.Screen
@@ -68,6 +71,12 @@ export default function AdminLayout() {
         name="mapcreator"
         options={{
           title: 'Map Creator',
+        }}
+      />
+      <Tabs.Screen
+        name="emergency"
+        options={{
+          title: 'Emergency',
         }}
       />
     </Tabs>

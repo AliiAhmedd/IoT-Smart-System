@@ -1,16 +1,22 @@
 import GridMap from '@/components/GridMap';
+import { useBranch } from '@/contexts/BranchContext';
 import HelpModal from '@/components/HelpModal';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import Ionicons from '@expo/vector-icons/build/Ionicons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Map() {
-  const { rooms, getRoomById , loadRooms } = useRooms();
+  const { rooms, mapDetails } = useRooms();
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const [filteredRooms, setFilteredRooms] = useState(rooms);
+  const { activeBranch } = useBranch();
+
+  useEffect(() => {
+    setFilteredRooms(rooms);
+  }, [rooms]);
   const [modalVisible, setModalVisible] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
@@ -43,14 +49,14 @@ export default function Map() {
             <Ionicons name="help" style={{ fontSize: 24 }}/>
           </Pressable>
           <Text style={styles.title}>Room Map</Text>
-          <View></View>
+          <Text style={styles.subtitle}>{activeBranch}</Text>
         </View>
         
         <View style={styles.mapContainer}>
           
           <GridMap
-            rows={5}
-            cols={5}
+            rows={mapDetails.rows || 5}
+            cols={mapDetails.columns || 5}
             cellSize={48}
             saved={new Set(rooms.flatMap((room) => room.cells))}
             //saved={new Set([0,1, 2,5, 6,7])}
@@ -165,6 +171,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
+  },
+  subtitle: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
   },
   section: {
     backgroundColor: '#fff',

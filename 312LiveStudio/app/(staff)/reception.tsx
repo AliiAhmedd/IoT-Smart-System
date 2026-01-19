@@ -1,4 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext';
+import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import React, { useState } from 'react';
@@ -17,8 +18,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors } = useVisitors();
-  const { signOut } = useAuth();
+  const { signOut, role } = useAuth();
   const { rooms, getRoomById } = useRooms();
+  const { activeBranch } = useBranch();
   const [visitorName, setVisitorName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [roomId, setRoomId] = useState('');
@@ -91,11 +93,26 @@ export default function Reception() {
     }
   };
 
+  if (role !== 'reception') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.permissionContainer}>
+          <Text style={styles.permissionText}>
+            You do not have permission to view this data. Please contact the administrator.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
-          <Text style={styles.title}>Reception</Text>
+          <View>
+            <Text style={styles.title}>Reception</Text>
+            <Text style={styles.subtitle}>{activeBranch}</Text>
+          </View>
           <Pressable onPress={signOut} style={styles.signOutButton}>
             <Text style={styles.signOutText}>Sign Out</Text>
           </Pressable>
@@ -117,10 +134,7 @@ export default function Reception() {
             onChangeText={setPhoneNumber}
             keyboardType="phone-pad"
           />
-          <Pressable
-            style={styles.dropdownButton}
-            onPress={() => setRoomDropdownVisible(true)}
-          >
+          <Pressable style={styles.dropdownButton} onPress={() => setRoomDropdownVisible(true)}>
             <Text style={roomId ? styles.dropdownText : styles.dropdownPlaceholder}>
               {roomId ? getRoomById(roomId)?.name || roomId : 'Select Room'}
             </Text>
@@ -163,10 +177,7 @@ export default function Reception() {
                   );
                 }}
               />
-              <Pressable
-                style={styles.closeButton}
-                onPress={() => setRoomDropdownVisible(false)}
-              >
+              <Pressable style={styles.closeButton} onPress={() => setRoomDropdownVisible(false)}>
                 <Text style={styles.closeButtonText}>Close</Text>
               </Pressable>
             </View>
@@ -192,18 +203,13 @@ export default function Reception() {
                       <Text style={styles.visitorName}>{visitor.name}</Text>
                       <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                       <Text style={styles.visitorRoom}>Room {visitor.roomId}</Text>
-                      <Text style={styles.visitorTime}>
-                        Since {visitor.checkInTime.toLocaleTimeString()}
-                      </Text>
+                      <Text style={styles.visitorTime}>Since {visitor.checkInTime.toLocaleTimeString()}</Text>
                     </View>
                   </Pressable>
                 ))}
               </ScrollView>
               <Pressable
-                style={[
-                  styles.checkOutButton,
-                  !selectedVisitorId && styles.buttonDisabled,
-                ]}
+                style={[styles.checkOutButton, !selectedVisitorId && styles.buttonDisabled]}
                 onPress={handleCheckOut}
                 disabled={!selectedVisitorId}
               >
@@ -259,6 +265,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
+  },
+  subtitle: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
   },
   signOutButton: {
     paddingHorizontal: 16,
@@ -449,5 +460,16 @@ const styles = StyleSheet.create({
   roomStatLabel: {
     fontSize: 14,
     color: '#666',
+  },
+  permissionContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  permissionText: {
+    fontSize: 16,
+    color: '#d32f2f',
+    textAlign: 'center',
   },
 });

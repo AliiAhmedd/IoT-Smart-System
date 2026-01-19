@@ -16,11 +16,11 @@ class MapDAO {
     return results.length > 0 ? results[0] : null;
   }
 
-  static async createMap({ mapName, rows, columns }) {
+  static async createMap({ mapName, rows, columns, branchName }) {
     const result = await executeStatement(`
-      INSERT INTO maps (mapName, rows, columns)
-      VALUES (?, ?, ?)
-    `, [mapName, rows, columns]);
+      INSERT INTO maps (mapName, rows, columns, branchName)
+      VALUES (?, ?, ?, ?)
+    `, [mapName, rows, columns, branchName]);
     return await this.getMapById(result.lastInsertRowId); // creating a new map requires fetching it using its ID
   }
 
@@ -52,6 +52,16 @@ class MapDAO {
       WHERE mapID = ?
       ORDER BY gridRow, gridColumn
     `, [mapID]);
+  }
+
+  static async getLatestMapByBranch(branchName) {
+    const results = await executeQuery(`
+      SELECT * FROM maps
+      WHERE branchName = ?
+      ORDER BY mapID DESC
+      LIMIT 1
+    `, [branchName]);
+    return results.length > 0 ? results[0] : null;
   }
 
   static async getMapWithLayout(mapID) {

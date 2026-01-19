@@ -5,22 +5,104 @@ import { useVisitors } from '@/contexts/VisitorContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Pressable } from 'react-native';
+import { useBranch } from '@/contexts/BranchContext';
+import GridMap from '@/components/GridMap';
+import { useEmergency } from '@/contexts/EmergencyContext';
 
 export default function Monitor() {
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
-  const { signOut } = useAuth();
-  const { rooms, getRoomById } = useRooms();
+  const { signOut, role } = useAuth();
+  const { rooms, getRoomById, mapDetails } = useRooms();
+  const { activeBranch } = useBranch();
+  const { getBranchEvents, getGlobalEvents } = useEmergency();
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
+  const branchAlerts = getBranchEvents(activeBranch);
+  const globalAlerts = getGlobalEvents();
+
+  if (role !== 'monitor') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.permissionContainer}>
+          <Text style={styles.permissionText}>
+            You do not have permission to view this data. Please contact the administrator.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
-          <Text style={styles.title}>Monitor</Text>
+          <View>
+            <Text style={styles.title}>Monitor</Text>
+            <Text style={styles.subtitle}>{activeBranch}</Text>
+          </View>
           <Pressable onPress={signOut} style={styles.signOutButton}>
             <Text style={styles.signOutText}>Sign Out</Text>
           </Pressable>
+        </View>
+
+        {/* Read-only Map */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Hospital Map</Text>
+          {mapDetails.rows > 0 && mapDetails.columns > 0 ? (
+            <View style={styles.mapContainer}>
+              <GridMap
+                rows={mapDetails.rows}
+                cols={mapDetails.columns}
+                cellSize={32}
+                saved={new Set(rooms.flatMap((room) => room.cells))}
+                selected={new Set()}
+                onCellPress={() => {}}
+              />
+            </View>
+          ) : (
+            <Text style={styles.emptyText}>No map configured for this branch</Text>
+          )}
+        </View>
+
+        {/* Live Alerts */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Live Alerts</Text>
+          {branchAlerts.length === 0 && globalAlerts.length === 0 ? (
+            <Text style={styles.emptyText}>No active alerts</Text>
+          ) : (
+            <>
+              {branchAlerts.length > 0 && (
+                <View style={styles.alertGroup}>
+                  <Text style={styles.alertGroupTitle}>Branch Alerts</Text>
+                  {branchAlerts.map((alert) => (
+                    <View key={alert.id} style={styles.alertCard}>
+                      <Text style={styles.alertCode}>{alert.code}</Text>
+                      <Text style={styles.alertMeaning}>{alert.meaning}</Text>
+                      <Text style={styles.alertDescription}>{alert.description}</Text>
+                      <Text style={styles.alertMeta}>
+                        Room: {alert.roomId || 'N/A'} • {new Date(alert.timestamp).toLocaleString()}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {globalAlerts.length > 0 && (
+                <View style={styles.alertGroup}>
+                  <Text style={styles.alertGroupTitle}>Global Alerts</Text>
+                  {globalAlerts.map((alert) => (
+                    <View key={alert.id} style={styles.alertCard}>
+                      <Text style={styles.alertCode}>{alert.code}</Text>
+                      <Text style={styles.alertMeaning}>{alert.meaning}</Text>
+                      <Text style={styles.alertDescription}>{alert.description}</Text>
+                      <Text style={styles.alertMeta}>
+                        {new Date(alert.timestamp).toLocaleString()}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
         </View>
 
         {/* Room Status Grid */}
@@ -68,9 +150,7 @@ export default function Monitor() {
                   <Text style={styles.visitorName}>{visitor.name}</Text>
                   <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                   <Text style={styles.visitorRoom}>Room {room?.name || visitor.roomId}</Text>
-                  <Text style={styles.visitorTime}>
-                    Checked in: {visitor.checkInTime.toLocaleString()}
-                  </Text>
+                  <Text style={styles.visitorTime}>Checked in: {visitor.checkInTime.toLocaleString()}</Text>
                 </View>
               );
             })
@@ -83,9 +163,7 @@ export default function Monitor() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Temperature Monitoring</Text>
           <View style={styles.tempPlaceholder}>
-            <Text style={styles.tempText}>
-              Temperature sensors will be integrated here
-            </Text>
+            <Text style={styles.tempText}>Temperature sensors will be integrated here</Text>
             <Text style={styles.tempSubtext}>
               This section will display real-time temperature data from PSense sensors
               for each room/ward
@@ -119,6 +197,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
   },
+  subtitle: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
+  },
   signOutButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -145,6 +228,47 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 16,
+  },
+  mapContainer: {
+    alignItems: 'center',
+  },
+  alertGroup: {
+    marginBottom: 12,
+  },
+  alertGroupTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 8,
+  },
+  alertCard: {
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 8,
+    backgroundColor: '#fff7f7',
+  },
+  alertCode: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#d32f2f',
+  },
+  alertMeaning: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 4,
+  },
+  alertDescription: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
+  },
+  alertMeta: {
+    fontSize: 11,
+    color: '#999',
+    marginTop: 6,
   },
   roomGrid: {
     flexDirection: 'row',
@@ -246,6 +370,17 @@ const styles = StyleSheet.create({
   tempSubtext: {
     fontSize: 12,
     color: '#999',
+    textAlign: 'center',
+  },
+  permissionContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  permissionText: {
+    fontSize: 16,
+    color: '#d32f2f',
     textAlign: 'center',
   },
 });
