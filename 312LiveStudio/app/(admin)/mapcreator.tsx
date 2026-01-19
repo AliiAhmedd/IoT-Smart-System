@@ -1,4 +1,5 @@
 import GridMap from '@/components/GridMap';
+import HelpModal from '@/components/HelpModal';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,9 +24,10 @@ export default function MapCreator() {
   const [saved, setSaved] = useState<Set<number>>(new Set());
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [newBranchName, setNewBranchName] = useState('');
-
+  const [showHelp, setShowHelp] = useState(false);
   type Room = {
-    name: String;
+    id: string;
+    name: string;
     maxCapacity: number;
     cells: number[];
   };
@@ -174,9 +176,15 @@ export default function MapCreator() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <HelpModal
+        visible={showHelp} 
+        onClose={() => setShowHelp(false)} 
+        title="Instructions" 
+        lines={["Select the map size","Select squares for the room, then press \"Add Room\"","Fill in details and press \"Save Room\""]}>
+      </HelpModal>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
-          <Pressable onPress={showInstructions}>
+          <Pressable onPress={() => setShowHelp(true)}>
             <Ionicons name="help" style={{ fontSize: 24 }} />
           </Pressable>
           <Text style={styles.title}>Map Creator</Text>
@@ -274,6 +282,7 @@ export default function MapCreator() {
                 columns: parseInt(cols),
                 rooms: rooms.map((room) => {
                   return {
+                    id:room.id,
                     name: room.name,
                     maxCapacity: room.maxCapacity,
                     cells: room.cells,

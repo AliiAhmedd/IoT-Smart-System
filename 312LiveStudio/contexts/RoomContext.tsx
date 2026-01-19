@@ -35,18 +35,17 @@ const RoomContext = createContext<RoomContextType | undefined>(undefined);
 const ROOMS_KEY_PREFIX = '@rooms';
 
 export function RoomProvider({ children }: { children: ReactNode }) {
-  // #region agent log
   fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/RoomContext.tsx:29',message:'RoomProvider entry',data:{childrenType:typeof children},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H4'})}).catch(()=>{});
-  // #endregion agent log
+
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [mapDetails, setMapDetails] = useState<{ rows: number; columns: number }>({ rows: 0, columns: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const { activeBranch } = useBranch();
 
-  // #region agent log
+
   fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/RoomContext.tsx:39',message:'RoomProvider render',data:{activeBranch,roomsCount:rooms.length,mapRows:mapDetails.rows,mapCols:mapDetails.columns},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H4'})}).catch(()=>{});
-  // #endregion agent log
+
 
   useEffect(() => {
     loadRooms();
