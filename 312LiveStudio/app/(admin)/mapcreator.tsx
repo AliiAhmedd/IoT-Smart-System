@@ -154,7 +154,7 @@ export default function MapCreator() {
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
-          <Pressable onPress={showInstructions}>          
+          <Pressable onPress={showInstructions}>         
             <Ionicons name="help" style={{ fontSize: 24 }}/>
           </Pressable>
           <Text style={styles.title}>Map Creator</Text>
@@ -231,11 +231,13 @@ export default function MapCreator() {
             <View style={styles.keyContainer}>
               <View style={styles.keyItem}>
                 <View style={[styles.keyBox, styles.selected]} />
+                <Ionicons  name="triangle"/>
                 <Text style={styles.label}>Selected</Text>
               </View>
           
               <View style={styles.keyItem}>
                 <View style={[styles.keyBox, styles.saved]} />
+                <Ionicons  name="square"/>
                 <Text style={styles.label}>Saved</Text>
               </View>
             </View>

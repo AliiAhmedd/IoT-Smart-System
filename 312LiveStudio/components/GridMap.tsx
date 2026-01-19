@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -20,7 +21,15 @@ type gridCell={
 const Cell = memo(function Cell({index,selected,saved,size, onPress}:gridCell) {
       
         return(
-        <Pressable onPress={()=> onPress(index)} style={[styles.cell, { width: size, height: size }, selected && styles.cellSelected, saved && styles.cellSaved]}/>
+        <Pressable onPress={()=> onPress(index)} 
+        style={[styles.cell, { width: size, height: size }, 
+        selected && styles.cellSelected, saved && styles.cellSaved]}>
+           {selected && !saved && (
+            <Ionicons name="triangle"/>)}
+            {saved && (
+            <Ionicons name="square"/>)}
+            </Pressable>
+
         );
 });
 
@@ -28,7 +37,7 @@ export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:
   const total = rows * cols;
   const indices = useMemo(()=> Array.from({length:total},(_,i)=>i),[total]);
   return (
-    <View style = {[styles.grid,{width:cols*cellSize}]}>
+    <View style = {[styles.grid,{width:cols*cellSize}, ]}>
       {indices.map((i)=>(
         <Cell
           key={i}
@@ -37,7 +46,9 @@ export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:
           saved={saved.has(i)}
           size={cellSize}
           onPress={() => onCellPress(i)}/>
+
       ))}
+
     </View>
     )
 

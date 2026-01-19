@@ -1,23 +1,53 @@
 import GridMap from '@/components/GridMap';
+import HelpModal from '@/components/HelpModal';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import Ionicons from '@expo/vector-icons/build/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Map() {
   const { rooms, getRoomById , loadRooms } = useRooms();
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const [filteredRooms, setFilteredRooms] = useState(rooms);
-  
+  const [modalVisible, setModalVisible] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+
   return (
     <SafeAreaView style={styles.container}>
+      <HelpModal
+        visible={showHelp} 
+        onClose={() => setShowHelp(false)} 
+        title="Instructions" 
+        lines={["To Filter: Press the room you want to view", 
+        "To show all select empty cell or press the \"Reset Filter\" button"]}>
+       </HelpModal>
+      {/* <Modal visible={showHelp}
+        onRequestClose={()=> setShowHelp(false)}
+        animationType="slide"
+        transparent={true}
+        >
+          <View>
+            <Text>Instructions</Text>
+            <Text>1. To Filter: Press the room you want to view</Text>
+            <Text>2. To show all select empty cell or press the "Reset Filter" button</Text>
+            <Pressable onPress={() => setShowHelp(false)}>
+              <Text>Close</Text>
+            </Pressable>
+          </View>
+        </Modal> */}
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
+          <Pressable onPress={() => setShowHelp(true)}>        
+            <Ionicons name="help" style={{ fontSize: 24 }}/>
+          </Pressable>
           <Text style={styles.title}>Room Map</Text>
+          <View></View>
         </View>
+        
         <View style={styles.mapContainer}>
+          
           <GridMap
             rows={5}
             cols={5}
@@ -123,6 +153,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     padding: 20,
     backgroundColor: '#fff',
     borderBottomWidth: 1,

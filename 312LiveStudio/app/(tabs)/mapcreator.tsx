@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import GridMap from "../../components/GridMap";
+import Ionicons from "@expo/vector-icons/build/Ionicons";
 
 export default function mapCreator() {
   const [rows, setRows] = useState("");
@@ -211,10 +212,12 @@ export default function mapCreator() {
         </Pressable>
       <View style={styles.keyContainer}>
       <View style={styles.keyItem}>
-        <View style={[styles.keyBox, styles.selected]} />
-        <Text style={styles.label}>Selected</Text>
+        <View style={[styles.keyBox, styles.selected]}>
+          <Ionicons name="triangle"/>
+        </View>
+        <Text style={styles.label}> Selected</Text>
       </View>
-
+        <View></View>
       <View style={styles.keyItem}>
         <View style={[styles.keyBox, styles.saved]} />
         <Text style={styles.label}>Saved</Text>

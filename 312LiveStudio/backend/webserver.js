@@ -140,7 +140,9 @@ app.post('/api/roomTemperature',async (req,res)=>{
         const roomID = req.body.roomID;
         const temperature = req.body.temperature;
         // store in database
-        await WardDAO.logRoomTemperature(roomID, temperature);
+        console.log("Room ID: ",roomID," Temperature: ",temperature);
+        res.end("Room Temperature Logged");
+        //await WardDAO.logRoomTemperature(roomID, temperature);
     }
     catch (err) {
         console.log("Error on Room Temperature");
