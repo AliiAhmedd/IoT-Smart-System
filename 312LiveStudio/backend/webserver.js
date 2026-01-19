@@ -53,6 +53,17 @@ app.get('/api/currentOccupancy', (req, res) => {
         console.log("Error on Current Occupancy");
     }
 })
+app.post('/api/removeRoom',async (req,res)=>{
+    try {
+        const roomID = req.body.roomId;
+        console.log("Removing Room ID: ",roomID);
+        await WardDAO.deleteWard(roomID);
+        res.json({message:'Room removed successfully'});
+    } catch (error) {
+        console.log("Error on Remove Room: ",error);
+        res.status(500).json({error:'Internal Error on removing room'});
+    }
+})
 app.post('/api/saveMapLayout', async (req, res) => {
 
     try {
@@ -61,6 +72,9 @@ app.post('/api/saveMapLayout', async (req, res) => {
         const cols = req.body.columns;
         const mapName = req.body.mapName;
         const rooms = req.body.rooms; // comes through as array of JSON obj
+        console.log("Saving Map Layout for branch: ", branchName);
+        console.log("Map Name: ", mapName, " Rows: ", rows, " Cols: ", cols);
+        
         if (!branchName || typeof branchName !== 'string') {
             return res.status(400).json({ error: 'Branch name is required' });
         }
@@ -84,11 +98,12 @@ app.post('/api/saveMapLayout', async (req, res) => {
             branchName: branchName.trim()
         })
         const mapID = map.mapID;
+        console.log(mapID);
         if (Array.isArray(rooms)) {
             // valid arr
             rooms.forEach(async element => {
                 // breakdown and insert 
-                if (!element.name || typeof element.name !== 'string') {
+                /* if (!element.name || typeof element.name !== 'string') {
                     return res.status(400).json({ error: 'Invalid room name' });
                 }
                 if (!Array.isArray(element.cells)) {
@@ -96,10 +111,11 @@ app.post('/api/saveMapLayout', async (req, res) => {
                 }
                 if (!Number.isInteger(element.maxCapacity) || element.maxCapacity < 0) {
                     return res.status(400).json({ error: 'Invalid max occupancy' });
-                }
+                } */
                 const positionJSON = JSON.stringify(element.cells);
+                console.log("Room Name: ", element.name, " Position: ", positionJSON, " Max Occupancy: ", element.maxCapacity);
                 await WardDAO.createWard({
-                    mapID: mapID,
+                    mapID: mapID ? mapID : 0,
                     roomName: element.name,
                     position: positionJSON,
                     maxOccupancy: element.maxCapacity,
@@ -107,6 +123,7 @@ app.post('/api/saveMapLayout', async (req, res) => {
                     numberOfNurses: element.nurses || 0
                 })
             });
+            console.log("All rooms processed");
             res.status(201).json({ message: 'Map and rooms saved successfully', mapID: mapID });
 
         }
@@ -114,7 +131,7 @@ app.post('/api/saveMapLayout', async (req, res) => {
     }
     catch (err) {
         console.log("Error on Save Map Layout: ", err);
-        return res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(500).json({ error: 'Save Map Error Error' });
     }
 })
 
@@ -139,6 +156,7 @@ app.post('/api/loadMapLayout', async (req, res) => {
         }
 
         const wardRows = await MapDAO.getWardsByMap(mapDetails.mapID);
+        console.log("Loaded Map Details: ", mapDetails);
         const wards = wardRows.map(row => ({
             id: row.roomID,
             name: row.roomName,
@@ -149,6 +167,7 @@ app.post('/api/loadMapLayout', async (req, res) => {
             position: JSON.parse(row.position),
             nurses: row.numberOfNurses
         }));
+        console.log("Loaded Wards: ", wards);
         res.json({
             mapName: mapDetails.mapName,
             rows: mapDetails.rows,
@@ -157,7 +176,7 @@ app.post('/api/loadMapLayout', async (req, res) => {
         })
     }
     catch (err) {
-        console.log("Error on Load Map Layout");
+        console.log("Error on Load Map Layout: ",err);
     }
 })
 

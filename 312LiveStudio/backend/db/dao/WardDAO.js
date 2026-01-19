@@ -42,7 +42,7 @@ class WardDAO {
       )
       VALUES (?, ?, ?, ?, ?, ?)
     `;
-
+    console.log('Creating ward with data:', wardData);
     const result = await executeStatement(sql, [
       roomName, maxOccupancy, mapID, position, currentOccupancy, numberOfNurses
     ]);

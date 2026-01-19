@@ -104,6 +104,7 @@ export default function MapCreator() {
     try {
       await addRoom(roomName.trim(), capacity, Array.from(selected));
       setSaved((prev) => new Set([...prev, ...selected]));
+      setSelected(new Set());
       Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
@@ -139,11 +140,9 @@ export default function MapCreator() {
 
   const handleUpdateCapacity = (roomId: string, currentCapacity: number) => {
     setEditingRoomId(roomId);
-    setEditCapacity(currentCapacity.toString());
+    setEditCapacity(currentCapacity ? currentCapacity.toString() : '');
   };
-  const showInstructions = () => {
-    Alert.alert(`1. Select the map size \n 2. Select squares for the room, then press "Add Room" \n 3. Fill in details and press "Save Room"`);
-  };
+
   const saveCapacityUpdate = async () => {
     if (!editingRoomId) return;
 
@@ -277,10 +276,13 @@ export default function MapCreator() {
           <Pressable
             style={styles.saveButton}
             onPress={async () => {
+              console.log('Saving Map Layout to Server');
+              console.log('Rows:', rows, 'Cols:', cols);
               const mapLayout: MapLayout = {
                 rows: parseInt(rows),
                 columns: parseInt(cols),
                 rooms: rooms.map((room) => {
+                  console.log('Room:', room.name, 'Cells:', room.cells, 'Max Capacity:', room.maxCapacity);
                   return {
                     id:room.id,
                     name: room.name,

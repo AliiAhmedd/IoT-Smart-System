@@ -17,7 +17,7 @@ const DEFAULT_BRANCH = 'Main';
 
 export function BranchProvider({ children }: { children: ReactNode }) {
   // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:21',message:'BranchProvider entry',data:{childrenType:typeof children},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:21',message:'BranchProvider entry',data:{childrenType:typeof children},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
   // #endregion agent log
   const [branches, setBranches] = useState<string[]>([]);
   const [activeBranch, setActiveBranchState] = useState(DEFAULT_BRANCH);
@@ -30,8 +30,9 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   const loadBranches = async () => {
     try {
       // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:31',message:'loadBranches start',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
+      //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:31',message:'loadBranches start',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
       // #endregion agent log
+      console.log("Loading branches from storage");
       const savedBranches = await AsyncStorage.getItem(BRANCHES_KEY);
       const savedActive = await AsyncStorage.getItem(ACTIVE_BRANCH_KEY);
 
@@ -47,7 +48,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       setBranches(uniqueBranches);
       setActiveBranchState(nextActiveBranch);
       // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:48',message:'loadBranches success',data:{branchesCount:uniqueBranches.length,activeBranch:nextActiveBranch},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
+      //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:48',message:'loadBranches success',data:{branchesCount:uniqueBranches.length,activeBranch:nextActiveBranch},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
       // #endregion agent log
     } catch (error) {
       console.error('Error loading branches:', error);
@@ -89,7 +90,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   };
 
   // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:86',message:'BranchProvider render',data:{branchesCount:branches.length,activeBranch},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/BranchContext.tsx:86',message:'BranchProvider render',data:{branchesCount:branches.length,activeBranch},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
   // #endregion agent log
 
   return (

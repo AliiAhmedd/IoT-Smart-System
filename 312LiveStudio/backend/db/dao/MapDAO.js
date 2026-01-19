@@ -23,7 +23,7 @@ class MapDAO {
     `, [mapName, rows, columns, branchName]);
     return await this.getMapById(result.lastInsertRowId); // creating a new map requires fetching it using its ID
   }
-
+  
   static async updateMap(mapID, updates) {
     const allowedFields = ['mapName', 'rows', 'columns'];
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));
@@ -50,7 +50,6 @@ class MapDAO {
     return await executeQuery(`
       SELECT * FROM room 
       WHERE mapID = ?
-      ORDER BY gridRow, gridColumn
     `, [mapID]);
   }
 

@@ -35,7 +35,7 @@ const RoomContext = createContext<RoomContextType | undefined>(undefined);
 const ROOMS_KEY_PREFIX = '@rooms';
 
 export function RoomProvider({ children }: { children: ReactNode }) {
-  fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/RoomContext.tsx:29',message:'RoomProvider entry',data:{childrenType:typeof children},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H4'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/RoomContext.tsx:29',message:'RoomProvider entry',data:{childrenType:typeof children},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H4'})}).catch(()=>{});
 
 
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -44,7 +44,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const { activeBranch } = useBranch();
 
 
-  fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/RoomContext.tsx:39',message:'RoomProvider render',data:{activeBranch,roomsCount:rooms.length,mapRows:mapDetails.rows,mapCols:mapDetails.columns},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H4'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'contexts/RoomContext.tsx:39',message:'RoomProvider render',data:{activeBranch,roomsCount:rooms.length,mapRows:mapDetails.rows,mapCols:mapDetails.columns},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H4'})}).catch(()=>{});
 
 
   useEffect(() => {
@@ -58,6 +58,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       await axios
         .post(SERVER_URL + '/api/loadMapLayout', { mapID: mapID || 0, branchName: activeBranch })
         .then((response) => {
+          console.log("Loaded map layout in RoomContext");
           setRooms(response.data.wards || []);
           setMapDetails({ rows: response.data.rows || 0, columns: response.data.columns || 0 });
         })
@@ -81,6 +82,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const saveRooms = async (updatedRooms: Room[]) => {
     // add all rooms to DB
     try {
+      console.log("Saving rooms:", updatedRooms);
       await AsyncStorage.setItem(getRoomsKey(), JSON.stringify(updatedRooms));
       setRooms(updatedRooms);
     } catch (error) {
@@ -92,6 +94,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     try {
       await AsyncStorage.setItem(getRoomsKey(), JSON.stringify(layout.rooms));
       setRooms(layout.rooms);
+      console.log('Saving map layout to server:', layout);
+      setMapDetails({ rows: layout.rows, columns: layout.columns });
       await axios.post(SERVER_URL + '/api/saveMapLayout', {
         rows: layout.rows,
         columns: layout.columns,
@@ -117,6 +121,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   const removeRoom = async (roomId: string) => {
     const updated = rooms.filter((r) => r.id !== roomId);
+    console.log('Removing room:', roomId, 'Updated rooms:', updated);
+    //remove from DB
+    await axios.post(SERVER_URL + '/api/removeRoom', { roomId });
+    console.log("Removed from DB");
     await saveRooms(updated);
   };
 

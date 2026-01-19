@@ -28,7 +28,8 @@ function getSchema() {
         mapID INTEGER PRIMARY KEY AUTOINCREMENT,
         mapName TEXT NOT NULL,
         rows INTEGER NOT NULL,
-        columns INTEGER NOT NULL
+        columns INTEGER NOT NULL,
+        branchName TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS temperature_logs (
         logID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,10 +129,10 @@ async function initializeDatabase() {
       });
     }
 
-    console.log('Database initialized successfully');
+    console.log('Database initialised successfully');
     return true;
   } catch (error) {
-    console.error('Error initializing database:', error);
+    console.error('Error initialising database:', error);
     throw error;
   }
 }
