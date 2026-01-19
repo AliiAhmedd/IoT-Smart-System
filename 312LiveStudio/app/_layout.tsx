@@ -4,13 +4,11 @@ import { VisitorProvider } from "@/contexts/VisitorContext";
 import { Stack } from "expo-router";
 import { useEffect, useState } from 'react';
 import { Platform } from "react-native";
-import { initializeDatabase } from '../db/db';
-if (Platform.OS !== "web") {
-  require("../db/db"); // only loads on native
-}
+import { initializeDatabase } from '../backend/db/db';
+
 
 export default function RootLayout() {
-  const [dbReady, setDbReady] = useState(false);
+  /* const [dbReady, setDbReady] = useState(false);
 
   useEffect(() => {
     async function setupDatabase() {
@@ -27,7 +25,7 @@ export default function RootLayout() {
 
   if (!dbReady) {
     return null; // Show nothing while database initializes
-  }
+  } */
 
   return (
     <AuthProvider>
