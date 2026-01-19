@@ -1,3 +1,4 @@
+import { useBranch } from '@/contexts/BranchContext';
 import { Visitor, VisitorLog } from '@/types/user';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
@@ -14,22 +15,26 @@ interface VisitorContextType {
 
 const VisitorContext = createContext<VisitorContextType | undefined>(undefined);
 
-const ACTIVE_VISITORS_KEY = '@active_visitors';
-const VISITOR_LOGS_KEY = '@visitor_logs';
+const ACTIVE_VISITORS_KEY_PREFIX = '@active_visitors';
+const VISITOR_LOGS_KEY_PREFIX = '@visitor_logs';
 
 export function VisitorProvider({ children }: { children: ReactNode }) {
   const [activeVisitors, setActiveVisitors] = useState<Visitor[]>([]);
   const [visitorLogs, setVisitorLogs] = useState<VisitorLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { activeBranch } = useBranch();
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeBranch]);
+
+  const getActiveVisitorsKey = () => `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
+  const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
 
   const loadData = async () => {
     try {
-      const savedActive = await AsyncStorage.getItem(ACTIVE_VISITORS_KEY);
-      const savedLogs = await AsyncStorage.getItem(VISITOR_LOGS_KEY);
+      const savedActive = await AsyncStorage.getItem(getActiveVisitorsKey());
+      const savedLogs = await AsyncStorage.getItem(getVisitorLogsKey());
 
       if (savedActive) {
         const parsed = JSON.parse(savedActive);
@@ -41,6 +46,8 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
             checkOutTime: v.checkOutTime ? new Date(v.checkOutTime) : undefined,
           }))
         );
+      } else {
+        setActiveVisitors([]);
       }
 
       if (savedLogs) {
@@ -52,6 +59,8 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
             checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,
           }))
         );
+      } else {
+        setVisitorLogs([]);
       }
     } catch (error) {
       console.error('Error loading visitor data:', error);
@@ -62,7 +71,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
 
   const saveActiveVisitors = async (visitors: Visitor[]) => {
     try {
-      await AsyncStorage.setItem(ACTIVE_VISITORS_KEY, JSON.stringify(visitors));
+      await AsyncStorage.setItem(getActiveVisitorsKey(), JSON.stringify(visitors));
     } catch (error) {
       console.error('Error saving active visitors:', error);
     }
@@ -70,7 +79,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
 
   const saveVisitorLogs = async (logs: VisitorLog[]) => {
     try {
-      await AsyncStorage.setItem(VISITOR_LOGS_KEY, JSON.stringify(logs));
+      await AsyncStorage.setItem(getVisitorLogsKey(), JSON.stringify(logs));
     } catch (error) {
       console.error('Error saving visitor logs:', error);
     }

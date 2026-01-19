@@ -5,11 +5,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Pressable } from 'react-native';
+import { useBranch } from '@/contexts/BranchContext';
 
 export default function AdminDashboard() {
   const { user, signOut } = useAuth();
   const { activeVisitors, visitorLogs } = useVisitors();
   const { rooms } = useRooms();
+  const { activeBranch } = useBranch();
 
   const totalRooms = rooms.length;
   const activeRooms = new Set(activeVisitors.map((v) => v.roomId)).size;
@@ -22,6 +24,7 @@ export default function AdminDashboard() {
           <View>
             <Text style={styles.welcomeText}>Welcome, {user?.name || user?.email}</Text>
             <Text style={styles.roleText}>Administrator</Text>
+            <Text style={styles.branchText}>{activeBranch}</Text>
           </View>
           <Pressable onPress={signOut} style={styles.signOutButton}>
             <Text style={styles.signOutText}>Sign Out</Text>
@@ -59,9 +62,7 @@ export default function AdminDashboard() {
                   <Text style={styles.activityName}>{log.visitorName}</Text> checked{' '}
                   {log.checkOutTime ? 'out' : 'in'} of Room {log.roomId}
                 </Text>
-                <Text style={styles.activityTime}>
-                  {log.checkInTime.toLocaleString()}
-                </Text>
+                <Text style={styles.activityTime}>{log.checkInTime.toLocaleString()}</Text>
               </View>
             ))
           ) : (
@@ -77,9 +78,7 @@ export default function AdminDashboard() {
                 <Text style={styles.visitorName}>{visitor.name}</Text>
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                 <Text style={styles.visitorRoom}>Room {visitor.roomId}</Text>
-                <Text style={styles.visitorTime}>
-                  Since {visitor.checkInTime.toLocaleTimeString()}
-                </Text>
+                <Text style={styles.visitorTime}>Since {visitor.checkInTime.toLocaleTimeString()}</Text>
               </View>
             ))
           ) : (
@@ -117,6 +116,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     marginTop: 4,
+  },
+  branchText: {
+    fontSize: 12,
+    color: '#2069f1',
+    marginTop: 2,
   },
   signOutButton: {
     paddingHorizontal: 16,

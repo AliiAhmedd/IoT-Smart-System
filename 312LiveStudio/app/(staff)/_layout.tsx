@@ -7,7 +7,11 @@ import { Redirect } from 'expo-router';
 export default function StaffLayout() {
   const { isAuthenticated, role } = useAuth();
 
-  if (!isAuthenticated || role !== 'staff') {
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/signin" />;
+  }
+
+  if (role !== 'reception' && role !== 'monitor') {
     return <Redirect href="/(auth)/signin" />;
   }
 
@@ -24,6 +28,9 @@ export default function StaffLayout() {
             case 'monitor':
               iconName = focused ? 'eye' : 'eye-outline';
               break;
+            case 'emergency':
+              iconName = focused ? 'alert' : 'alert-circle-outline';
+              break;
             default:
               iconName = 'ellipse-outline';
           }
@@ -31,16 +38,25 @@ export default function StaffLayout() {
         },
       })}
     >
+      {role === 'reception' ? (
+        <Tabs.Screen
+          name="reception"
+          options={{
+            title: 'Reception',
+          }}
+        />
+      ) : (
+        <Tabs.Screen
+          name="monitor"
+          options={{
+            title: 'Monitor',
+          }}
+        />
+      )}
       <Tabs.Screen
-        name="reception"
+        name="emergency"
         options={{
-          title: 'Reception',
-        }}
-      />
-      <Tabs.Screen
-        name="monitor"
-        options={{
-          title: 'Monitor',
+          title: 'Emergency',
         }}
       />
     </Tabs>

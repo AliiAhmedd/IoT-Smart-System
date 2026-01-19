@@ -2,46 +2,50 @@
 const express = require('express');
 const cors = require('cors');
 const { initializeDatabase } = require('./db/db');
-const { 
-  MapDAO, 
-  WardDAO, 
-  StaffDAO, 
-  VisitorDAO, 
-  WaitingListDAO, 
-  LocationDAO 
+const {
+  MapDAO,
+  WardDAO,
+  StaffDAO,
+  VisitorDAO,
+  WaitingListDAO,
+  LocationDAO
 } = require('./db/dao');
 
 const app = express();
 app.use(cors())
 app.use(express.json());
+
+initializeDatabase().catch((error) => {
+    console.error('Database initialization failed:', error);
+});
 const hostname = '127.0.0.1';
 const port = 3000;
-app.listen(port,hostname,()=>{
+app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
 })
 
 
-app.get('/api/testServer',(req,res)=>{
+app.get('/api/testServer', (req, res) => {
     try {
         res.end("Server up!")
     } catch (error) {
-        res.end("Error found: ",error);
+        res.end("Error found: ", error);
     }
 })
-app.post('/api/roomEntered',(req,res)=>{
+app.post('/api/roomEntered', (req, res) => {
     try {
         const staffID = req.body.staffID;
         const roomID = req.body.roomID;
-        console.log(staffID," entered ",roomID);
+        console.log(staffID, " entered ", roomID);
         // add to db
         res.end("Success Entry Logged");
     } catch (error) {
-        res.status(500).json({error:"Internal Error on logging Entry"});
+        res.status(500).json({ error: "Internal Error on logging Entry" });
     }
 })
 
-app.get('/api/currentOccupancy',(req,res)=>{
-    try{
+app.get('/api/currentOccupancy', (req, res) => {
+    try {
         // Server holds which room currently in?
         // store in current occupancy table
     }
@@ -49,14 +53,19 @@ app.get('/api/currentOccupancy',(req,res)=>{
         console.log("Error on Current Occupancy");
     }
 })
-app.post('/api/saveMapLayout',async (req,res)=>{
-    
-    try{
+app.post('/api/saveMapLayout', async (req, res) => {
+
+    try {
+        const branchName = req.body.branchName;
         const rows = req.body.rows;
         const cols = req.body.columns;
         const mapName = req.body.mapName;
+        const rooms = req.body.rooms; // comes through as array of JSON obj
+        if (!branchName || typeof branchName !== 'string') {
+            return res.status(400).json({ error: 'Branch name is required' });
+        }
         if (!mapName || typeof mapName !== 'string') {
-             return res.status(400).json({ error: 'Map name is required' });
+            return res.status(400).json({ error: 'Map name is required' });
         }
         if (!Number.isInteger(rows) || rows <= 0) {
             return res.status(400).json({ error: 'rows must be a positive integer' });
@@ -68,29 +77,30 @@ app.post('/api/saveMapLayout',async (req,res)=>{
             return res.status(400).json({ error: 'rooms must be an array' });
         }
 
-        const mapID = await MapDAO.createMap({
+        const map = await MapDAO.createMap({
             mapName: mapName.trim(),
             rows: rows,
-            columns: cols
+            columns: cols,
+            branchName: branchName.trim()
         })
-        const rooms = req.body.rooms; // comes through as array of JSON obj
-        if(Array.isArray(rooms)){
+        const mapID = map.mapID;
+        if (Array.isArray(rooms)) {
             // valid arr
             rooms.forEach(async element => {
                 // breakdown and insert 
-                if(!element.name || typeof element.name !== 'string'){
+                if (!element.name || typeof element.name !== 'string') {
                     return res.status(400).json({ error: 'Invalid room name' });
                 }
-                if(!Array.isArray(element.roomSquares)){
+                if (!Array.isArray(element.cells)) {
                     return res.status(400).json({ error: 'Invalid room squares' });
                 }
-                if(!Number.isInteger(element.maxOccupancy) || element.maxOccupancy < 0){
+                if (!Number.isInteger(element.maxCapacity) || element.maxCapacity < 0) {
                     return res.status(400).json({ error: 'Invalid max occupancy' });
                 }
                 const positionJSON = JSON.stringify(element.cells);
                 await WardDAO.createWard({
-                    mapID:mapID,
-                    name: element.name,
+                    mapID: mapID,
+                    roomName: element.name,
                     position: positionJSON,
                     maxOccupancy: element.maxCapacity,
                     currentOccupancy: element.currentOccupancy || 0,
@@ -103,16 +113,32 @@ app.post('/api/saveMapLayout',async (req,res)=>{
 
     }
     catch (err) {
-        console.log("Error on Save Map Layout: ",err);
+        console.log("Error on Save Map Layout: ", err);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 })
 
-app.post('/api/loadMapLayout',async (req,res)=>{
-    try{
+app.post('/api/loadMapLayout', async (req, res) => {
+    try {
         const mapID = req.body.mapID;
-        const mapDetails = await MapDAO.getMapById(mapID);
-        const wardRows = await MapDAO.getWardsByMap(mapID);
+        const branchName = req.body.branchName;
+        let mapDetails = null;
+        if (branchName) {
+            mapDetails = await MapDAO.getLatestMapByBranch(branchName);
+        } else if (mapID) {
+            mapDetails = await MapDAO.getMapById(mapID);
+        }
+
+        if (!mapDetails) {
+            return res.json({
+                mapName: null,
+                rows: 0,
+                columns: 0,
+                wards: [],
+            });
+        }
+
+        const wardRows = await MapDAO.getWardsByMap(mapDetails.mapID);
         const wards = wardRows.map(row => ({
             id: row.roomID,
             name: row.roomName,
@@ -122,7 +148,7 @@ app.post('/api/loadMapLayout',async (req,res)=>{
             },
             position: JSON.parse(row.position),
             nurses: row.numberOfNurses
-    }));
+        }));
         res.json({
             mapName: mapDetails.mapName,
             rows: mapDetails.rows,
@@ -135,8 +161,8 @@ app.post('/api/loadMapLayout',async (req,res)=>{
     }
 })
 
-app.post('/api/roomTemperature',async (req,res)=>{
-    try{
+app.post('/api/roomTemperature', async (req, res) => {
+    try {
         const roomID = req.body.roomID;
         const temperature = req.body.temperature;
         // store in database
@@ -146,7 +172,7 @@ app.post('/api/roomTemperature',async (req,res)=>{
         console.log("Error on Room Temperature");
     }
 });
-app.get('/api/alarmStatus',(req,res)=>{
+app.get('/api/alarmStatus', (req, res) => {
     try {
         // get from DB
         // check when last alarm was.
@@ -154,13 +180,57 @@ app.get('/api/alarmStatus',(req,res)=>{
         console.log("Error on Alarm Status");
     }
 });
-app.post('/api/patientAlarm',async (req,res)=>{
+app.post('/api/patientAlarm', async (req, res) => {
     try {
         const roomID = req.body.roomID;
-        console.log("Patient Alarm activated in room: ",roomID);
+        console.log("Patient Alarm activated in room: ", roomID);
         const roomInfo = WardDAO.getWardById(roomID);
-        console.log("Room: ",roomInfo.roomName);
+        console.log("Room: ", roomInfo.roomName);
     } catch (error) {
-        
+
     }
-    });
+});
+
+app.get('/api/staff', async (req, res) => {
+    try {
+        const staff = await StaffDAO.getAllStaff();
+        res.json(staff);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to load staff' });
+    }
+});
+
+app.post('/api/staff/assignBranch', async (req, res) => {
+    try {
+        const { email, branchName, name, staffType } = req.body;
+        if (!email || typeof email !== 'string') {
+            return res.status(400).json({ error: 'Email is required' });
+        }
+        if (!branchName || typeof branchName !== 'string') {
+            return res.status(400).json({ error: 'Branch name is required' });
+        }
+
+        const existing = await StaffDAO.getStaffByEmail(email);
+        if (existing) {
+            const updated = await StaffDAO.updateStaff(existing.staffID, { branchName });
+            return res.json(updated);
+        }
+
+        if (!name || typeof name !== 'string') {
+            return res.status(400).json({ error: 'Name is required to create staff' });
+        }
+        if (!staffType || typeof staffType !== 'string') {
+            return res.status(400).json({ error: 'Staff type is required to create staff' });
+        }
+
+        const created = await StaffDAO.createStaff({
+            email,
+            name,
+            staffType,
+            branchName
+        });
+        return res.status(201).json(created);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to assign branch' });
+    }
+});

@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVisitors } from '@/contexts/VisitorContext';
+import { useBranch } from '@/contexts/BranchContext';
 
 export default function VisitorLogs() {
   const { visitorLogs, activeVisitors } = useVisitors();
+  const { activeBranch } = useBranch();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRoom, setFilterRoom] = useState('');
 
@@ -50,6 +52,7 @@ export default function VisitorLogs() {
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
           <Text style={styles.title}>Visitor Logs</Text>
+          <Text style={styles.subtitle}>{activeBranch}</Text>
         </View>
 
         <View style={styles.filters}>
@@ -148,6 +151,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
+  },
+  subtitle: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
   },
   filters: {
     padding: 16,

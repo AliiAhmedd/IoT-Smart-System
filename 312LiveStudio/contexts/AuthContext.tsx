@@ -49,15 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, error: 'Invalid email or password' };
       }
 
-      // Auto-detect role from email prefix if not already set
-      let role: UserRole = foundUser.role;
-      if (email.toLowerCase().startsWith('admin.')) {
-        role = 'admin';
-      } else if (email.toLowerCase().startsWith('staff.')) {
-        role = 'staff';
-      }
-
-      const userToSave = { ...foundUser, role };
+      const userToSave = { ...foundUser };
       setUser(userToSave);
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
 

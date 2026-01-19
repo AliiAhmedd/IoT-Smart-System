@@ -46,10 +46,12 @@ class StaffDAO {
 
   static async createStaff(staffData) { // creates a new staff member in the db
     const {
+      email = null,
       name,
       staffType,
       currentRoomID = null,
-      isAvailable = 1
+      isAvailable = 1,
+      branchName = null
     } = staffData;
 
     if (!['nurse', 'doctor', 'admin'].includes(staffType)) {
@@ -58,11 +60,11 @@ class StaffDAO {
 
     const result = await executeStatement(`
       INSERT INTO staff (
-        name, staffType, currentRoomID, isAvailable
+        email, name, staffType, currentRoomID, isAvailable, branchName
       )
-      VALUES (?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?)
     `, [
-      name, staffType, currentRoomID, isAvailable
+      email, name, staffType, currentRoomID, isAvailable, branchName
     ]);
 
     return await this.getStaffById(result.lastInsertRowId);
@@ -70,7 +72,7 @@ class StaffDAO {
 
   static async updateStaff(staffID, updates) {
     const allowedFields = [
-      'name', 'staffType', 'currentRoomID', 'isAvailable'
+      'email', 'name', 'staffType', 'currentRoomID', 'isAvailable', 'branchName'
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));
@@ -93,6 +95,14 @@ class StaffDAO {
   static async deleteStaff(staffID) {
     await executeStatement(`DELETE FROM staff WHERE staffID = ?`, [staffID]);
     return true;
+  }
+
+  static async getStaffByEmail(email) {
+    const results = await executeQuery(`
+      SELECT * FROM staff
+      WHERE email = ?
+    `, [email]);
+    return results.length > 0 ? results[0] : null;
   }
 
   static async getAvailableStaff(staffType = null) {
@@ -128,6 +138,14 @@ class StaffDAO {
       WHERE currentRoomID = ?
       ORDER BY staffType, name
     `, [roomID]);
+  }
+
+  static async assignBranchByEmail(email, branchName) {
+    const staff = await this.getStaffByEmail(email);
+    if (!staff) {
+      return null;
+    }
+    return await this.updateStaff(staff.staffID, { branchName });
   }
 
   static async getStaffStatistics() {

@@ -1,67 +1,82 @@
 import GridMap from '@/components/GridMap';
+import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /* const SERVER_URL =
   Platform.OS === "web"
     ? "http://localhost:3000"
     : "http://192.168.0.42:3000"; // machine IP */
-    const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://127.0.0.1:3000";
 export default function MapCreator() {
-  const { rooms, addRoom, removeRoom, updateRoomCapacity } = useRooms();
+  const { rooms, mapDetails, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
+  const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
   const [rows, setRows] = useState('');
   const [cols, setCols] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [saved,setSaved] = useState<Set<number>>(new Set());
-  
+  const [saved, setSaved] = useState<Set<number>>(new Set());
+  const [branchModalVisible, setBranchModalVisible] = useState(false);
+  const [newBranchName, setNewBranchName] = useState('');
+
   type Room = {
     name: String;
     maxCapacity: number;
-    cells:number[]
-  }
-  type MapLayout ={
-    rows:number;
-    columns:number;
-    rooms:Room[]; // arr of rooms
-  }
+    cells: number[];
+  };
+  type MapLayout = {
+    rows: number;
+    columns: number;
+    rooms: Room[]; // arr of rooms
+  };
 
-  const handleCellPress = useCallback((index:number)=>{
-    console.log("Saved Cells:", Array.from(saved));
-    console.log("Cell pressed:", index);
+  const handleCellPress = useCallback((index: number) => {
+    console.log('Saved Cells:', Array.from(saved));
+    console.log('Cell pressed:', index);
     setSelected((prev) => {
       const next = new Set(prev);
-      if(saved.has(index)) {
-        console.log("Cell is saved, cannot select:", index);
-        return next; 
+      if (saved.has(index)) {
+        console.log('Cell is saved, cannot select:', index);
+        return next;
       }
-      if(next.has(index) ) next.delete(index); // deselect
+      if (next.has(index)) next.delete(index); // deselect
       else next.add(index);
-      console.log("Selected cells:", Array.from(next));
+      console.log('Selected cells:', Array.from(next));
       //next(index).style.backgroundColor = "#2069f1";
       return next;
-      
     });
-  },[saved]);
-    const saveRoom = ()=>{
-    console.log("Saving Room");
-    console.log("Room Name:", roomName);
-    console.log("Max Occupancy:", maxCapacity);
-    console.log("Selected Cells:", Array.from(selected));
-    setSaved(prev => new Set([...prev, ...selected]));
-    
+  }, [saved]);
+
+  useEffect(() => {
+    if (mapDetails.rows > 0 && mapDetails.columns > 0) {
+      setRows(mapDetails.rows.toString());
+      setCols(mapDetails.columns.toString());
+    }
+  }, [mapDetails.rows, mapDetails.columns]);
+
+  useEffect(() => {
+    setSelected(new Set());
+    setSaved(new Set());
+  }, [activeBranch]);
+
+  const saveRoom = () => {
+    console.log('Saving Room');
+    console.log('Room Name:', roomName);
+    console.log('Max Occupancy:', maxCapacity);
+    console.log('Selected Cells:', Array.from(selected));
+    setSaved((prev) => new Set([...prev, ...selected]));
+
     // clear form.
-    setRoomName("");
-    setMaxCapacity("");
+    setRoomName('');
+    setMaxCapacity('');
     setSelected(new Set());
     setShowAddForm(false);
-    
-  }
+  };
   const clearSelection = () => {
     setSelected(new Set());
   };
@@ -86,7 +101,7 @@ export default function MapCreator() {
 
     try {
       await addRoom(roomName.trim(), capacity, Array.from(selected));
-      setSaved(prev => new Set([...prev, ...selected]));
+      setSaved((prev) => new Set([...prev, ...selected]));
       Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
@@ -97,28 +112,24 @@ export default function MapCreator() {
   };
 
   const handleRemoveRoom = (roomId: string, roomName: string) => {
-    console.log("Removing Room:", roomId, roomName);
+    console.log('Removing Room:', roomId, roomName);
 
-    Alert.alert(
-      'Remove Room',
-      `Are you sure you want to remove ${roomName}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await removeRoom(roomId);
-              Alert.alert('Success', 'Room removed successfully');
-            } catch (error) {
-              Alert.alert('Error', 'Failed to remove room');
-              console.log("Error Removing Room: ",error);
-            }
-          },
+    Alert.alert('Remove Room', `Are you sure you want to remove ${roomName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await removeRoom(roomId);
+            Alert.alert('Success', 'Room removed successfully');
+          } catch (error) {
+            Alert.alert('Error', 'Failed to remove room');
+            console.log('Error Removing Room: ', error);
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
@@ -128,9 +139,9 @@ export default function MapCreator() {
     setEditingRoomId(roomId);
     setEditCapacity(currentCapacity.toString());
   };
-  const showInstructions= () =>{
+  const showInstructions = () => {
     Alert.alert(`1. Select the map size \n 2. Select squares for the room, then press "Add Room" \n 3. Fill in details and press "Save Room"`);
-  }
+  };
   const saveCapacityUpdate = async () => {
     if (!editingRoomId) return;
 
@@ -150,21 +161,35 @@ export default function MapCreator() {
     }
   };
 
+  const handleAddBranch = async () => {
+    const result = await addBranch(newBranchName);
+    if (!result.success) {
+      Alert.alert('Error', result.error || 'Failed to add branch');
+      return;
+    }
+    await setActiveBranch(newBranchName.trim());
+    setNewBranchName('');
+    Alert.alert('Success', 'Branch added');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
-          <Pressable onPress={showInstructions}>          
-            <Ionicons name="help" style={{ fontSize: 24 }}/>
+          <Pressable onPress={showInstructions}>
+            <Ionicons name="help" style={{ fontSize: 24 }} />
           </Pressable>
           <Text style={styles.title}>Map Creator</Text>
-          <Pressable
-            style={styles.addButton}
-            onPress={() => setShowAddForm(!showAddForm)}
-          >
-            <Text style={styles.addButtonText}>
-              {showAddForm ? 'Cancel' : 'Add Room'}
-            </Text>
+          <Pressable style={styles.addButton} onPress={() => setShowAddForm(!showAddForm)}>
+            <Text style={styles.addButtonText}>{showAddForm ? 'Cancel' : 'Add Room'}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Active Branch</Text>
+          <Pressable style={styles.branchSelector} onPress={() => setBranchModalVisible(true)}>
+            <Text style={styles.branchSelectorText}>{activeBranch}</Text>
+            <Text style={styles.branchSelectorArrow}>▼</Text>
           </Pressable>
         </View>
 
@@ -194,9 +219,7 @@ export default function MapCreator() {
         {/* Grid Map Creator */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Visual Map Creator</Text>
-          <Text style={styles.helperText}>
-            Set grid dimensions to visualise room layout
-          </Text>
+          <Text style={styles.helperText}>Set grid dimensions to visualise room layout</Text>
           <View style={styles.inputRow}>
             <TextInput
               style={styles.gridInput}
@@ -228,38 +251,40 @@ export default function MapCreator() {
               </Pressable>
             </View>
           )}
-            <View style={styles.keyContainer}>
-              <View style={styles.keyItem}>
-                <View style={[styles.keyBox, styles.selected]} />
-                <Text style={styles.label}>Selected</Text>
-              </View>
-          
-              <View style={styles.keyItem}>
-                <View style={[styles.keyBox, styles.saved]} />
-                <Text style={styles.label}>Saved</Text>
-              </View>
+          <View style={styles.keyContainer}>
+            <View style={styles.keyItem}>
+              <View style={[styles.keyBox, styles.selected]} />
+              <Text style={styles.label}>Selected</Text>
             </View>
+
+            <View style={styles.keyItem}>
+              <View style={[styles.keyBox, styles.saved]} />
+              <Text style={styles.label}>Saved</Text>
+            </View>
+          </View>
         </View>
-          <View>
-            <Pressable style={styles.saveButton} onPress={()=>{
-              // construct map layout object
-              const mapLayout:MapLayout={
+        <View>
+          <Pressable
+            style={styles.saveButton}
+            onPress={async () => {
+              const mapLayout: MapLayout = {
                 rows: parseInt(rows),
                 columns: parseInt(cols),
-                rooms: rooms.map((room)=>{
+                rooms: rooms.map((room) => {
                   return {
                     name: room.name,
                     maxCapacity: room.maxCapacity,
                     cells: room.cells,
-                  }
-                })
-              }
-              console.log("Saving Map Layout to Server:", mapLayout);
-              
-              }} >
-              <Text>Save Map Layout to Server</Text>
-            </Pressable>
-          </View>
+                  };
+                }),
+              };
+              await saveMap(mapLayout);
+              Alert.alert('Success', `Map saved for ${activeBranch}`);
+            }}
+          >
+            <Text style={styles.saveButtonText}>Save Map Layout to Server</Text>
+          </Pressable>
+        </View>
         {/* Room List */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Current Rooms</Text>
@@ -277,10 +302,7 @@ export default function MapCreator() {
                         onChangeText={setEditCapacity}
                         keyboardType="numeric"
                       />
-                      <Pressable
-                        style={styles.saveCapacityButton}
-                        onPress={saveCapacityUpdate}
-                      >
+                      <Pressable style={styles.saveCapacityButton} onPress={saveCapacityUpdate}>
                         <Text style={styles.saveCapacityText}>Save</Text>
                       </Pressable>
                       <Pressable
@@ -294,9 +316,7 @@ export default function MapCreator() {
                       </Pressable>
                     </View>
                   ) : (
-                    <Text style={styles.roomItemCapacity}>
-                      Max Capacity: {room.maxCapacity}
-                    </Text>
+                    <Text style={styles.roomItemCapacity}>Max Capacity: {room.maxCapacity}</Text>
                   )}
                 </View>
                 {editingRoomId !== room.id && (
@@ -322,6 +342,47 @@ export default function MapCreator() {
           )}
         </View>
       </ScrollView>
+
+      <Modal
+        visible={branchModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setBranchModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Select Branch</Text>
+            <ScrollView style={styles.branchList}>
+              {branches.map((branch) => (
+                <Pressable
+                  key={branch}
+                  style={styles.branchOption}
+                  onPress={async () => {
+                    await setActiveBranch(branch);
+                    setBranchModalVisible(false);
+                  }}
+                >
+                  <Text style={styles.branchOptionText}>{branch}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <View style={styles.addBranchSection}>
+              <TextInput
+                style={styles.input}
+                placeholder="New Branch Name"
+                value={newBranchName}
+                onChangeText={setNewBranchName}
+              />
+              <Pressable style={styles.saveButton} onPress={handleAddBranch}>
+                <Text style={styles.saveButtonText}>Add Branch</Text>
+              </Pressable>
+            </View>
+            <Pressable style={styles.closeButton} onPress={() => setBranchModalVisible(false)}>
+              <Text style={styles.closeButtonText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -334,15 +395,15 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-    keyContainer: {
-    flexDirection: "row",
+  keyContainer: {
+    flexDirection: 'row',
     gap: 16,
     marginVertical: 8,
-    alignItems: "center",
+    alignItems: 'center',
   },
   keyItem: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   keyBox: {
@@ -351,10 +412,10 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: "#2069f1",
+    backgroundColor: '#2069f1',
   },
   saved: {
-    backgroundColor: "#52ec5f",
+    backgroundColor: '#52ec5f',
   },
   label: {
     fontSize: 12,
@@ -456,6 +517,39 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  branchSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#f9f9f9',
+  },
+  branchSelectorText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  branchSelectorArrow: {
+    fontSize: 12,
+    color: '#666',
+  },
+  branchList: {
+    maxHeight: 220,
+  },
+  branchOption: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  branchOptionText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  addBranchSection: {
+    marginTop: 16,
+  },
   roomItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -548,6 +642,38 @@ const styles = StyleSheet.create({
   cancelText: {
     color: '#fff',
     fontSize: 12,
+    fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    width: '90%',
+    maxWidth: 420,
+    maxHeight: '85%',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 12,
+  },
+  closeButton: {
+    marginTop: 16,
+    padding: 12,
+    backgroundColor: '#2069f1',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    color: '#fff',
+    fontSize: 16,
     fontWeight: '600',
   },
 });
