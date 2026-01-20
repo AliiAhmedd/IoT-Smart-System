@@ -2,11 +2,9 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import BranchProvider from "@/contexts/BranchContext";
 import { EmergencyProvider } from "@/contexts/EmergencyContext";
 import { RoomProvider } from "@/contexts/RoomContext";
+import SocketProvider from "@/contexts/SocketContext";
 import { VisitorProvider } from "@/contexts/VisitorContext";
 import { Stack } from "expo-router";
-import { useEffect, useState } from 'react';
-import { Platform } from "react-native";
-import { initializeDatabase } from '../backend/db/db';
 
 
 export default function RootLayout() {
@@ -33,22 +31,24 @@ export default function RootLayout() {
   } */
 
   return (
-    <AuthProvider>
-      <BranchProvider>
-        <EmergencyProvider>
-          <RoomProvider>
-            <VisitorProvider>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="(auth)/signin" />
-                <Stack.Screen name="(admin)" />
-                <Stack.Screen name="(staff)" />
-                <Stack.Screen name="(tabs)" />
-              </Stack>
-            </VisitorProvider>
-          </RoomProvider>
-        </EmergencyProvider>
-      </BranchProvider>
-    </AuthProvider>
+    <SocketProvider>
+      <AuthProvider>
+        <BranchProvider>
+          <EmergencyProvider>
+            <RoomProvider>
+              <VisitorProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="(auth)/signin" />
+                  <Stack.Screen name="(admin)" />
+                  <Stack.Screen name="(staff)" />
+                  <Stack.Screen name="(tabs)" />
+                </Stack>
+              </VisitorProvider>
+            </RoomProvider>
+          </EmergencyProvider>
+        </BranchProvider>
+      </AuthProvider>
+    </SocketProvider>
   );
 }

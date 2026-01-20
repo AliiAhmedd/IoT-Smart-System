@@ -2,6 +2,40 @@
 const express = require('express');
 const cors = require('cors');
 const { initializeDatabase } = require('./db/db');
+const WebSocket = require('ws');
+const wss = new WebSocket.Server({ noServer: true });
+wss.on('connection', (ws) =>{
+    console.log("New WebSocket Connection Established");
+    ws.on('error',console.error);
+
+    ws.on('message', function message(data) {
+        console.log('received: %s', data);
+  });
+
+  ws.send("Something");
+})
+
+function broadcastAlarm(roomID) {
+    wss.clients.forEach(function each(client) {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({type: "ALARM", roomID}));
+            console.log("Sent ALARM to clients on room:",roomID);
+        }
+    });
+}
+function broadcastStaffInOut(staffID, roomID, action) {
+    // action = IN or OUT
+    wss.clients.forEach(function each(client) {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({type: "STAFF_IN_OUT", staffID, roomID, action}));
+        }
+    });
+}
+// Im gonna send them ALARM 
+// Staff Room Entered
+// Staff Left Room. -> Scan in/Out
+
+wss.on('error',console.error);
 const {
   MapDAO,
   WardDAO,
@@ -28,6 +62,8 @@ app.listen(port, hostname, () => {
 app.get('/api/testServer', (req, res) => {
     try {
         res.end("Server up!")
+        broadcastAlarm(5);
+        console.log("Sent Alarm Broadcast");
     } catch (error) {
         res.end("Error found: ", error);
     }

@@ -1,11 +1,11 @@
 import GridMap from '@/components/GridMap';
-import { useBranch } from '@/contexts/BranchContext';
 import HelpModal from '@/components/HelpModal';
+import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import Ionicons from '@expo/vector-icons/build/Ionicons';
 import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Map() {
