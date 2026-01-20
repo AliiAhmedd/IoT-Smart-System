@@ -12,11 +12,14 @@ wss.on('connection', (ws) =>{
         console.log('received: %s', data);
   });
 
-  ws.send("Something");
+  ws.send(JSON.stringify({message:"Something"}));
 })
 
 function broadcastAlarm(roomID) {
+    console.log("Broadcasting ALARM to all clients on room:",roomID);
+    console.log("Total Clients Connected: ",wss.clients.size);
     wss.clients.forEach(function each(client) {
+        console.log("Entering client loop");
         if (client.readyState === WebSocket.OPEN) {
             client.send(JSON.stringify({type: "ALARM", roomID}));
             console.log("Sent ALARM to clients on room:",roomID);
@@ -54,16 +57,17 @@ initializeDatabase().catch((error) => {
 });
 const hostname = '127.0.0.1';
 const port = 3000;
-app.listen(port, hostname, () => {
+const server =app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
 })
 
 
 app.get('/api/testServer', (req, res) => {
     try {
-        res.end("Server up!")
+        console.log("Test Server Endpoint Hit");
         broadcastAlarm(5);
         console.log("Sent Alarm Broadcast");
+        res.end("Server up!")
     } catch (error) {
         res.end("Error found: ", error);
     }
@@ -290,4 +294,9 @@ app.post('/api/staff/assignBranch', async (req, res) => {
     } catch (error) {
         res.status(500).json({ error: 'Failed to assign branch' });
     }
+});
+server.on("upgrade", (req, socket, head) => {
+ wss.handleUpgrade(req, socket, head, (ws) => {
+ wss.emit("connection", ws, req);
+ });
 });

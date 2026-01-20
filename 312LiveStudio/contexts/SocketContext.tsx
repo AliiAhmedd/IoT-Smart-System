@@ -10,7 +10,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
 
   const socketRef = useRef<any>(null);
   useEffect(()=>{
-    const ws = new WebSocket('ws://localhost:8080');
+    const ws = new WebSocket('ws://127.0.0.1:3000/ws');
     socketRef.current = ws;
 
     ws.onopen = () => {
@@ -22,7 +22,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
       switch(data.type) 
       {
         case 'ALARM':
-          console.log(`Alarm received: ${data.payload}`);
+          console.log(`Alarm received: ${data.roomID}`);
           break;
         case 'STAFF_IN_OUT':
           const roomID = data.payload.roomID;

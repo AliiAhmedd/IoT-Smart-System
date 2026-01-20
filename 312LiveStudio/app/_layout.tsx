@@ -9,7 +9,7 @@ import { Stack } from "expo-router";
 
 export default function RootLayout() {
   // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/_layout.tsx:14',message:'RootLayout render providers',data:{authProviderType:typeof AuthProvider,branchProviderType:typeof BranchProvider,roomProviderType:typeof RoomProvider,visitorProviderType:typeof VisitorProvider,stackType:typeof Stack,stackScreenType:typeof Stack?.Screen},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H3'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7242/ingest/3f906ee8-3102-4eb1-a279-d22560295310',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/_layout.tsx:14',message:'RootLayout render providers',data:{authProviderType:typeof AuthProvider,branchProviderType:typeof BranchProvider,roomProviderType:typeof RoomProvider,visitorProviderType:typeof VisitorProvider,stackType:typeof Stack,stackScreenType:typeof Stack?.Screen},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H3'})}).catch(()=>{});
   // #endregion agent log
   /* const [dbReady, setDbReady] = useState(false);
 
