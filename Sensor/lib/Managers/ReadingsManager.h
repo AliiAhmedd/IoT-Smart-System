@@ -8,11 +8,10 @@ class ReadingsManager {
         void read();
 
         float temperature;
-        float humiditys
+        float humidity;
         float pressure;
 
      // here rwill be all the objcts that will be read or maybe it will be set in private
-    private:
         ClimateReading climateReading;
 
 };
