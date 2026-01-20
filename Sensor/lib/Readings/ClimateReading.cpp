@@ -11,7 +11,6 @@ void ClimateReading::setup(){
 		  if (bme68x.checkStatus() == BME68X_ERROR)
 		  {
                 Serial.println("BME68X initialization error!");
-			  return false;
 		  }
 	  }
 
@@ -27,10 +26,9 @@ void ClimateReading::setup(){
 Readings ClimateReading :: read(){
 
     bme68xData data;
-    Readings r;
     Readings r = {0.0f, 0.0f, 0.0f};
 
-    if (bme68x.fetchData(data))
+    if (bme68x.fetchData())
     {
         bme68x.getData(data);
 
