@@ -77,7 +77,12 @@ class WardDAO {
     `, [...values, roomID]);
     return await this.getWardById(roomID);
   }
-
+  static async debugGetAllWards() {
+    return await executeQuery(`
+      SELECT * FROM room 
+      ORDER BY roomID ASC
+    `);
+  }
   static async deleteWard(roomID) {
     await executeStatement(`DELETE FROM room WHERE roomID = ?`, [roomID]);
     return true;

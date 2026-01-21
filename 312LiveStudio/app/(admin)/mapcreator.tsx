@@ -1,3 +1,4 @@
+import ConfirmModal from '@/components/ConfirmModal';
 import GridMap from '@/components/GridMap';
 import HelpModal from '@/components/HelpModal';
 import { useBranch } from '@/contexts/BranchContext';
@@ -25,6 +26,10 @@ export default function MapCreator() {
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [newBranchName, setNewBranchName] = useState('');
   const [showHelp, setShowHelp] = useState(false);
+    const [confirm, setConfirm] = useState<{
+    roomId: string;
+    roomName: string;
+  } | null>(null);
   type Room = {
     id: string;
     name: string;
@@ -36,7 +41,19 @@ export default function MapCreator() {
     columns: number;
     rooms: Room[]; // arr of rooms
   };
-
+  const handleRemoveRoom = (roomId: string, roomName: string) => {
+    setConfirm({ roomId, roomName });
+  };
+  const doRemove = async () => {
+    if (!confirm) return;
+    setRemoving(true);
+    try {
+      await removeRoom(confirm.roomId);
+    } finally {
+      setRemoving(false);
+      setConfirm(null);
+    }
+  };
   const handleCellPress = useCallback((index: number) => {
     console.log('Saved Cells:', Array.from(saved));
     console.log('Cell pressed:', index);
@@ -113,10 +130,10 @@ export default function MapCreator() {
       Alert.alert('Error', 'Failed to add room');
     }
   };
-
+/* 
   const handleRemoveRoom = (roomId: string, roomName: string) => {
     console.log('Removing Room:', roomId, roomName);
-
+    
     Alert.alert('Remove Room', `Are you sure you want to remove ${roomName}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -133,8 +150,8 @@ export default function MapCreator() {
         },
       },
     ]);
-  };
-
+  }; */
+  const [removing,setRemoving] = useState<boolean>(false);
   const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
   const [editCapacity, setEditCapacity] = useState('');
 
@@ -344,6 +361,16 @@ export default function MapCreator() {
                       style={styles.removeButton}
                       onPress={() => handleRemoveRoom(room.id, room.name)}
                     >
+                      <ConfirmModal
+                        visible={!!confirm}
+                        title="Remove Room"
+                        message={confirm ? `Are you sure you want to remove ${confirm.roomName}?`:""}
+                        confirmText="Remove"
+                        cancelText="Cancel"
+                        destructive={true}
+                        onConfirm={doRemove}
+                        onCancel ={()=> setConfirm(null)}
+                      ></ConfirmModal>
                       <Text style={styles.removeButtonText}>Remove</Text>
                     </Pressable>
                   </View>

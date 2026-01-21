@@ -7,7 +7,12 @@ class MapDAO {
       ORDER BY mapID DESC
     `);
   }
-
+  static async DebugGetAllMaps() {
+    return await executeQuery(`
+      SELECT * FROM maps 
+      ORDER BY mapID ASC
+    `);
+  }
   static async getMapById(mapID) {
     const results = await executeQuery(`
       SELECT * FROM maps 

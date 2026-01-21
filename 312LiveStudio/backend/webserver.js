@@ -61,7 +61,23 @@ const server =app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
 })
 
-
+app.get('/api/debug/maps', async (req, res) => {
+    try {
+        const maps = await MapDAO.DebugGetAllMaps();
+        res.json(maps);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to load maps for debug' });
+    }
+}
+);
+app.get('/api/debug/wards', async (req, res) => {
+    try {
+        const wards = await WardDAO.debugGetAllWards();
+        res.json(wards);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to load wards for debug' });
+    }
+});
 app.get('/api/testServer', (req, res) => {
     try {
         console.log("Test Server Endpoint Hit");
