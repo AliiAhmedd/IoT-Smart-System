@@ -75,7 +75,7 @@ export default function Map() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Room Overview</Text>
           <Pressable onPress={() => setFilteredRooms(rooms)}>
-            <Ionicons name="refresh-circle-outline"/> Reset Filter
+            <Text><Ionicons name="refresh-circle-outline" style={styles.title}/> Reset Filter</Text>
           </Pressable>
           <View style={styles.roomGrid}>
             {filteredRooms.map((room) => {
