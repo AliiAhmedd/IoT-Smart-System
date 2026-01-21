@@ -13,7 +13,7 @@ class ClimateReading{
     public:
         ClimateReading();
         void setup();
-        void read();
+        Readings read();
 
     private:
         Bme68x bme68x;
