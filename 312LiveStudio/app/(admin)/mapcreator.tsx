@@ -22,7 +22,6 @@ export default function MapCreator() {
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [saved, setSaved] = useState<Set<number>>(new Set());
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [newBranchName, setNewBranchName] = useState('');
   const [showHelp, setShowHelp] = useState(false);
@@ -41,6 +40,8 @@ export default function MapCreator() {
     columns: number;
     rooms: Room[]; // arr of rooms
   };
+  const [saved, setSaved] = useState<Set<number>>(rooms ? new Set(rooms.flatMap((room)=>room.cells)):new Set());
+
   const handleRemoveRoom = (roomId: string, roomName: string) => {
     setConfirm({ roomId, roomName });
   };
@@ -49,11 +50,15 @@ export default function MapCreator() {
     setRemoving(true);
     try {
       await removeRoom(confirm.roomId);
+      
     } finally {
       setRemoving(false);
       setConfirm(null);
     }
   };
+  useEffect(()=>{
+    setSaved(new Set(rooms.flatMap((room)=>room.cells)));
+  },[rooms])
   const handleCellPress = useCallback((index: number) => {
     console.log('Saved Cells:', Array.from(saved));
     console.log('Cell pressed:', index);
