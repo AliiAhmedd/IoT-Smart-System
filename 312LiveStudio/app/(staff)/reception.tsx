@@ -93,7 +93,7 @@ export default function Reception() {
     }
   };
 
-  if (role !== 'reception') {
+/*   if (role !== 'reception') {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.permissionContainer}>
@@ -103,7 +103,7 @@ export default function Reception() {
         </View>
       </SafeAreaView>
     );
-  }
+  } */
 
   return (
     <SafeAreaView style={styles.container}>
