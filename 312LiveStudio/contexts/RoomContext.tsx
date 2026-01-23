@@ -59,7 +59,18 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         .post(SERVER_URL + '/api/loadMapLayout', { mapID: mapID || 0, branchName: activeBranch })
         .then((response) => {
           console.log("Loaded map layout in RoomContext");
-          setRooms(response.data.wards || []);
+          const wards = response.data.wards || [];
+          const mappedRooms = wards.map((ward :any)=> {
+            return {
+              id: String(ward.id),
+              name: ward.name,
+              maxCapacity: ward.capacity.max,
+              cells: ward.position ?? 0
+            }
+          })
+          console.log("Mapped Rooms on Load: ",mappedRooms);
+          setRooms(mappedRooms || []);
+          //setRooms(response.data.wards || []);
           setMapDetails({ rows: response.data.rows || 0, columns: response.data.columns || 0 });
         })
         .catch((error) => {

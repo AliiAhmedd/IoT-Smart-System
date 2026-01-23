@@ -6,12 +6,12 @@ ReadingsManager::ReadingsManager(){
     
 }
 
-ReadingsManager::setup(){
+void ReadingsManager::setup(){
     climateReading.setup();
     
 }
 
-ReadingsManager::read(){
+void ReadingsManager::read(){
     Readings r = climateReading.read();
 
     temperature = r.temperature;

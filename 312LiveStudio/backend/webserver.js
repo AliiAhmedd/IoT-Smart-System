@@ -2,6 +2,43 @@
 const express = require('express');
 const cors = require('cors');
 const { initializeDatabase } = require('./db/db');
+const WebSocket = require('ws');
+const wss = new WebSocket.Server({ noServer: true });
+wss.on('connection', (ws) =>{
+    console.log("New WebSocket Connection Established");
+    ws.on('error',console.error);
+
+    ws.on('message', function message(data) {
+        console.log('received: %s', data);
+  });
+
+  ws.send(JSON.stringify({message:"Something"}));
+})
+
+function broadcastAlarm(roomID) {
+    console.log("Broadcasting ALARM to all clients on room:",roomID);
+    console.log("Total Clients Connected: ",wss.clients.size);
+    wss.clients.forEach(function each(client) {
+        console.log("Entering client loop");
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({type: "ALARM", roomID}));
+            console.log("Sent ALARM to clients on room:",roomID);
+        }
+    });
+}
+function broadcastStaffInOut(staffID, roomID, action) {
+    // action = IN or OUT
+    wss.clients.forEach(function each(client) {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({type: "STAFF_IN_OUT", staffID, roomID, action}));
+        }
+    });
+}
+// Im gonna send them ALARM 
+// Staff Room Entered
+// Staff Left Room. -> Scan in/Out
+
+wss.on('error',console.error);
 const {
   MapDAO,
   WardDAO,
@@ -20,13 +57,32 @@ initializeDatabase().catch((error) => {
 });
 const hostname = '127.0.0.1';
 const port = 3000;
-app.listen(port, hostname, () => {
+const server =app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
 })
 
-
+app.get('/api/debug/maps', async (req, res) => {
+    try {
+        const maps = await MapDAO.DebugGetAllMaps();
+        res.json(maps);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to load maps for debug' });
+    }
+}
+);
+app.get('/api/debug/wards', async (req, res) => {
+    try {
+        const wards = await WardDAO.debugGetAllWards();
+        res.json(wards);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to load wards for debug' });
+    }
+});
 app.get('/api/testServer', (req, res) => {
     try {
+        console.log("Test Server Endpoint Hit");
+        broadcastAlarm(5);
+        console.log("Sent Alarm Broadcast");
         res.end("Server up!")
     } catch (error) {
         res.end("Error found: ", error);
@@ -254,4 +310,9 @@ app.post('/api/staff/assignBranch', async (req, res) => {
     } catch (error) {
         res.status(500).json({ error: 'Failed to assign branch' });
     }
+});
+server.on("upgrade", (req, socket, head) => {
+ wss.handleUpgrade(req, socket, head, (ws) => {
+ wss.emit("connection", ws, req);
+ });
 });
