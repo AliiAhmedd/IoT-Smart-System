@@ -3,36 +3,16 @@ const { executeQuery, executeStatement } = require('../db');
 class VisitorDAO {
   static async getAllVisitors(filters = {}) {
     let sql = `
-      SELECT v.*,
-        n.name as nurseName,
-        d.name as doctorName,
-        w.roomName as currentRoomName
+      SELECT v.*, w.roomName as currentRoomName
       FROM visitors v
-      LEFT JOIN staff n ON v.assignedNurseID = n.staffID
-      LEFT JOIN staff d ON v.assignedDoctorID = d.staffID
       LEFT JOIN room w ON v.currentRoomID = w.roomID
       WHERE 1=1
     `;
     const params = [];
 
-    if (filters.isActive !== undefined) {
-      sql += ' AND v.isActive = ?';
-      params.push(filters.isActive ? 1 : 0);
-    }
-
     if (filters.currentRoomID) {
       sql += ' AND v.currentRoomID = ?';
       params.push(filters.currentRoomID);
-    }
-
-    if (filters.assignedNurseID) {
-      sql += ' AND v.assignedNurseID = ?';
-      params.push(filters.assignedNurseID);
-    }
-
-    if (filters.assignedDoctorID) {
-      sql += ' AND v.assignedDoctorID = ?';
-      params.push(filters.assignedDoctorID);
     }
 
     sql += ' ORDER BY v.name';
@@ -41,13 +21,8 @@ class VisitorDAO {
 
   static async getVisitorById(visitorID) {
     const results = await executeQuery(`
-      SELECT v.*,
-        n.name as nurseName,
-        d.name as doctorName,
-        w.roomName as currentRoomName
+      SELECT v.*, w.roomName as currentRoomName
       FROM visitors v
-      LEFT JOIN staff n ON v.assignedNurseID = n.staffID
-      LEFT JOIN staff d ON v.assignedDoctorID = d.staffID
       LEFT JOIN room w ON v.currentRoomID = w.roomID
       WHERE v.visitorID = ?
     `, [visitorID]);
@@ -57,20 +32,17 @@ class VisitorDAO {
   static async createVisitor(visitorData) {
     const {
       name,
-      assignedNurseID = null,
-      assignedDoctorID = null,
       currentRoomID = null,
       medicalCondition = null,
-      isActive = 1
     } = visitorData;
 
     const result = await executeStatement(`
       INSERT INTO visitors (
-        name, assignedNurseID, assignedDoctorID, currentRoomID, medicalCondition, isActive
+        name, currentRoomID, medicalCondition
       )
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?)
     `, [
-      name, assignedNurseID, assignedDoctorID, currentRoomID, medicalCondition, isActive
+      name, currentRoomID, medicalCondition
     ]);
 
     return await this.getVisitorById(result.lastInsertRowId);
@@ -78,8 +50,8 @@ class VisitorDAO {
 
   static async updateVisitor(visitorID, updates) {
     const allowedFields = [
-      'name', 'assignedNurseID', 'assignedDoctorID', 'currentRoomID',
-      'medicalCondition', 'isActive'
+      'name', 'currentRoomID',
+      'medicalCondition'
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));
@@ -105,25 +77,18 @@ class VisitorDAO {
   }
 
   static async getActiveVisitors() {
-    return await this.getAllVisitors({ isActive: 1 });
+    return await executeQuery(`
+      SELECT * FROM visitors WHERE currentRoomID IS NOT NULL ORDER BY name
+    `);
   }
 
   static async checkIn(visitorData) {
-    return await this.createVisitor({ ...visitorData, isActive: 1 });
+    const visitor = await this.createVisitor({ ...visitorData });
+    return visitor;
   }
 
   static async checkOut(visitorID) {
-    return await this.updateVisitor(visitorID, { isActive: 0, currentRoomID: null });
-  }
-
-  static async assignStaff(visitorID, staffID, staffType) {
-    const field = staffType === 'nurse' ? 'assignedNurseID' : 'assignedDoctorID'; // determines which field to update based on staff type
-    return await this.updateVisitor(visitorID, { [field]: staffID });
-  }
-
-  static async getVisitorsByStaff(staffID, staffType = 'nurse') {
-    const field = staffType === 'nurse' ? 'assignedNurseID' : 'assignedDoctorID'; // determines which field to filter by based on staff type
-    return await this.getAllVisitors({ [field]: staffID, isActive: 1 });
+    return await this.updateVisitor(visitorID, { currentRoomID: null });
   }
 
   static async getVisitorHistory(visitorID) {
@@ -131,7 +96,6 @@ class VisitorDAO {
       SELECT 
         a.appointmentID,
         a.appointmentDate,
-        a.duration,
         a.appointmentType,
         a.status,
         s.name as staffName,
@@ -151,13 +115,53 @@ class VisitorDAO {
     const results = await executeQuery(`
       SELECT 
         COUNT(*) as totalVisitors,
-        SUM(isActive) as activeVisitors,
-        COUNT(*) - SUM(isActive) as inactiveVisitors,
+        SUM(CASE WHEN currentRoomID IS NOT NULL THEN 1 ELSE 0 END) as activeVisitors,
+        COUNT(*) - SUM(CASE WHEN currentRoomID IS NOT NULL THEN 1 ELSE 0 END) as inactiveVisitors,
         COUNT(DISTINCT currentRoomID) as occupiedRooms
       FROM visitors
     `);
     
     return results.length > 0 ? results[0] : null;
+  }
+
+  static async getVisitorByName(name) {
+    const results = await executeQuery(`SELECT * FROM visitors WHERE name = ?`, [name]);
+    return results.length > 0 ? results[0] : null;
+  }
+
+  static async logCheckIn({ externalId, visitorID, name, phoneNumber, roomID }) { //externalID is basically a temporary ID used to check if the visitor is already checked in, if so we can use visitorID otherwise we log with externalId
+    const sql = `
+      INSERT INTO visitor_logs (externalId, visitorID, visitorName, phoneNumber, roomID, checkInTime)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    await executeStatement(sql, [externalId || null, visitorID || null, name, phoneNumber || null, roomID || null, new Date().toISOString()]);
+  }
+
+  static async logCheckOut({ externalId, visitorID }) {
+    const whereClause = externalId ? 'externalId = ?' : 'visitorID = ?';
+    const idValue = externalId ? externalId : visitorID;
+
+    const openLog = await executeQuery(
+      `SELECT logID, checkInTime FROM visitor_logs WHERE ${whereClause} AND checkOutTime IS NULL ORDER BY logID DESC LIMIT 1`,
+      [idValue]
+    );
+
+    if (!openLog || !openLog.length) {
+      return true;
+    }
+
+    const logID = openLog[0].logID;
+    const checkInTime = openLog[0].checkInTime ? new Date(openLog[0].checkInTime).getTime() : null;
+    const checkOutTime = new Date();
+    const duration = checkInTime ? Math.max(0, Math.round((checkOutTime.getTime() - checkInTime) / 1000)) : null;
+
+    const sql = `
+      UPDATE visitor_logs
+      SET checkOutTime = ?, duration = ?
+      WHERE logID = ?
+    `;
+    await executeStatement(sql, [checkOutTime.toISOString(), duration, logID]);
+    return true;
   }
 }
 

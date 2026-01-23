@@ -1,6 +1,7 @@
 import { useBranch } from '@/contexts/BranchContext';
 import { Visitor, VisitorLog } from '@/types/user';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 interface VisitorContextType {
@@ -30,40 +31,40 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
 
   const getActiveVisitorsKey = () => `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
+  const SERVER_URL = 'http://127.0.0.1:3000';
 
   const loadData = async () => {
     try {
-      const savedActive = await AsyncStorage.getItem(getActiveVisitorsKey());
-      const savedLogs = await AsyncStorage.getItem(getVisitorLogsKey());
+      // Fetch from backend database
+      const [activeResponse, logsResponse] = await Promise.all([
+        axios.get(`${SERVER_URL}/api/visitors/active`).catch(() => ({ data: [] })),
+        axios.get(`${SERVER_URL}/api/visitors/logs`).catch(() => ({ data: [] })),
+      ]);
 
-      if (savedActive) {
-        const parsed = JSON.parse(savedActive);
-        // Convert date strings back to Date objects
-        setActiveVisitors(
-          parsed.map((v: any) => ({
-            ...v,
-            checkInTime: new Date(v.checkInTime),
-            checkOutTime: v.checkOutTime ? new Date(v.checkOutTime) : undefined,
-          }))
-        );
-      } else {
-        setActiveVisitors([]);
-      }
+      const activeData = activeResponse.data.map((v: any) => ({
+        id: v.visitorID?.toString() || v.id,
+        name: v.name,
+        phoneNumber: v.phoneNumber || '',
+        roomId: v.currentRoomID?.toString() || v.roomId,
+        checkInTime: new Date(),
+      }));
 
-      if (savedLogs) {
-        const parsed = JSON.parse(savedLogs);
-        setVisitorLogs(
-          parsed.map((log: any) => ({
-            ...log,
-            checkInTime: new Date(log.checkInTime),
-            checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,
-          }))
-        );
-      } else {
-        setVisitorLogs([]);
-      }
+      const logsData = logsResponse.data.map((log: any) => ({
+        id: log.logID?.toString() || log.id,
+        visitorName: log.visitorName,
+        phoneNumber: log.phoneNumber || '',
+        roomId: log.roomID?.toString() || log.roomId,
+        checkInTime: new Date(log.checkInTime),
+        checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,
+        duration: log.duration || 0,
+      }));
+
+      setActiveVisitors(activeData);
+      setVisitorLogs(logsData);
     } catch (error) {
       console.error('Error loading visitor data:', error);
+      setActiveVisitors([]);
+      setVisitorLogs([]);
     } finally {
       setIsLoading(false);
     }
@@ -86,46 +87,38 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
   };
 
   const checkIn = async (name: string, phoneNumber: string, roomId: string) => {
-    const newVisitor: Visitor = {
-      id: `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      name,
-      phoneNumber,
-      roomId,
-      checkInTime: new Date(),
-    };
+    const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-    const updated = [...activeVisitors, newVisitor];
-    setActiveVisitors(updated);
-    await saveActiveVisitors(updated);
+    try {
+      await axios.post(`${SERVER_URL}/api/visitors/check-in`, {
+        id: externalId,
+        name,
+        phoneNumber,
+        roomId,
+      });
+      // Refresh data from backend
+      await loadData();
+    } catch (err) {
+      console.error('Backend check-in failed:', err);
+      throw err;
+    }
   };
 
   const checkOut = async (visitorId: string) => {
     const visitor = activeVisitors.find((v) => v.id === visitorId);
     if (!visitor) return;
 
-    const checkOutTime = new Date();
-    const checkInTime = visitor.checkInTime;
-    const duration = Math.floor((checkOutTime.getTime() - checkInTime.getTime()) / (1000 * 60));
-
-    // Move to logs
-    const log: VisitorLog = {
-      id: visitor.id,
-      visitorName: visitor.name,
-      phoneNumber: visitor.phoneNumber,
-      roomId: visitor.roomId,
-      checkInTime,
-      checkOutTime,
-      duration,
-    };
-
-    const updatedLogs = [...visitorLogs, log];
-    setVisitorLogs(updatedLogs);
-    await saveVisitorLogs(updatedLogs);
-
-    // Remove from active
-    const updatedActive = activeVisitors.filter((v) => v.id !== visitorId);
-    setActiveVisitors(updatedActive);
-    await saveActiveVisitors(updatedActive);
+    try {
+      await axios.post(`${SERVER_URL}/api/visitors/check-out`, {
+        id: visitor.id,
+        name: visitor.name,
+      });
+      // Refresh data from backend
+      await loadData();
+    } catch (err) {
+      console.error('Backend check-out failed:', err);
+      throw err;
+    }
   };
 
   const getActiveVisitors = () => {

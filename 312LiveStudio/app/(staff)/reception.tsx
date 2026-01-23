@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
+import axios from 'axios';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -15,6 +16,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+const SERVER_URL = "http://127.0.0.1:3000";
 
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors } = useVisitors();
@@ -93,7 +96,7 @@ export default function Reception() {
     }
   };
 
-  if (role !== 'reception') {
+  /* if (role !== 'reception') {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.permissionContainer}>
@@ -103,7 +106,7 @@ export default function Reception() {
         </View>
       </SafeAreaView>
     );
-  }
+  } */
 
   return (
     <SafeAreaView style={styles.container}>
@@ -142,6 +145,32 @@ export default function Reception() {
           </Pressable>
           <Pressable style={styles.checkInButton} onPress={handleCheckIn}>
             <Text style={styles.buttonText}>Check In</Text>
+          </Pressable>
+          <Pressable 
+            style={styles.saveToServerButton} 
+            onPress={async () => {
+              try {
+                console.log('Saving visitors to server');
+                console.log('Active Branch:', activeBranch);
+                console.log('Active Visitors:', activeVisitors.length);
+                
+                // Send current visitor state to backend
+                const response = await axios.post(`${SERVER_URL}/api/visitors/sync`, {
+                  visitors: activeVisitors.map(v => ({
+                    name: v.name,
+                    phoneNumber: v.phoneNumber,
+                    roomId: v.roomId,
+                  }))
+                });
+                
+                Alert.alert('Success', `${response.data.synced} visitors saved to database for ${activeBranch}`);
+              } catch (error) {
+                console.error('Sync error:', error);
+                Alert.alert('Error', 'Failed to save visitors to server');
+              }
+            }}
+          >
+            <Text style={styles.saveToServerButtonText}>Save Visitors to Server</Text>
           </Pressable>
         </View>
 
@@ -313,6 +342,18 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: 'center',
     marginTop: 8,
+  },
+  saveToServerButton: {
+    backgroundColor: '#4caf50',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  saveToServerButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   checkOutButton: {
     backgroundColor: '#ff9800',

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVisitors } from '@/contexts/VisitorContext';
@@ -15,10 +15,45 @@ export default function Monitor() {
   const { rooms, getRoomById, mapDetails } = useRooms();
   const { activeBranch } = useBranch();
   const { getBranchEvents, getGlobalEvents } = useEmergency();
+  const [roomTemperatures, setRoomTemperatures] = useState<Record<string, number | null>>({});
+  
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
   const globalAlerts = getGlobalEvents();
+
+  useEffect(() => {
+    let isCancelled = false;
+    const pollTemperatures = async () => {
+      try {
+        const entries = await Promise.all(
+          rooms.map(async (room) => {
+            try {
+              const response = await fetch(`${SERVER_URL}/api/roomTemperature/${room.id}`);
+              const data = await response.json();
+              return [room.id, typeof data.temperature === 'number' ? data.temperature : null];
+            } catch (error) {
+              return [room.id, null];
+            }
+          })
+        );
+        if (!isCancelled) {
+          setRoomTemperatures(Object.fromEntries(entries));
+        }
+      } catch (error) {
+        // swallow fetch errors to avoid breaking the UI
+      }
+    };
+
+    if (rooms.length > 0) {
+      pollTemperatures();
+      const intervalId = setInterval(pollTemperatures, 5000);
+      return () => {
+        isCancelled = true;
+        clearInterval(intervalId);
+      };
+    }
+  }, [rooms]);
 
   if (role !== 'monitor') {
     return (
@@ -113,6 +148,8 @@ export default function Monitor() {
               const roomVisitors = getVisitorsByRoom(room.id);
               const isOccupied = roomVisitors.length > 0;
               const isFull = roomVisitors.length >= room.maxCapacity;
+              const currentTemp = roomTemperatures[room.id];
+
               return (
                 <View
                   key={room.id}
@@ -129,6 +166,9 @@ export default function Monitor() {
                     ]}
                   >
                     {isFull ? 'Full' : isOccupied ? 'Occupied' : 'Available'}
+                  </Text>
+                  <Text style={styles.roomTemperature}>
+                    Temp: {currentTemp !== undefined && currentTemp !== null ? `${currentTemp.toFixed(1)}°C` : '—'}
                   </Text>
                   <Text style={styles.roomCapacity}>
                     {roomVisitors.length}/{room.maxCapacity}
@@ -304,6 +344,11 @@ const styles = StyleSheet.create({
   roomStatus: {
     fontSize: 12,
     fontWeight: '600',
+    marginBottom: 4,
+  },
+    roomTemperature: {
+    fontSize: 12,
+    color: '#333',
     marginBottom: 4,
   },
   statusAvailable: {

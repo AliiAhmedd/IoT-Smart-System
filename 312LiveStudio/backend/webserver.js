@@ -1,7 +1,7 @@
 "use strict";
 const express = require('express');
 const cors = require('cors');
-const { initializeDatabase } = require('./db/db');
+const { initializeDatabase, executeQuery } = require('./db/db');
 const WebSocket = require('ws');
 const wss = new WebSocket.Server({ noServer: true });
 wss.on('connection', (ws) =>{
@@ -57,9 +57,9 @@ initializeDatabase().catch((error) => {
 });
 const hostname = '127.0.0.1';
 const port = 3000;
-const server =app.listen(port, hostname, () => {
+const server = app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
-})
+});
 
 app.get('/api/debug/maps', async (req, res) => {
     try {
@@ -249,6 +249,21 @@ app.post('/api/roomTemperature', async (req, res) => {
         console.log("Error on Room Temperature");
     }
 });
+
+app.get('/api/roomTemperature/:roomID', async (req, res) => {
+    try {
+        const roomID = Number(req.params.roomID);
+        if (Number.isNaN(roomID)) {
+            return res.status(400).json({ error: 'Invalid roomID' });
+        }
+
+        const latestTemp = await WardDAO.getLatestTemperature(roomID);
+        return res.json({ roomID, temperature: latestTemp });
+    } catch (error) {
+        console.log('Error fetching room temperature', error);
+        return res.status(500).json({ error: 'Failed to fetch room temperature' });
+    }
+});
 app.get('/api/alarmStatus', (req, res) => {
     try {
         // get from DB
@@ -315,4 +330,121 @@ server.on("upgrade", (req, socket, head) => {
  wss.handleUpgrade(req, socket, head, (ws) => {
  wss.emit("connection", ws, req);
  });
+});
+
+//visitors API
+app.get('/api/visitors/active', async (req, res) => {
+    try {
+        const visitors = await VisitorDAO.getActiveVisitors();
+        return res.json(visitors);
+    } catch (error) {
+        console.error('Error fetching active visitors:', error);
+        return res.status(500).json({ error: 'Failed to fetch active visitors' });
+    }
+});
+
+app.post('/api/visitors/sync', async (req, res) => {
+    try {
+        const { visitors } = req.body || {};
+        if (!Array.isArray(visitors)) {
+            return res.status(400).json({ error: 'visitors array is required' });
+        }
+        
+        for (const visitor of visitors) {
+            console.log('Loaded Visitor:');
+            console.log(JSON.stringify(visitor, null, 2));
+            
+            const existing = await VisitorDAO.getVisitorByName(visitor.name);
+            if (existing) {
+                //update existing visitor
+                await VisitorDAO.updateVisitor(existing.visitorID, {
+                    currentRoomID: visitor.roomId,
+                });
+            } else {
+                //create new visitor
+                await VisitorDAO.createVisitor({
+                    name: visitor.name,
+                    currentRoomID: visitor.roomId,
+                });
+            }
+        }
+
+        return res.json({ success: true, synced: visitors.length });
+    } catch (error) {
+        console.error('Error syncing visitors:', error);
+        return res.status(500).json({ error: 'Failed to sync visitors' });
+    }
+});
+
+app.get('/api/visitors/logs', async (req, res) => {
+    try {// get request to get last 100 visitor logs. This is required since visitor logs can be large which is why we limit to last 100
+        const logs = await executeQuery('SELECT * FROM visitor_logs ORDER BY checkInTime DESC LIMIT 100');
+        return res.json(logs);
+    } catch (error) {
+        console.error('Error fetching visitor logs:', error);
+        return res.status(500).json({ error: 'Failed to fetch visitor logs' });
+    }
+});
+
+app.post('/api/visitors/check-in', async (req, res) => {
+    try {
+        const { id: externalId, name, phoneNumber, roomId } = req.body || {};
+        if (!name || !roomId) {
+            return res.status(400).json({ error: 'name and roomId are required' });
+        }
+
+        //find existing visitor by name, else create
+        let visitor = await VisitorDAO.getVisitorByName(name);
+        if (!visitor) {
+            visitor = await VisitorDAO.createVisitor({ name, currentRoomID: roomId});
+        } else {
+            visitor = await VisitorDAO.updateVisitor(visitor.visitorID, { currentRoomID: roomId});
+        }
+
+        //update occupancy for room and log check-in
+        await WardDAO.updateOccupancy(roomId, true);
+        await VisitorDAO.logCheckIn({
+            externalId,
+            visitorID: visitor.visitorID,
+            name,
+            phoneNumber,
+            roomID: roomId
+        });
+
+        return res.json({ visitorID: visitor.visitorID });
+    } catch (error) {
+        console.error('Error on visitor check-in:', error);
+        return res.status(500).json({ error: 'Internal error on visitor check-in' });
+    }
+});
+
+app.post('/api/visitors/check-out', async (req, res) => {
+    try {
+        const { id: externalId, name } = req.body || {};
+        if (!name && !externalId) {
+            return res.status(400).json({ error: 'external id or name is required' });
+        }
+
+        let visitor = null;
+        if (name) {
+            visitor = await VisitorDAO.getVisitorByName(name);
+        }
+
+        if (visitor) {
+            const previousRoomID = visitor.currentRoomID;
+            if (previousRoomID) {
+                await WardDAO.updateOccupancy(previousRoomID, false);
+            }
+            await VisitorDAO.checkOut(visitor.visitorID);
+            await VisitorDAO.logCheckOut({ externalId, visitorID: visitor.visitorID });
+        } else {
+            // Only log by externalId if visitor row not found
+            await VisitorDAO.logCheckOut({ externalId, visitorID: null });
+        }
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('Error on visitor check-out:', error);
+        return res.status(500).json({ error: 'Internal error on visitor check-out' });
+    }
 });

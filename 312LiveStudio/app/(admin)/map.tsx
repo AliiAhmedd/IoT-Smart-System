@@ -13,12 +13,48 @@ export default function Map() {
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const [filteredRooms, setFilteredRooms] = useState(rooms);
   const { activeBranch } = useBranch();
+  const [roomTemperatures, setRoomTemperatures] = useState<Record<string, number | null>>({});
+
+  const SERVER_URL = 'http://127.0.0.1:3000';
 
   useEffect(() => {
     setFilteredRooms(rooms);
   }, [rooms]);
   const [modalVisible, setModalVisible] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+
+  useEffect(() => {
+    let isCancelled = false;
+    const pollTemperatures = async () => {
+      try {
+        const entries = await Promise.all(
+          rooms.map(async (room) => {
+            try {
+              const response = await fetch(`${SERVER_URL}/api/roomTemperature/${room.id}`);
+              const data = await response.json();
+              return [room.id, typeof data.temperature === 'number' ? data.temperature : null];
+            } catch (error) {
+              return [room.id, null];
+            }
+          })
+        );
+        if (!isCancelled) {
+          setRoomTemperatures(Object.fromEntries(entries));
+        }
+      } catch (error) {
+        // swallow fetch errors to avoid breaking the UI
+      }
+    };
+
+    if (rooms.length > 0) {
+      pollTemperatures();
+      const intervalId = setInterval(pollTemperatures, 5000);
+      return () => {
+        isCancelled = true;
+        clearInterval(intervalId);
+      };
+    }
+  }, [rooms]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -82,6 +118,7 @@ export default function Map() {
               const roomVisitors = getVisitorsByRoom(room.id);
               const isOccupied = roomVisitors.length > 0;
               const isFull = roomVisitors.length >= room.maxCapacity;
+              const currentTemp = roomTemperatures[room.id];
               
               return (
                 <View
@@ -102,6 +139,9 @@ export default function Map() {
                     ]}
                   >
                     {isFull ? 'Full' : isOccupied ? 'Occupied' : 'Available'}
+                  </Text>
+                  <Text style={styles.roomTemperature}>
+                    Temp: {currentTemp !== undefined && currentTemp !== null ? `${currentTemp.toFixed(1)}°C` : '—'}
                   </Text>
                   {roomVisitors.length > 0 && (
                     <View style={styles.visitorsList}>
@@ -239,6 +279,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 8,
+  },
+  roomTemperature: {
+    fontSize: 12,
+    color: '#333',
+    marginBottom: 4,
   },
   statusAvailable: {
     color: '#4caf50',

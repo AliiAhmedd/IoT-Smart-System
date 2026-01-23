@@ -68,13 +68,8 @@ function getSchema() {
     CREATE TABLE IF NOT EXISTS visitors (
         visitorID INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        assignedNurseID INTEGER,
-        assignedDoctorID INTEGER,
         currentRoomID INTEGER,
         medicalCondition TEXT,
-        isActive INTEGER DEFAULT 1 CHECK(isActive IN (0, 1)),
-        FOREIGN KEY (assignedNurseID) REFERENCES staff(staffID) ON DELETE SET NULL,
-        FOREIGN KEY (assignedDoctorID) REFERENCES staff(staffID) ON DELETE SET NULL,
         FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
     );
 
@@ -101,6 +96,17 @@ function getSchema() {
         FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
         FOREIGN KEY (staffID) REFERENCES staff(staffID) ON DELETE CASCADE,
         FOREIGN KEY (roomID) REFERENCES room (roomID) ON DELETE SET NULL
+    );
+  // Keeps record of every check-in and check-out with and room context
+  // Enables auditing: WHO CHECKED IN/OUT AND MAY BE USED FOR ANALYTICS.STATS
+    CREATE TABLE IF NOT EXISTS visitor_logs (
+      logID INTEGER PRIMARY KEY AUTOINCREMENT,
+      externalId TEXT,
+      visitorID INTEGER,
+      name TEXT NOT NULL,
+      roomID INTEGER,
+      FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE SET NULL,
+      FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE SET NULL
     );
   `;
 }
