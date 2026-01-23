@@ -8,7 +8,6 @@ import { Pressable } from 'react-native';
 import { useBranch } from '@/contexts/BranchContext';
 import GridMap from '@/components/GridMap';
 import { useEmergency } from '@/contexts/EmergencyContext';
-
 export default function Monitor() {
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const { signOut, role } = useAuth();
@@ -65,7 +64,7 @@ export default function Monitor() {
         </View>
       </SafeAreaView>
     );
-  }
+  } */
 
   return (
     <SafeAreaView style={styles.container}>
@@ -173,6 +172,15 @@ export default function Monitor() {
                   <Text style={styles.roomCapacity}>
                     {roomVisitors.length}/{room.maxCapacity}
                   </Text>
+                  {roomVisitors.length > 0 && (
+                    <View style={styles.visitorsList}>
+                      {roomVisitors.map((visitor) => (
+                        <Text key={visitor.id} style={styles.visitorName}>
+                          {visitor.name}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -241,6 +249,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginTop: 4,
+  },
+    visitorsList: {
+    width: '100%',
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
   },
   signOutButton: {
     paddingHorizontal: 16,
