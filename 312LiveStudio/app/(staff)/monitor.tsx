@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useBranch } from '@/contexts/BranchContext';
 import { useEmergency } from '@/contexts/EmergencyContext';
 import { useRooms } from '@/contexts/RoomContext';
+import { useSocket } from '@/contexts/SocketContext';
 import { useVisitors } from '@/contexts/VisitorContext';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +15,8 @@ export default function Monitor() {
   const { activeBranch } = useBranch();
   const { getBranchEvents, getGlobalEvents } = useEmergency();
   const [roomTemperatures, setRoomTemperatures] = useState<Record<string, number | null>>({});
-  
+  const { liveAlerts } = useSocket();
+
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
@@ -53,7 +55,7 @@ export default function Monitor() {
     }
   }, [rooms]);
 
-  if (role !== 'monitor') {
+/*   if (role !== 'monitor') {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.permissionContainer}>
@@ -63,7 +65,7 @@ export default function Monitor() {
         </View>
       </SafeAreaView>
     );
-  } 
+  }  */
 
   return (
     <SafeAreaView style={styles.container}>
@@ -100,10 +102,25 @@ export default function Monitor() {
         {/* Live Alerts */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Live Alerts</Text>
-          {branchAlerts.length === 0 && globalAlerts.length === 0 ? (
+          {branchAlerts.length === 0 && globalAlerts.length === 0 && liveAlerts.length === 0 ? (
             <Text style={styles.emptyText}>No active alerts</Text>
           ) : (
             <>
+              {liveAlerts.length > 0 && (
+                <View style={styles.alertGroup}>
+                  <Text style={styles.alertGroupTitle}>Patient Alerts</Text>
+                  {liveAlerts.map((alert) => (
+                    <View key={alert.id} style={styles.alertCard}>
+                      <Text style={styles.alertCode}>{alert.code}</Text>
+                      <Text style={styles.alertMeaning}>{alert.meaning}</Text>
+                      <Text style={styles.alertDescription}>{alert.description}</Text>
+                      <Text style={styles.alertMeta}>
+                        Room: {alert.roomId || 'N/A'} • {new Date(alert.timestamp).toLocaleString()}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
               {branchAlerts.length > 0 && (
                 <View style={styles.alertGroup}>
                   <Text style={styles.alertGroupTitle}>Branch Alerts</Text>

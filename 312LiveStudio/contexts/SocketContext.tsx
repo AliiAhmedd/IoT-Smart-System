@@ -10,15 +10,34 @@ type Alarm = {
   roomName: string;
   ts: number;
 };
+type LiveAlert = {
+  id: string;
+  code: string;          // PATIENT ALARM
+  meaning: string;       // Patient alarm triggered
+  description: string;   // Alarm triggered in Room X
+  roomId?: string;
+  timestamp: number;
+  scope: "branch" | "global";
+};
 type SocketContextValue = {
   activeAlarm: Alarm | null;
+  liveAlerts: LiveAlert[];
   lastAlarmRoomID: string | null;
+  acknowledgeAlarm: () => void;
   send: (message: any) => void;
 };
 export default function SocketProvider({ children }: { children: ReactNode }) {
 
+  const [liveAlerts, setLiveAlerts] = useState<LiveAlert[]>([]);
   const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
   const [lastAlarmRoomID, setLastAlarmRoomID] = useState<string | null>(null);
+  const acknowledgeAlarm = () => {
+    setActiveAlarm(null);
+  };
+  useEffect(() => {
+  console.log("MONITOR liveAlerts:", liveAlerts.length, liveAlerts);
+}, [liveAlerts]);
+
   const socketRef = useRef<any>(null);
   const SERVER_IP = '127.0.0.1';
   useEffect(()=>{
@@ -45,6 +64,16 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           }
           setLastAlarmRoomID(AlarmroomID);
           setActiveAlarm(alarm);
+          const alertItem: LiveAlert = {
+              id: alarm.id,
+              code: "Patient ALARM",
+              meaning: "Patient alarm triggered",
+              description: `Alarm triggered in ${alarm.roomName || "room"} (${alarm.roomID})`,
+              roomId: alarm.roomID,
+              timestamp: alarm.ts,
+              scope: "global", // change if you want to differentiate
+            };
+            setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
           break;
         case 'STAFF_IN_OUT':
           const roomID = data.payload.roomID;
@@ -83,6 +112,8 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
       send,
       activeAlarm,
       lastAlarmRoomID,
+      liveAlerts,
+      acknowledgeAlarm,
       }}>
       {children}
       <AlarmPopup />

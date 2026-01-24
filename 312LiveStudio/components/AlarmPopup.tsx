@@ -2,14 +2,14 @@ import { useSocket } from "@/contexts/SocketContext";
 import { Modal, Pressable, Text, View } from "react-native";
 
 function AlarmPopup() {
-  const { activeAlarm} = useSocket();
+  const { activeAlarm,acknowledgeAlarm} = useSocket();
 
   return (
     <Modal
       visible={!!activeAlarm}
       transparent
       animationType="fade"
-      onRequestClose={()=>{}}
+      onRequestClose={acknowledgeAlarm}
     >
       <View
         style={{
@@ -38,7 +38,7 @@ function AlarmPopup() {
           </Text>
 
           <Pressable
-            onPress={()=>{}}
+            onPress={acknowledgeAlarm}
             style={{
               backgroundColor: "#111",
               paddingVertical: 12,
