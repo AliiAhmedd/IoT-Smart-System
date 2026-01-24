@@ -97,8 +97,6 @@ function getSchema() {
         FOREIGN KEY (staffID) REFERENCES staff(staffID) ON DELETE CASCADE,
         FOREIGN KEY (roomID) REFERENCES room (roomID) ON DELETE SET NULL
     );
-  // Keeps record of every check-in and check-out with and room context
-  // Enables auditing: WHO CHECKED IN/OUT AND MAY BE USED FOR ANALYTICS.STATS
     CREATE TABLE IF NOT EXISTS visitor_logs (
       logID INTEGER PRIMARY KEY AUTOINCREMENT,
       externalId TEXT,

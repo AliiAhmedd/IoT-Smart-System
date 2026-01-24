@@ -1,11 +1,10 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/contexts/AuthContext';
-import { useVisitors } from '@/contexts/VisitorContext';
-import { useRooms } from '@/contexts/RoomContext';
-import { Pressable } from 'react-native';
 import { useBranch } from '@/contexts/BranchContext';
+import { useRooms } from '@/contexts/RoomContext';
+import { useVisitors } from '@/contexts/VisitorContext';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function AdminDashboard() {
   const { user, signOut } = useAuth();

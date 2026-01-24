@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useVisitors } from '@/contexts/VisitorContext';
-import { useAuth } from '@/contexts/AuthContext';
-import { useRooms } from '@/contexts/RoomContext';
-import { Pressable } from 'react-native';
-import { useBranch } from '@/contexts/BranchContext';
 import GridMap from '@/components/GridMap';
+import { useAuth } from '@/contexts/AuthContext';
+import { useBranch } from '@/contexts/BranchContext';
 import { useEmergency } from '@/contexts/EmergencyContext';
+import { useRooms } from '@/contexts/RoomContext';
+import { useVisitors } from '@/contexts/VisitorContext';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 export default function Monitor() {
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const { signOut, role } = useAuth();
@@ -64,7 +63,7 @@ export default function Monitor() {
         </View>
       </SafeAreaView>
     );
-  } */
+  } 
 
   return (
     <SafeAreaView style={styles.container}>

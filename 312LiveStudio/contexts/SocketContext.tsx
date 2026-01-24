@@ -1,16 +1,28 @@
-import React, { createContext, ReactNode, useContext, useEffect, useRef } from 'react';
+import AlarmPopup from '@/components/AlarmPopup';
+import React, { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
 
 
 const SocketContext = createContext<SocketContextValue | null>(null);
+type Alarm = {
+  id: string;        // unique id for rendering / queueing
+  roomID: string;
+  roomName: string;
+  ts: number;
+};
 type SocketContextValue = {
+  activeAlarm: Alarm | null;
+  lastAlarmRoomID: string | null;
   send: (message: any) => void;
 };
 export default function SocketProvider({ children }: { children: ReactNode }) {
 
+  const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
+  const [lastAlarmRoomID, setLastAlarmRoomID] = useState<string | null>(null);
   const socketRef = useRef<any>(null);
+  const SERVER_IP = '127.0.0.1';
   useEffect(()=>{
-    const ws = new WebSocket('ws://127.0.0.1:3000/ws');
+    const ws = new WebSocket(`ws://${SERVER_IP}:3000/ws`);
     socketRef.current = ws;
 
     ws.onopen = () => {
@@ -23,6 +35,16 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
       {
         case 'ALARM':
           console.log(`Alarm received: ${data.roomID}`);
+          const AlarmroomID = String(data.roomID ?? data.payload?.roomID ?? "");
+
+          const alarm:Alarm ={ 
+            id: `${data.roomID}_${Date.now()}`,
+            roomID: AlarmroomID,
+            roomName: data.roomName,
+            ts: Date.now()
+          }
+          setLastAlarmRoomID(AlarmroomID);
+          setActiveAlarm(alarm);
           break;
         case 'STAFF_IN_OUT':
           const roomID = data.payload.roomID;
@@ -58,15 +80,18 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
     
   return (
     <SocketContext.Provider value = {{
-      send
+      send,
+      activeAlarm,
+      lastAlarmRoomID,
       }}>
       {children}
+      <AlarmPopup />
     </SocketContext.Provider>
   )
 }
-export function useSocket() {
+export function useSocket(): SocketContextValue {
   const context = useContext(SocketContext);
-  if (context === undefined) {
+  if (context === null) {
     throw new Error('useSocket must be used within a SocketProvider');
   }
   return context;
