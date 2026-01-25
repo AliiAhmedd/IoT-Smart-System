@@ -1,21 +1,20 @@
 #include "ClimateReading.h"
 
-ClimateReading::ClimateReading(){
-}
+ClimateReading::ClimateReading() {}
 
-void ClimateReading::setup(){
+void ClimateReading::setup() {
     Wire.begin();
-    bme68x.begin(0x76, Wire);   
-     if(bme68x.checkStatus())
-	  {
-		  if (bme68x.checkStatus() == BME68X_ERROR)
-		  {
-                Serial.println("BME68X initialization error!");
-		  }
-	  }
+    bme68x.begin(0x76, Wire);
 
-    uint16_t tempProf[10] = { 100, 200, 320 };
-    uint16_t durProf[10] = { 150, 150, 150 };
+    if (bme68x.checkStatus()) {
+        if (bme68x.checkStatus() == BME68X_ERROR) {
+            Serial.println("BME68X initialization error!");
+        }
+    }
+
+    // Heater and duration profile
+    uint16_t tempProf[3] = {100, 200, 320};
+    uint16_t durProf[3] = {150, 150, 150};
 
     bme68x.setTPH();
     bme68x.setSeqSleep(BME68X_ODR_250_MS);
@@ -23,19 +22,17 @@ void ClimateReading::setup(){
     bme68x.setOpMode(BME68X_SEQUENTIAL_MODE);
 }
 
-Readings ClimateReading :: read(){
-
+ClimateReadings ClimateReading::read() {
     bme68xData data;
-    Readings r = {0.0f, 0.0f, 0.0f};
+    ClimateReadings r = {0.0f, 0.0f, 0.0f};
 
-    if (bme68x.fetchData())
-    {
+    if (bme68x.fetchData()) {
         bme68x.getData(data);
-
-        r.temperature = data.temperature-4.49;
+        r.temperature = data.temperature - 4.49; // your calibration
         r.humidity = data.humidity;
         r.pressure = data.pressure;
     }
 
     return r;
 }
+

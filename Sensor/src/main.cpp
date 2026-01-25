@@ -1,104 +1,54 @@
+#include "ClimateReading.h"
+#include "MenuManager.h"
+#include "NetworkManager.h"
+#include "ReadingsManager.h"
 #include <Arduino.h>
-#include <WiFi.h>
-#include <HTTPClient.h>
-#include <ReadingsManager.h>
-#include <WebServer.h>
 
+MenuManager menuManager;
+NetworkManager networkManager;
 ReadingsManager readingsManager;
 
-
-String SSID = "BasestationAP";
-String PASSWORD = "12345678";
-const char* basestationIP = "192.168.42.1"; // Basestation IP
-String SENSOR_ID;
-
-
 bool internalTesting = false;
-int sendDelay = 5000;
-
-void handleTemperature();
-void sendToBaseStation(float temperature, float humidity, float pressure);
-
-String mode = "readRoom";
-String location = "room";
-
-
+const unsigned long sendDelay = 3000; // 5 seconds
+unsigned long lastSendTime = 0;
 
 void setup() {
-    readingsManager.setup();
-    Serial.begin(115200);
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(SSID.c_str(), PASSWORD.c_str());
-    SENSOR_ID = WiFi.macAddress();
-    Serial.println(SENSOR_ID);
+  Serial.begin(115200);
 
+  networkManager.setup(internalTesting);
+  menuManager.setup();
+  readingsManager.setup();
+}
 
-    if (!internalTesting) {
+void loop() {
+  // Update the menu
+  menuManager.loop();
 
-        Serial.print("Connecting to basestation: ");
-        int attempts = 0;
-        while (WiFi.status() != WL_CONNECTED && attempts < 20) { // 10s timeout
-            delay(500);
-            Serial.print(".");
-            attempts++;
-        }
+  // Only send data every sendDelay milliseconds
+  if (millis() - lastSendTime >= sendDelay) {
+    lastSendTime = millis();
 
-        if (WiFi.status() == WL_CONNECTED) {
-            Serial.println("\nConnected!");
-            Serial.print("IP: ");
-            Serial.println(WiFi.localIP());
-        } else {
-            Serial.println("\nFailed to connect to basestation!");
-        }
+    String mode = menuManager.getMode();
+
+    if (mode == "staffMode") {
+
+      // Scan closest router
+      RouterInfo router = networkManager.scanClosestRouter();
+
+      // Send staff data
+      networkManager.sendStaffData(menuManager.getStaffID(), router);
+
+      Serial.println("Staff data sent!");
+    } else if (mode == "roomMode") {
+      // Read climate sensor
+      SensorData r = readingsManager.read();
+      r.print();
+
+      r.alarmTriggered = menuManager.getAlarmStatus();
+
+      // Send room data
+      networkManager.sendRoomData(menuManager.getRoomNumber(), r.temperature,
+                                  r.humidity, r.pressure, r.alarmTriggered);
     }
+  }
 }
-
-void loop(){
-    readingsManager.read();
-
-    Serial.println(readingsManager.temperature);
-    Serial.println(readingsManager.humidity);
-    Serial.println(readingsManager.pressure);
-
-    
-    sendToBaseStation(readingsManager.temperature, readingsManager.humidity, readingsManager.pressure);
-
-    delay(sendDelay);
-}
-
-void sendToBaseStation(float temperature, float humidity, float pressure) {
-    if (WiFi.status() == WL_CONNECTED) {
-        HTTPClient http;
-        
-        String url = "http://" + String(basestationIP) + "/sensorData";
-        http.begin(url);
-
-        http.addHeader("Content-Type", "application/json"); // set JSON content type
-
-        // create JSON payload
-        String json = "{";
-        json += "\"id\":\"" + SENSOR_ID + "\",";
-        json += "\"temperature\":" + String(temperature, 2) + ",";
-        json += "\"humidity\":" + String(humidity, 2) + ",";
-        json += "\"pressure\":" + String(pressure, 2) + ",";
-        json += "\"mode\":\"" + mode + "\",";
-        json += "\"location\":\"" + location + "\"";
-        json += "}";
-
-
-        // send POST request
-        int httpResponseCode = http.POST(json);
-
-        if (httpResponseCode > 0) {
-            Serial.print("POST Response code: ");
-            Serial.println(httpResponseCode);
-        } else {
-            Serial.print("Error on sending POST: ");
-            Serial.println(http.errorToString(httpResponseCode));
-        }
-
-        Serial.println("sent data");
-        http.end(); // free resources
-    }
-}
-
