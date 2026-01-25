@@ -217,6 +217,14 @@ export default function MapCreator() {
     Alert.alert('Success', 'Branch added');
   };
 
+  const refreshRooms = async () => {
+    try {
+      setSaved(new Set(rooms.flatMap((room) => room.cells)));
+    } catch (error) {
+      popupError('Failed to refresh rooms');
+      console.error('Error refreshing rooms:', error);
+    }
+  };
   return (
     <SafeAreaView style={styles.container}>
       <HelpModal
@@ -271,6 +279,12 @@ export default function MapCreator() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Visual Map Creator</Text>
           <Text style={styles.helperText}>Set grid dimensions to visualise room layout</Text>
+          <Pressable
+          onPress={()=>{
+            refreshRooms();
+          }}>
+            <Text style={styles.helperText}><Ionicons name ="refresh-circle-outline"></Ionicons> Refresh Rooms</Text>
+          </Pressable>
           <View style={styles.inputRow}>
             <TextInput
               style={styles.gridInput}
