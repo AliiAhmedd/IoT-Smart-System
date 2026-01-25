@@ -56,6 +56,14 @@ class WardDAO {
     `;
     await executeStatement(sql, [roomID, temperature]);
   }
+
+    static async getLatestTemperature(roomID) {
+      const results = await executeQuery(
+        `SELECT temperature FROM temperature_logs WHERE roomID = ? ORDER BY logID DESC LIMIT 1`,
+        [roomID]
+      );
+      return results.length > 0 ? results[0].temperature : null;
+    }
   static async updateWard(roomID, updates) {
     const allowedFields = [
       'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses'

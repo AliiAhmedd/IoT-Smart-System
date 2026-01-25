@@ -1,23 +1,59 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useVisitors } from '@/contexts/VisitorContext';
-import { useAuth } from '@/contexts/AuthContext';
-import { useRooms } from '@/contexts/RoomContext';
-import { Pressable } from 'react-native';
-import { useBranch } from '@/contexts/BranchContext';
 import GridMap from '@/components/GridMap';
+import { useAuth } from '@/contexts/AuthContext';
+import { useBranch } from '@/contexts/BranchContext';
 import { useEmergency } from '@/contexts/EmergencyContext';
+import { useRooms } from '@/contexts/RoomContext';
+import { useSocket } from '@/contexts/SocketContext';
+import { useVisitors } from '@/contexts/VisitorContext';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 export default function Monitor() {
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, mapDetails } = useRooms();
   const { activeBranch } = useBranch();
   const { getBranchEvents, getGlobalEvents } = useEmergency();
+  const [roomTemperatures, setRoomTemperatures] = useState<Record<string, number | null>>({});
+  const { liveAlerts } = useSocket();
+
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
   const globalAlerts = getGlobalEvents();
+
+  useEffect(() => {
+    let isCancelled = false;
+    const pollTemperatures = async () => {
+      try {
+        const entries = await Promise.all(
+          rooms.map(async (room) => {
+            try {
+              const response = await fetch(`${SERVER_URL}/api/roomTemperature/${room.id}`);
+              const data = await response.json();
+              return [room.id, typeof data.temperature === 'number' ? data.temperature : null];
+            } catch (error) {
+              return [room.id, null];
+            }
+          })
+        );
+        if (!isCancelled) {
+          setRoomTemperatures(Object.fromEntries(entries));
+        }
+      } catch (error) {
+        // swallow fetch errors to avoid breaking the UI
+      }
+    };
+
+    if (rooms.length > 0) {
+      pollTemperatures();
+      const intervalId = setInterval(pollTemperatures, 5000);
+      return () => {
+        isCancelled = true;
+        clearInterval(intervalId);
+      };
+    }
+  }, [rooms]);
 
 /*   if (role !== 'monitor') {
     return (
@@ -29,7 +65,7 @@ export default function Monitor() {
         </View>
       </SafeAreaView>
     );
-  } */
+  }  */
 
   return (
     <SafeAreaView style={styles.container}>
@@ -66,10 +102,25 @@ export default function Monitor() {
         {/* Live Alerts */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Live Alerts</Text>
-          {branchAlerts.length === 0 && globalAlerts.length === 0 ? (
+          {branchAlerts.length === 0 && globalAlerts.length === 0 && liveAlerts.length === 0 ? (
             <Text style={styles.emptyText}>No active alerts</Text>
           ) : (
             <>
+              {liveAlerts.length > 0 && (
+                <View style={styles.alertGroup}>
+                  <Text style={styles.alertGroupTitle}>Patient Alerts</Text>
+                  {liveAlerts.map((alert) => (
+                    <View key={alert.id} style={styles.alertCard}>
+                      <Text style={styles.alertCode}>{alert.code}</Text>
+                      <Text style={styles.alertMeaning}>{alert.meaning}</Text>
+                      <Text style={styles.alertDescription}>{alert.description}</Text>
+                      <Text style={styles.alertMeta}>
+                        Room: {alert.roomId || 'N/A'} • {new Date(alert.timestamp).toLocaleString()}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
               {branchAlerts.length > 0 && (
                 <View style={styles.alertGroup}>
                   <Text style={styles.alertGroupTitle}>Branch Alerts</Text>
@@ -112,6 +163,8 @@ export default function Monitor() {
               const roomVisitors = getVisitorsByRoom(room.id);
               const isOccupied = roomVisitors.length > 0;
               const isFull = roomVisitors.length >= room.maxCapacity;
+              const currentTemp = roomTemperatures[room.id];
+
               return (
                 <View
                   key={room.id}
@@ -128,6 +181,9 @@ export default function Monitor() {
                     ]}
                   >
                     {isFull ? 'Full' : isOccupied ? 'Occupied' : 'Available'}
+                  </Text>
+                  <Text style={styles.roomTemperature}>
+                    Temp: {currentTemp !== undefined && currentTemp !== null ? `${currentTemp.toFixed(1)}°C` : '—'}
                   </Text>
                   <Text style={styles.roomCapacity}>
                     {roomVisitors.length}/{room.maxCapacity}
@@ -319,6 +375,11 @@ const styles = StyleSheet.create({
   roomStatus: {
     fontSize: 12,
     fontWeight: '600',
+    marginBottom: 4,
+  },
+    roomTemperature: {
+    fontSize: 12,
+    color: '#333',
     marginBottom: 4,
   },
   statusAvailable: {
