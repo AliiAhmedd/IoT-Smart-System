@@ -1,4 +1,5 @@
 import AlarmPopup from '@/components/AlarmPopup';
+import ConfirmModal from '@/components/ConfirmModal';
 import React, { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
 
@@ -31,6 +32,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
   const [liveAlerts, setLiveAlerts] = useState<LiveAlert[]>([]);
   const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
   const [lastAlarmRoomID, setLastAlarmRoomID] = useState<string | null>(null);
+  const [showPopup, setShowPopup] = useState(false);
   const acknowledgeAlarm = () => {
     setActiveAlarm(null);
   };
@@ -88,6 +90,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
 
     ws.onclose = ()=>{
       console.log('Socket closed');
+      setShowPopup(true);
     };
     ws.onerror = (error) => {
       console.error('Socket error:', error);
@@ -117,6 +120,16 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
       }}>
       {children}
       <AlarmPopup />
+      <ConfirmModal
+      visible={showPopup}
+      title="Connection Lost"
+      message="The connection to the server has been lost. Please check your network or restart the application."
+      onConfirm={() => {
+        setShowPopup(false);
+      }}
+      confirmText="OK"
+      onCancel={() => setShowPopup(false)}
+      ></ConfirmModal>
     </SocketContext.Provider>
   )
 }
