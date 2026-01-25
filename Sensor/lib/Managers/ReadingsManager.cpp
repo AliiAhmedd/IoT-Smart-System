@@ -1,20 +1,21 @@
-#include <Arduino.h>
-
 #include "ReadingsManager.h"
 
-ReadingsManager::ReadingsManager(){
-    
+ReadingsManager::ReadingsManager() {}
+
+void ReadingsManager::setup() {
+    climate.setup();
 }
 
-void ReadingsManager::setup(){
-    climateReading.setup();
-    
+SensorData ReadingsManager::read() {
+    SensorData data;
+
+    // 1️⃣ Get climate readings
+    ClimateReadings cr = climate.read();
+    data.temperature = cr.temperature;
+    data.humidity = cr.humidity;
+    data.pressure = cr.pressure;
+
+
+    return data;
 }
 
-void ReadingsManager::read(){
-    Readings r = climateReading.read();
-
-    temperature = r.temperature;
-    humidity = r.humidity;
-    pressure = r.pressure;
-}
