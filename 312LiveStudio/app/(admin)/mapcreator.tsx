@@ -25,6 +25,7 @@ export default function MapCreator() {
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [newBranchName, setNewBranchName] = useState('');
   const [showHelp, setShowHelp] = useState(false);
+  const [successPopup, setSuccessPopup] = useState(false);
     const [confirm, setConfirm] = useState<{
     roomId: string;
     roomName: string;
@@ -41,7 +42,10 @@ export default function MapCreator() {
     rooms: Room[]; // arr of rooms
   };
   const [saved, setSaved] = useState<Set<number>>(rooms ? new Set(rooms.flatMap((room)=>room.cells)):new Set());
-
+  useEffect(() => {
+    console.log('Rooms updated:', rooms);
+    setSaved(new Set(rooms.flatMap((room) => room.cells)));
+  }, [rooms]);
   const handleRemoveRoom = (roomId: string, roomName: string) => {
     setConfirm({ roomId, roomName });
   };
@@ -104,9 +108,12 @@ export default function MapCreator() {
   const clearSelection = () => {
     setSelected(new Set());
   };
-
+  const [showErrorOnRoom, setShowErrorOnRoom] = useState(false);
   const handleAddRoom = async () => {
     if (!roomName.trim()) {
+      console.log("Displaying modal for empty room name");
+      setShowErrorOnRoom(true);
+
       Alert.alert('Error', 'Please enter a room name');
       return;
     }
@@ -127,6 +134,7 @@ export default function MapCreator() {
       await addRoom(roomName.trim(), capacity, Array.from(selected));
       setSaved((prev) => new Set([...prev, ...selected]));
       setSelected(new Set());
+      setSuccessPopup(true);
       Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
@@ -295,6 +303,28 @@ export default function MapCreator() {
             </View>
         </View>
         <View>
+          {showErrorOnRoom &&(
+
+          
+            <ConfirmModal
+              visible={true}
+              title="Error"
+              message="Please enter a room name"
+              confirmText="OK"
+              onConfirm={() => {setShowErrorOnRoom(false);}}
+              onCancel={()=>{setShowErrorOnRoom(false);}}
+          ></ConfirmModal>
+          )}
+          {successPopup && (
+            <ConfirmModal
+              visible={true}
+              title='Success'
+              message='Saved successfully!'
+              confirmText="OK"
+              onConfirm={() => {setSuccessPopup(false);}}
+              onCancel={()=>{setSuccessPopup(false);}}
+          ></ConfirmModal>
+          )}
           <Pressable
             style={styles.saveButton}
             onPress={async () => {
@@ -315,6 +345,7 @@ export default function MapCreator() {
               };
               await saveMap(mapLayout);
               Alert.alert('Success', `Map saved for ${activeBranch}`);
+              setSuccessPopup(true);
             }}
           >
             <Text style={styles.saveButtonText}>Save Map Layout to Server</Text>

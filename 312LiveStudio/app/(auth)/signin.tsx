@@ -1,16 +1,15 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -91,6 +90,8 @@ export default function SignIn() {
         </View>
 
         <View style={styles.info}>
+          <Text >**** DEMO PURPOSES ONLY ****</Text>
+          <View></View>
           <Text style={styles.infoText}>Admin: admin.*@lancs.uk</Text>
           <Text style={styles.infoText}>Reception: staff.abdulla@lancs.uk</Text>
           <Text style={styles.infoText}>Monitor: staff.ali@lancs.uk</Text>
