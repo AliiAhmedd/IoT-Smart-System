@@ -39,6 +39,8 @@ void loop() {
       networkManager.sendStaffData(menuManager.getStaffID(), router);
 
       Serial.println("Staff data sent!");
+      Serial.println("Closest router: " + router.ssid +
+                     ", RSSI: " + String(router.rssi));
     } else if (mode == "roomMode") {
       // Read climate sensor
       SensorData r = readingsManager.read();
