@@ -2,99 +2,168 @@
 #define SENSORMANAGER_H
 
 #include <Arduino.h>
-#include <map>
 #include <ArduinoJson.h>
+#include <map>
 
-struct SensorInfo {
-    float temperature;
-    float humidity;
-    float pressure;
-    String mode;        // e.g., "normal", "calibration"
-    String location;
-    unsigned long lastUpdate;
+// Room-mode sensor info
+struct RoomSensorInfo {
+  float temperature;
+  float humidity;
+  float pressure;
+  int roomID;
+  bool alarm;
+  String location;
+  unsigned long lastUpdate;
+};
+
+// Staff-mode sensor info
+struct StaffSensorInfo {
+  int staffID;
+  String closestRouter;
+  int rssi;
+  unsigned long lastUpdate;
 };
 
 class SensorManager {
 private:
-    std::map<String, SensorInfo> sensors;
-    unsigned long timeoutMs;
+  std::map<String, RoomSensorInfo> roomSensors;   // keyed by sensor ID
+  std::map<String, StaffSensorInfo> staffSensors; // keyed by sensor ID
+  unsigned long timeoutMs;
 
 public:
-    // Constructor: specify timeout in milliseconds (default 30 seconds)
-    SensorManager(unsigned long timeout = 30000) {
-        timeoutMs = timeout;
+  // Constructor: specify timeout in milliseconds (default 30s)
+  SensorManager(unsigned long timeout = 30000) : timeoutMs(timeout) {}
+
+  // Handle incoming JSON data from a sensor
+  void handleSensorData(const String &jsonData) {
+    DynamicJsonDocument doc(512);
+    DeserializationError error = deserializeJson(doc, jsonData);
+    if (error) {
+      Serial.print("Failed to parse JSON: ");
+      Serial.println(error.c_str());
+      return;
     }
 
-    // Handle incoming JSON data from a sensor
-    void handleSensorData(const String& jsonData) {
-        DynamicJsonDocument doc(512);  // 512 bytes, adjust if needed
-        DeserializationError error = deserializeJson(doc, jsonData);
-        if (error) {
-            Serial.print("Failed to parse JSON: ");
-            Serial.println(error.c_str());
-            return;
-        }
+    String sensorID = doc["id"];
+    String mode = doc["mode"] | "unknown";
 
-        String sensorID = doc["id"]; // Unique ID per sensor
-        SensorInfo info;
-        info.temperature = doc["temperature"];
-        info.humidity = doc["humidity"];
-        info.pressure = doc["pressure"];
-        info.mode = doc["mode"] | "normal";        // default if not provided
-        info.location = doc["location"] | "unknown";
-        info.lastUpdate = millis();
+    unsigned long now = millis();
 
-        sensors[sensorID] = info;
+    if (mode == "roomMode") {
+      RoomSensorInfo info;
+      info.roomID = doc["roomID"];
+      info.temperature = doc["temperature"];
+      info.humidity = doc["humidity"];
+      info.pressure = doc["pressure"];
+      info.location = doc["location"] | "unknown";
+      info.alarm = doc["alarmTriggered"].as<int>() != 0;
+      info.lastUpdate = now;
 
-        Serial.print("Updated sensor ");
-        Serial.println(sensorID);
+      roomSensors[sensorID] = info;
+      Serial.print("Updated room sensor: ");
+      Serial.println(sensorID);
+
+    } else if (mode == "staffMode") {
+
+      StaffSensorInfo info;
+      info.staffID = doc["staffID"];
+      info.closestRouter = doc["closestRouter"] | "unknown";
+      info.rssi = doc["rssi"];
+      info.lastUpdate = now;
+
+      staffSensors[sensorID] = info;
+      Serial.print("Updated staff sensor: ");
+      Serial.println(sensorID);
+    } else {
+      Serial.println("Unknown mode in JSON");
+    }
+  }
+
+  // Remove sensors that haven't updated within timeout
+  void cleanupSensors() {
+    unsigned long now = millis();
+
+    // Room sensors
+    for (auto it = roomSensors.begin(); it != roomSensors.end();) {
+      if (now - it->second.lastUpdate > timeoutMs) {
+        Serial.print("Room sensor timed out: ");
+        Serial.println(it->first);
+        it = roomSensors.erase(it);
+      } else {
+        ++it;
+      }
     }
 
-    // Remove sensors that haven't updated within the timeout
-    void cleanupSensors() {
-        unsigned long now = millis();
-        for (auto it = sensors.begin(); it != sensors.end(); ) {
-            if (now - it->second.lastUpdate > timeoutMs) {
-                Serial.print("Sensor timed out: ");
-                Serial.println(it->first);
-                it = sensors.erase(it);
-            } else {
-                ++it;
-            }
-        }
+    // Staff sensors
+    for (auto it = staffSensors.begin(); it != staffSensors.end();) {
+      if (now - it->second.lastUpdate > timeoutMs) {
+        Serial.print("Staff sensor timed out: ");
+        Serial.println(it->first);
+        it = staffSensors.erase(it);
+      } else {
+        ++it;
+      }
+    }
+  }
+
+  // Optional: print all sensors
+  void printSensors() {
+    Serial.println("---- Room Sensors ----");
+    for (const auto &pair : roomSensors) {
+      const RoomSensorInfo &info = pair.second;
+      Serial.print("ID: ");
+      Serial.println(pair.first);
+      Serial.print(" Room #: ");
+      Serial.println(info.roomID);
+      Serial.print(" Temp: ");
+      Serial.println(info.temperature);
+      Serial.print(" Humidity: ");
+      Serial.println(info.humidity);
+      Serial.print(" Pressure: ");
+      Serial.println(info.pressure);
+      Serial.print(" Alarm: ");
+      Serial.println(info.alarm);
+      Serial.print(" Location: ");
+      Serial.println(info.location);
+      Serial.print(" Last Update: ");
+      Serial.println(info.lastUpdate);
     }
 
-    // Optional: print all sensors
-    void printSensors() {
-        Serial.println("---- Sensor List ----");
-        for (const auto& pair : sensors) {
-            const SensorInfo& info = pair.second;
-            Serial.print("ID: "); Serial.println(pair.first);
-            Serial.print(" Temp: "); Serial.println(info.temperature);
-            Serial.print(" Humidity: "); Serial.println(info.humidity);
-            Serial.print(" Pressure: "); Serial.println(info.pressure);
-            Serial.print(" Mode: "); Serial.println(info.mode);
-            Serial.print(" Location: "); Serial.println(info.location);
-            Serial.print(" Last Update: "); Serial.println(info.lastUpdate);
-        }
+    Serial.println("---- Staff Sensors ----");
+    for (const auto &pair : staffSensors) {
+      const StaffSensorInfo &info = pair.second;
+      Serial.print("ID: ");
+      Serial.println(pair.first);
+      Serial.print(" Staff ID: ");
+      Serial.println(info.staffID);
+      Serial.print(" Closest Router: ");
+      Serial.println(info.closestRouter);
+      Serial.print(" RSSI: ");
+      Serial.println(info.rssi);
+      Serial.print(" Last Update: ");
+      Serial.println(info.lastUpdate);
     }
+  }
 
-    // Get the number of currently active sensors
-    size_t sensorCount() const {
-        return sensors.size();
-    }
+  // Access room sensor by ID
+  const RoomSensorInfo *getRoomSensor(const String &sensorID) const {
+    auto it = roomSensors.find(sensorID);
+    if (it != roomSensors.end())
+      return &it->second;
+    return nullptr;
+  }
 
-    // Check if a specific sensor ID exists
-    bool hasSensor(const String& sensorID) const {
-        return sensors.find(sensorID) != sensors.end();
-    }
+  // Access staff sensor by ID
+  const StaffSensorInfo *getStaffSensor(const String &sensorID) const {
+    auto it = staffSensors.find(sensorID);
+    if (it != staffSensors.end())
+      return &it->second;
+    return nullptr;
+  }
 
-    // Get sensor info (returns nullptr if not found)
-    const SensorInfo* getSensor(const String& sensorID) const {
-        auto it = sensors.find(sensorID);
-        if (it != sensors.end()) return &it->second;
-        return nullptr;
-    }
+  // Get number of active sensors
+  size_t roomSensorCount() const { return roomSensors.size(); }
+  size_t staffSensorCount() const { return staffSensors.size(); }
 };
-#endif // SENSORMANAGER_H
 
+#endif // SENSORMANAGER_H
