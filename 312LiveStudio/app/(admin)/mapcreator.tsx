@@ -26,6 +26,13 @@ export default function MapCreator() {
   const [newBranchName, setNewBranchName] = useState('');
   const [showHelp, setShowHelp] = useState(false);
   const [successPopup, setSuccessPopup] = useState(false);
+  const [ShowError,setShowError] = useState(false);
+  const [errorMsg,setErrorMsg] = useState('');
+
+  const popupError = (message:string)=>{
+    setErrorMsg(message);
+    setShowError(true);
+  }
     const [confirm, setConfirm] = useState<{
     roomId: string;
     roomName: string;
@@ -114,19 +121,22 @@ export default function MapCreator() {
       console.log("Displaying modal for empty room name");
       setShowErrorOnRoom(true);
 
-      Alert.alert('Error', 'Please enter a room name');
+      //Alert.alert('Error', 'Please enter a room name');
+      popupError('Please enter a room name');
       return;
     }
 
     const capacity = parseInt(maxCapacity);
     if (isNaN(capacity) || capacity < 1) {
-      Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
+      //Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
+      popupError('Please enter a valid capacity (minimum 1)');
       return;
     }
 
     // Check if room name already exists
     if (rooms.some((r) => r.name.toLowerCase() === roomName.trim().toLowerCase())) {
-      Alert.alert('Error', 'A room with this name already exists');
+      //Alert.alert('Error', 'A room with this name already exists');
+      popupError('A room with this name already exists');
       return;
     }
 
@@ -135,12 +145,13 @@ export default function MapCreator() {
       setSaved((prev) => new Set([...prev, ...selected]));
       setSelected(new Set());
       setSuccessPopup(true);
-      Alert.alert('Success', 'Room added successfully');
+      //Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
       setShowAddForm(false);
     } catch (error) {
-      Alert.alert('Error', 'Failed to add room');
+      //Alert.alert('Error', 'Failed to add room');
+      popupError('Failed to add room');
     }
   };
 /* 
@@ -178,13 +189,15 @@ export default function MapCreator() {
 
     const capacity = parseInt(editCapacity);
     if (isNaN(capacity) || capacity < 1) {
-      Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
+      //Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
+      popupError('Please enter a valid capacity (minimum 1)');
       return;
     }
 
     try {
       await updateRoomCapacity(editingRoomId, capacity);
       Alert.alert('Success', 'Room capacity updated');
+      console.log('Updated Room Capacity:', editingRoomId, capacity);
       setEditingRoomId(null);
       setEditCapacity('');
     } catch (error) {
@@ -195,7 +208,8 @@ export default function MapCreator() {
   const handleAddBranch = async () => {
     const result = await addBranch(newBranchName);
     if (!result.success) {
-      Alert.alert('Error', result.error || 'Failed to add branch');
+      //Alert.alert('Error', result.error || 'Failed to add branch');
+      popupError(result.error || 'Failed to add branch');
       return;
     }
     await setActiveBranch(newBranchName.trim());
@@ -323,6 +337,16 @@ export default function MapCreator() {
               confirmText="OK"
               onConfirm={() => {setSuccessPopup(false);}}
               onCancel={()=>{setSuccessPopup(false);}}
+          ></ConfirmModal>
+          )}
+          {ShowError && (
+            <ConfirmModal
+              visible={true}
+              title='Error'
+              message={errorMsg}
+              confirmText="OK"
+              onConfirm={() => {setShowError(false); setErrorMsg('');}}
+              onCancel={()=>{setShowError(false); setErrorMsg('');}}
           ></ConfirmModal>
           )}
           <Pressable
