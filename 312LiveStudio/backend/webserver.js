@@ -20,7 +20,9 @@ initializeDatabase().catch((error) => {
     console.error("Database initialization failed:", error);
 });
 
-const hostname = "127.0.0.1";
+//const hostname = "127.0.0.1";
+// going to test for mobile running on 0.0.0.0
+const hostname = "0.0.0.0";
 const port = 3000;
 const server = app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
@@ -267,7 +269,16 @@ app.get("/api/visitors/active", async (req, res) => {
         return res.status(500).json({ error: "Failed to fetch active visitors" });
     }
 });
-
+app.post("/api/visitors/clear-logs",async (req,res)=>{
+    try {
+        console.log("Clearing visitor logs");
+        await VisitorDAO.clearVisitorLogs();
+        res.json({success:true});
+    } catch (error) {
+        console.error("Error clearing visitor logs:", error);
+        return res.status(500).json({ error: "Failed to clear visitor logs" });
+    }
+})
 app.post("/api/visitors/sync", async (req, res) => {
     try {
         const { visitors } = req.body || {};

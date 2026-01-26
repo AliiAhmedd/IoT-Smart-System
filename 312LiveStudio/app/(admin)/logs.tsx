@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVisitors } from '@/contexts/VisitorContext';
 import { useBranch } from '@/contexts/BranchContext';
 
 export default function VisitorLogs() {
-  const { visitorLogs, activeVisitors } = useVisitors();
+  const { visitorLogs, activeVisitors, clearLogs } = useVisitors();
   const { activeBranch } = useBranch();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRoom, setFilterRoom] = useState('');
@@ -23,14 +23,14 @@ export default function VisitorLogs() {
     })),
     ...visitorLogs,
   ];
-
+  //console.log("All Logs:", allLogs);
   // Filter logs
   const filteredLogs = allLogs.filter((log) => {
     const matchesSearch =
       log.visitorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.roomId.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesRoom = !filterRoom || log.roomId === filterRoom;
-
+    console.log("Filtering log:", log, "Matches Search:", matchesSearch, "Matches Room:", matchesRoom);
     return matchesSearch && matchesRoom;
   });
 
@@ -68,6 +68,16 @@ export default function VisitorLogs() {
             value={filterRoom}
             onChangeText={setFilterRoom}
           />
+        </View>
+        <View>
+          <Pressable
+          onPress={()=>clearLogs()}
+          >
+            <Text>
+              Clear Logs
+            </Text>
+          </Pressable> 
+
         </View>
 
         <View style={styles.logsList}>

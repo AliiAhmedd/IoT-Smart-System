@@ -10,7 +10,8 @@ import React, {
 import { useBranch } from "./BranchContext";
 
 //const SERVER_URL = "http://192.168.42.16:3000";
-const SERVER_URL = "http://127.0.0.1:3000";
+//const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://172.20.10.2:3000";
 export interface Room {
   id: string;
   name: string;
@@ -131,6 +132,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         rooms: layout.rooms,
       });
     } catch (error) {
+      console.log("Server URL = ",SERVER_URL);
       console.error("Error saving map", error);
     }
   };
