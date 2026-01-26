@@ -79,6 +79,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
               id: String(ward.id),
               name: ward.name,
               maxCapacity: ward.capacity.max,
+              currentOccupancy: ward.currentOccupancy || 0,
               cells: ward.position ?? 0,
             };
           });
