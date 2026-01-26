@@ -39,9 +39,9 @@ export default function StaffManagement() {
 
   const loadStaffAssignments = async () => {
     try {
-      const response = await axios.get(`${SERVER_URL}/api/staff`);
+      //const response = await axios.get(`${SERVER_URL}/api/staff`);
       const backendStaff: { email?: string; branchName?: string | null }[] =
-        response.data || [];
+         [];
       const merged = baseStaff.map((member) => {
         const match = backendStaff.find(
           (s) =>
@@ -92,17 +92,16 @@ export default function StaffManagement() {
     Alert.alert("Success", "Staff member added successfully");
   };
   const addStaffSensor= async ()=>{
-    const newStaffSensor = {
-      name: newStaffName.trim(),
-      currentRoomID:null
-    };
+
     try {
-      await axios.post(`${SERVER_URL}/api/addStaffSensor`, newStaffSensor),
-        {
-          
-        }
+      console.log("Staff name using: ",newStaffName);
+      const response = await axios.post(`${SERVER_URL}/api/addStaffSensor`, {staffName:newStaffName.trim()});
+      const staffID = response.data.staffID;
+      console.log("Received Staff ID: ",staffID);
+      Alert.alert(`Success", "Staff sensor added successfully. Use ID: ${staffID}`);
     } catch (error) {
-      
+      console.error("Failed to add staff sensor",error);
+      Alert.alert("Error", "Failed to add staff sensor:"+error);
     }
 
   }
@@ -233,7 +232,15 @@ export default function StaffManagement() {
               value={newStaffName}
               onChangeText={setNewStaffName}
             />
-
+            <Pressable
+            onPress={()=>{
+              console.log("Get Staff ID Pressed");
+              addStaffSensor();}}
+            >
+              <Text>
+                Get Staff ID to Assign (CLICK ME)
+              </Text>
+            </Pressable>
             <TextInput
               style={styles.input}
               placeholder="Email (staff.*@lancs.uk)"

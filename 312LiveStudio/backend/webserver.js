@@ -238,7 +238,22 @@ app.get("/api/staff", async (req, res) => {
         res.status(500).json({ error: "Failed to load staff" });
     }
 });
+app.post("/api/addStaffSensor",async (req,res)=>{
+    try {
+        const staffName = req.body;
+        console.log("Staff name using (WEBSERVER) : ",staffName);
+        if (!staffName){
+            return res.status(400).json({ error: "Staff name is required" });
+        }
+        const staffID = await StaffDAO.createStaffSensor(staffName);
+        console.log("Created: ",staffID);
+        res.status(201).json({ staffID: staffID });
 
+    } catch (error) {
+        console.error("WEBSERVER: Failed to add staff sensor",error);
+        res.status(500).json({ error: "Failed to add staff sensor" });
+    }
+})
 app.post("/api/staff/assignBranch", async (req, res) => {
     try {
         const { email, branchName, name, staffType } = req.body;

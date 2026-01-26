@@ -3,11 +3,7 @@ const { executeQuery, executeStatement } = require('../db');
 class StaffDAO {
   static async getAllStaff(filters = {}) { // this function retrieves all staff members with optional filters such as staffType, isAvailable, and currentRoomID
     let sql = `
-      SELECT s.*,
-        w.roomName as currentLocation
-      FROM staff s
-      LEFT JOIN room w ON s.currentRoomID = w.roomID
-      WHERE 1=1
+      SELECT * FROM staff s
     `;
     const params = [];
 
@@ -69,10 +65,21 @@ class StaffDAO {
 
     return await this.getStaffById(result.lastInsertRowId);
   }
-
+  static async createStaffSensor(staffName) { // creates a new staff sensor in the db
+    const result = await executeStatement(`INSERT INTO staff (
+      name,
+      currentRoomID
+      )
+      VALUES (?,?)
+      `,[staffName,0]
+    );
+    console.log("Created new Staff Sensor name: ",staffName);
+    return result.lastInsertRowId;
+    
+  }
   static async updateStaff(staffID, updates) {
     const allowedFields = [
-      'email', 'name', 'staffType', 'currentRoomID', 'isAvailable', 'branchName'
+      'name', 'staffType', 'currentRoomID',
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));
