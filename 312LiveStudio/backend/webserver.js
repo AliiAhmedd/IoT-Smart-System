@@ -20,7 +20,7 @@ initializeDatabase().catch((error) => {
     console.error("Database initialization failed:", error);
 });
 
-const hostname = "0.0.0.0";
+const hostname = "127.0.0.1";
 const port = 3000;
 const server = app.listen(port, hostname, () => {
     console.log(`Server running at http://${hostname}:${port}/`);
@@ -398,9 +398,14 @@ app.post("/api/visitors/check-out", async (req, res) => {
 
         if (visitor) {
             const previousRoomID = visitor.currentRoomID;
-            if (previousRoomID) await WardDAO.updateOccupancy(previousRoomID, false);
             await VisitorDAO.checkOut(visitor.visitorID);
             await VisitorDAO.logCheckOut({ externalId, visitorID: visitor.visitorID });
+            if (previousRoomID){
+                const result = await WardDAO.updateOccupancy(previousRoomID, false);
+                if (!result.updated) {
+                    console.warn(`Failed to update occupancy for roomID ${previousRoomID} on visitor check-out: ${result.reason}`);
+                }
+            } 
         } else {
             await VisitorDAO.logCheckOut({ externalId, visitorID: null });
         }

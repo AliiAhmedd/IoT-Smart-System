@@ -139,7 +139,8 @@ class WardDAO {
   static async updateOccupancy(roomID, increment = true) {
     const ward = await this.getWardById(roomID);
     if (!ward) {
-      throw new Error('Ward not found');
+      return { updated: false, reason: "WARD_NOT_FOUND" };
+      //throw new Error('Ward not found');
     }
 
     const newOccupancy = increment 
@@ -147,10 +148,12 @@ class WardDAO {
       : Math.max(0, ward.currentOccupancy - 1);
 
     if (newOccupancy > ward.maxOccupancy) {
-      throw new Error('Cannot exceed maximum occupancy');
+      return { updated: false, reason: "MAX_OCCUPANCY_REACHED" };
     }
 
-    return await this.updateWard(roomID, { currentOccupancy: newOccupancy });
+    //return await this.updateWard(roomID, { currentOccupancy: newOccupancy });
+    const updatedWard = await this.updateWard(roomID, { currentOccupancy: newOccupancy });
+    return { updated: true, ward: updatedWard };
   }
 
   static async getWardStatistics() {

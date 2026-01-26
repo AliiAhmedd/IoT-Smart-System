@@ -1,23 +1,23 @@
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  TextInput,
-  Modal,
-  Alert,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import axios from "axios";
+import { useBranch } from "@/contexts/BranchContext";
 import { USERS } from "@/data/users";
 import { User } from "@/types/user";
-import { useBranch } from "@/contexts/BranchContext";
+import { Ionicons } from "@expo/vector-icons";
+import axios from "axios";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-const SERVER_URL = "http://192.168.42.16:3000";
-
+//const SERVER_URL = "http://192.168.42.16:3000";
+const SERVER_URL = "http://127.0.0.1:3000";
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
 
