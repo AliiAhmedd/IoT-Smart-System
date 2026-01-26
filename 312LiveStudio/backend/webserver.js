@@ -52,9 +52,8 @@ function broadcastAlarm(roomID, roomName) {
 function broadcastStaffInOut(staffID, roomID, action) {
     wss.clients.forEach(function each(client) {
         if (client.readyState === WebSocket.OPEN) {
-            a
             client.send(
-                JSON.stringify({ type: "STAFF_IN_OUT", staffID, roomID, roomName, ction })
+                JSON.stringify({ type: "STAFF_IN_OUT", staffID, roomID, action })
             );
         }
     });
@@ -326,7 +325,6 @@ app.post("/api/roomEntered", (req, res) => {
     try {
         const staffID = req.body.staffID
         let roomID = Number(req.body.closestRouter)
-        const roomInfo = await WardDAO.getWardById(roomID);
         console.log(staffID, "Entered: ", roomID)
 
         switch (roomID) {
