@@ -31,6 +31,7 @@ export default function Map() {
       try {
         const entries = await Promise.all(
           rooms.map(async (room) => {
+            console.log(room.id);
             try {
               const response = await fetch(
                 `${SERVER_URL}/api/roomTemperature/${room.id}`,
@@ -38,10 +39,7 @@ export default function Map() {
               const data = await response.json();
               console.log(data);
               console.log(data.temperature);
-              return [
-                room.id,
-                typeof data.temperature === "number" ? data.temperature : null,
-              ];
+              return [room.id, data.temperature];
             } catch (error) {
               return [room.id, null];
             }

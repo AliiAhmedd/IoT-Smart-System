@@ -1,21 +1,26 @@
-import AlarmPopup from '@/components/AlarmPopup';
-import ConfirmModal from '@/components/ConfirmModal';
-import React, { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
-
-
+import AlarmPopup from "@/components/AlarmPopup";
+import ConfirmModal from "@/components/ConfirmModal";
+import React, {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 const SocketContext = createContext<SocketContextValue | null>(null);
 type Alarm = {
-  id: string;        // unique id for rendering / queueing
+  id: string; // unique id for rendering / queueing
   roomID: string;
   roomName: string;
   ts: number;
 };
 type LiveAlert = {
   id: string;
-  code: string;          // PATIENT ALARM
-  meaning: string;       // Patient alarm triggered
-  description: string;   // Alarm triggered in Room X
+  code: string; // PATIENT ALARM
+  meaning: string; // Patient alarm triggered
+  description: string; // Alarm triggered in Room X
   roomId?: string;
   timestamp: number;
   scope: "branch" | "global";
@@ -26,80 +31,96 @@ type SocketContextValue = {
   lastAlarmRoomID: string | null;
   acknowledgeAlarm: () => void;
   send: (message: any) => void;
+  staffLocations: Record<string, StaffLocation>; // new
 };
-export default function SocketProvider({ children }: { children: ReactNode }) {
 
+type StaffLocation = {
+  staffID: string | number;
+  roomID: number;
+  roomName: string;
+};
+
+export default function SocketProvider({ children }: { children: ReactNode }) {
   const [liveAlerts, setLiveAlerts] = useState<LiveAlert[]>([]);
   const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
   const [lastAlarmRoomID, setLastAlarmRoomID] = useState<string | null>(null);
   const [showPopup, setShowPopup] = useState(false);
+  const [staffLocations, setStaffLocations] = useState<
+    Record<string, StaffLocation>
+  >({});
+
   const acknowledgeAlarm = () => {
     setActiveAlarm(null);
   };
   useEffect(() => {
-  console.log("MONITOR liveAlerts:", liveAlerts.length, liveAlerts);
-}, [liveAlerts]);
+    console.log("MONITOR liveAlerts:", liveAlerts.length, liveAlerts);
+  }, [liveAlerts]);
 
   const socketRef = useRef<any>(null);
-  const SERVER_IP = '127.0.0.1';
-  useEffect(()=>{
+  const SERVER_IP = "192.168.42.16";
+  useEffect(() => {
     const ws = new WebSocket(`ws://${SERVER_IP}:3000/ws`);
     socketRef.current = ws;
 
     ws.onopen = () => {
-      console.log('Connected to WS server');
+      console.log("Connected to WS server");
     };
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      console.log('Received message:', data);
-      switch(data.type) 
-      {
-        case 'ALARM':
+      console.log("Received message:", data);
+      switch (data.type) {
+        case "ALARM":
           console.log(`Alarm received: ${data.roomID}`);
           const AlarmroomID = String(data.roomID ?? data.payload?.roomID ?? "");
 
-          const alarm:Alarm ={ 
+          const alarm: Alarm = {
             id: `${data.roomID}_${Date.now()}`,
             roomID: AlarmroomID,
             roomName: data.roomName,
-            ts: Date.now()
-          }
+            ts: Date.now(),
+          };
           setLastAlarmRoomID(AlarmroomID);
           setActiveAlarm(alarm);
           const alertItem: LiveAlert = {
-              id: alarm.id,
-              code: "Patient ALARM",
-              meaning: "Patient alarm triggered",
-              description: `Alarm triggered in ${alarm.roomName || "room"} (${alarm.roomID})`,
-              roomId: alarm.roomID,
-              timestamp: alarm.ts,
-              scope: "global", // change if you want to differentiate
-            };
-            setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
+            id: alarm.id,
+            code: "Patient ALARM",
+            meaning: "Patient alarm triggered",
+            description: `Alarm triggered in ${alarm.roomName || "room"} (${alarm.roomID})`,
+            roomId: alarm.roomID,
+            timestamp: alarm.ts,
+            scope: "global", // change if you want to differentiate
+          };
+          setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
           break;
-        case 'STAFF_IN_OUT':
-          const roomID = data.payload.roomID;
-          const staffID = data.payload.staffID;
-          console.log(`Staff in/out event: ${data.payload}`);
-          console.log(`Room ID: ${roomID}, Staff ID: ${staffID}`);
+        case "STAFF_IN_OUT":
+          const { staffID, roomID, roomName, action } = data;
+          setStaffLocations((prev) => {
+            const updated = { ...prev };
+            if (action === "IN") {
+              updated[staffID] = { staffID, roomID, roomName };
+            } else if (action === "OUT") {
+              delete updated[staffID];
+            }
+            return updated;
+          });
           break;
         default:
-          console.warn("Unknown msg type received ",data);
+          console.warn("Unknown msg type received ", data);
           break;
-      };    
+      }
 
-    ws.onclose = ()=>{
-      console.log('Socket closed');
-      setShowPopup(true);
+      ws.onclose = () => {
+        console.log("Socket closed");
+        setShowPopup(true);
+      };
+      ws.onerror = (error) => {
+        console.error("Socket error:", error);
+      };
+      return () => {
+        ws.close();
+      };
     };
-    ws.onerror = (error) => {
-      console.error('Socket error:', error);
-    };
-    return () => {
-      ws.close();
-    };
-    
-  }},[]) // on init open socket
+  }, []); // on init open socket
 
   const send = (message: any) => {
     const ws = socketRef.current;
@@ -109,35 +130,37 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
     }
     ws.send(JSON.stringify(message)); // useRef means it stays persistent and doesnt need to rerender at all.
   };
-    
+
   return (
-    <SocketContext.Provider value = {{
-      send,
-      activeAlarm,
-      lastAlarmRoomID,
-      liveAlerts,
-      acknowledgeAlarm,
-      }}>
+    <SocketContext.Provider
+      value={{
+        send,
+        activeAlarm,
+        lastAlarmRoomID,
+        liveAlerts,
+        acknowledgeAlarm,
+        staffLocations,
+      }}
+    >
       {children}
       <AlarmPopup />
       <ConfirmModal
-      visible={showPopup}
-      title="Connection Lost"
-      message="The connection to the server has been lost. Please check your network or restart the application."
-      onConfirm={() => {
-        setShowPopup(false);
-      }}
-      confirmText="OK"
-      onCancel={() => setShowPopup(false)}
+        visible={showPopup}
+        title="Connection Lost"
+        message="The connection to the server has been lost. Please check your network or restart the application."
+        onConfirm={() => {
+          setShowPopup(false);
+        }}
+        confirmText="OK"
+        onCancel={() => setShowPopup(false)}
       ></ConfirmModal>
     </SocketContext.Provider>
-  )
+  );
 }
 export function useSocket(): SocketContextValue {
   const context = useContext(SocketContext);
   if (context === null) {
-    throw new Error('useSocket must be used within a SocketProvider');
+    throw new Error("useSocket must be used within a SocketProvider");
   }
   return context;
 }
-
