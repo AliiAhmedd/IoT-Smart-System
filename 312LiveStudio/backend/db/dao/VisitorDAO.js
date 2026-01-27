@@ -137,6 +137,10 @@ class VisitorDAO {
     await executeStatement(sql, [externalId || null, visitorID || null, name, phoneNumber || null, roomID || null, new Date().toISOString()]);
   }
 
+  static async clearVisitorLogs() {
+    const sql = `DELETE FROM visitor_logs`;
+    await executeStatement(sql, []);
+  }
   static async logCheckOut({ externalId, visitorID }) {
     const whereClause = externalId ? 'externalId = ?' : 'visitorID = ?';
     const idValue = externalId ? externalId : visitorID;

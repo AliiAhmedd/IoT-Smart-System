@@ -17,7 +17,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SERVER_URL = "http://192.168.42.16:3000";
+//const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://172.20.10.2:3000";
 
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors } = useVisitors();
@@ -46,11 +47,9 @@ export default function Reception() {
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
 
   const handleCheckIn = async () => {
-    if (!visitorName.trim() || !phoneNumber.trim() || !roomId.trim()) {
-      Alert.alert(
-        "Error",
-        "Please enter visitor name, phone number, and select a room",
-      );
+    console.log("Attempting to checkin visitor:", visitorName, phoneNumber, roomId);
+    if (!visitorName.toString().trim() || !phoneNumber.toString().trim() || !roomId.toString().trim()) {
+      Alert.alert('Error', 'Please enter visitor name, phone number, and select a room');
       return;
     }
 

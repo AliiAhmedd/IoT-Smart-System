@@ -57,8 +57,10 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
   }, [liveAlerts]);
 
   const socketRef = useRef<any>(null);
-  const SERVER_IP = "192.168.42.16";
-  // const SERVER_IP = "127.0.0.1";
+  //const SERVER_IP = "192.168.42.16";
+  const SERVER_IP = "172.20.10.2";
+
+  //const SERVER_IP = "127.0.0.1";
   useEffect(() => {
     const ws = new WebSocket(`ws://${SERVER_IP}:3000/ws`);
     socketRef.current = ws;

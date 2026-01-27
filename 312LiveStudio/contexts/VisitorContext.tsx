@@ -18,6 +18,7 @@ interface VisitorContextType {
   getActiveVisitors: () => Visitor[];
   getVisitorLogs: () => VisitorLog[];
   getVisitorsByRoom: (roomId: string) => Visitor[];
+  clearLogs: ()=> Promise<void>;
 }
 
 const VisitorContext = createContext<VisitorContextType | undefined>(undefined);
@@ -38,7 +39,9 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
   const getActiveVisitorsKey = () =>
     `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
-  const SERVER_URL = "http://192.168.42.16:3000";
+  //const SERVER_URL = 'http://127.0.0.1:3000';
+  const SERVER_URL = "http://172.20.10.2:3000";
+
 
   const loadData = async () => {
     try {
@@ -102,8 +105,9 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
 
   const checkIn = async (name: string, phoneNumber: string, roomId: string) => {
     const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-
+    console.log('Checking in visitor:', { externalId, name, phoneNumber, roomId });
     try {
+      console.log("Sending check-in to server");
       await axios.post(`${SERVER_URL}/api/visitors/check-in`, {
         id: externalId,
         name,
@@ -117,7 +121,16 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       throw err;
     }
   };
-
+const clearLogs = async () => {
+  try {
+    console.log("Clearing logs from server");
+    await axios.post(`${SERVER_URL}/api/visitors/clear-logs`);
+    saveActiveVisitors([]);
+    saveVisitorLogs([]);
+  } catch (error) {
+    console.error("Error clearing logs: ",error);
+  }
+}
   const checkOut = async (visitorId: string) => {
     const visitor = activeVisitors.find((v) => v.id === visitorId);
     if (!visitor) return;
@@ -154,6 +167,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       value={{
         activeVisitors,
         visitorLogs,
+        clearLogs,
         checkIn,
         checkOut,
         getActiveVisitors,

@@ -12,7 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
   Platform.OS === "web"
     ? "http://localhost:3000"
     : "http://192.168.0.42:3000"; // machine IP */
-const SERVER_URL = "http://127.0.0.1:3000";
+//const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://172.20.10.2:3000";
 export default function MapCreator() {
   const { rooms, mapDetails, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
@@ -366,6 +367,7 @@ export default function MapCreator() {
           <Pressable
             style={styles.saveButton}
             onPress={async () => {
+              console.log("Server URL: ",SERVER_URL);
               console.log('Saving Map Layout to Server');
               console.log('Rows:', rows, 'Cols:', cols);
               const mapLayout: MapLayout = {

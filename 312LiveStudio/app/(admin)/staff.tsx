@@ -16,8 +16,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-//const SERVER_URL = "http://192.168.42.16:3000";
-const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://172.20.10.2:3000";
+//const SERVER_URL = "http://127.0.0.1:3000";
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
 
@@ -91,6 +91,21 @@ export default function StaffManagement() {
     setModalVisible(false);
     Alert.alert("Success", "Staff member added successfully");
   };
+  const addStaffSensor= async ()=>{
+    const newStaffSensor = {
+      name: newStaffName.trim(),
+      currentRoomID:null
+    };
+    try {
+      await axios.post(`${SERVER_URL}/api/addStaffSensor`, newStaffSensor),
+        {
+          
+        }
+    } catch (error) {
+      
+    }
+
+  }
 
   const handleRemoveStaff = (staffId: string, staffName: string) => {
     Alert.alert(
