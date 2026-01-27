@@ -17,8 +17,8 @@ export default function Map() {
     Record<string, number | null>
   >({});
 
-  //const SERVER_URL = "http://192.168.42.16:3000";
-  const SERVER_URL = "http://127.0.0.1:3000";
+  const SERVER_URL = "http://192.168.42.16:3000";
+  // const SERVER_URL = "http://127.0.0.1:3000";
   useEffect(() => {
     setFilteredRooms(rooms);
   }, [rooms]);
