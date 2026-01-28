@@ -15,10 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 //const SERVER_URL = "http://127.0.0.1:3000";
 const SERVER_URL = "http://172.20.10.2:3000";
 export default function MapCreator() {
-  const { rooms, mapDetails, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
+  const { rooms, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
-  const [rows, setRows] = useState('');
-  const [cols, setCols] = useState('');
+  const [rows] = useState('5');
+  const [cols] = useState('5');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
@@ -87,13 +87,6 @@ export default function MapCreator() {
       return next;
     });
   }, [saved]);
-
-  useEffect(() => {
-    if (mapDetails.rows > 0 && mapDetails.columns > 0) {
-      setRows(mapDetails.rows.toString());
-      setCols(mapDetails.columns.toString());
-    }
-  }, [mapDetails.rows, mapDetails.columns]);
 
   useEffect(() => {
     setSelected(new Set());
@@ -279,7 +272,7 @@ export default function MapCreator() {
         {/* Grid Map Creator */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Visual Map Creator</Text>
-          <Text style={styles.helperText}>Set grid dimensions to visualise room layout</Text>
+          <Text style={styles.helperText}>Grid size is fixed at 5 x 5.</Text>
           <Pressable
           onPress={()=>{
             refreshRooms();
@@ -291,15 +284,13 @@ export default function MapCreator() {
               style={styles.gridInput}
               placeholder="Rows"
               value={rows}
-              onChangeText={setRows}
-              keyboardType="numeric"
+              editable={false}
             />
             <TextInput
               style={styles.gridInput}
               placeholder="Columns"
               value={cols}
-              onChangeText={setCols}
-              keyboardType="numeric"
+              editable={false}
             />
           </View>
           {parseInt(rows) > 0 && parseInt(cols) > 0 && (
@@ -371,8 +362,8 @@ export default function MapCreator() {
               console.log('Saving Map Layout to Server');
               console.log('Rows:', rows, 'Cols:', cols);
               const mapLayout: MapLayout = {
-                rows: parseInt(rows),
-                columns: parseInt(cols),
+                rows: 5,
+                columns: 5,
                 rooms: rooms.map((room) => {
                   console.log('Room:', room.name, 'Cells:', room.cells, 'Max Capacity:', room.maxCapacity);
                   return {
