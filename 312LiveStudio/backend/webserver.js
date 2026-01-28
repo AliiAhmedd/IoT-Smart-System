@@ -1,7 +1,7 @@
 "use strict";
 const express = require("express");
 const cors = require("cors");
-const { initializeDatabase, executeQuery } = require("./db/db");
+const { initializeDatabase, executeQuery, executeStatement } = require("./db/db");
 const WebSocket = require("ws");
 const {
   MapDAO,
@@ -10,6 +10,8 @@ const {
   VisitorDAO,
   WaitingListDAO,
   LocationDAO,
+  AnalyticsDAO,
+  SettingsDAO,
 } = require("./db/dao");
 
 const app = express();
@@ -80,6 +82,111 @@ app.get("/api/debug/wards", async (req, res) => {
     res.json(wards);
   } catch (error) {
     res.status(500).json({ error: "Failed to load wards for debug" });
+  }
+});
+
+app.post("/api/debug/seed-test-rooms", async (req, res) => {
+  try {
+    const { branchName, roomsCount } = req.body || {};
+    const count = Math.min(Math.max(Number(roomsCount) || 4, 1), 10);
+
+    let mapDetails = null;
+    if (branchName) {
+      mapDetails = await MapDAO.getLatestMapByBranch(branchName);
+    }
+    if (!mapDetails) {
+      const maps = await MapDAO.getAllMaps();
+      mapDetails = maps.length ? maps[0] : null;
+    }
+    if (!mapDetails) {
+      return res.status(400).json({ error: "No map found to attach rooms." });
+    }
+
+    const randomInt = (min, max) =>
+      Math.floor(Math.random() * (max - min + 1)) + min;
+    const createdRooms = [];
+    const createdVisitors = [];
+    const createdLogs = [];
+    const seedPrefix = `TEST_ROOM_${Date.now()}`;
+
+    for (let i = 1; i <= count; i += 1) {
+      const maxOccupancy = randomInt(4, 10);
+      const currentOccupancy = randomInt(0, maxOccupancy);
+      const numberOfNurses = randomInt(1, 3);
+      const room = await WardDAO.createWard({
+        mapID: mapDetails.mapID,
+        roomName: `${seedPrefix}_${i}`,
+        position: JSON.stringify([]),
+        maxOccupancy,
+        currentOccupancy,
+        numberOfNurses,
+      });
+      createdRooms.push(room);
+
+      for (let j = 1; j <= currentOccupancy; j += 1) {
+        const visitorName = `TEST_VISITOR_${room.roomID}_${j}`;
+        const visitor = await VisitorDAO.createVisitor({
+          name: visitorName,
+          currentRoomID: room.roomID,
+        });
+        createdVisitors.push(visitor);
+
+        const daysAgo = randomInt(0, 13);
+        const minutesAgo = randomInt(0, 23 * 60);
+        const checkInTime = new Date();
+        checkInTime.setDate(checkInTime.getDate() - daysAgo);
+        checkInTime.setMinutes(checkInTime.getMinutes() - minutesAgo);
+        const duration = randomInt(20, 120);
+        const checkOutTime = new Date(checkInTime.getTime() + duration * 60000);
+
+        await VisitorDAO.insertVisitorLog({
+          externalId: `test-${visitorName}`,
+          visitorID: visitor.visitorID,
+          name: visitorName,
+          phoneNumber: `07${randomInt(100000000, 999999999)}`,
+          roomID: room.roomID,
+          checkInTime,
+          checkOutTime,
+          duration,
+        });
+        createdLogs.push(visitorName);
+      }
+    }
+
+    res.json({
+      success: true,
+      mapID: mapDetails.mapID,
+      roomsCreated: createdRooms.length,
+      visitorsCreated: createdVisitors.length,
+      logsCreated: createdLogs.length,
+      roomPrefix: seedPrefix,
+    });
+  } catch (error) {
+    console.error("Error seeding test rooms:", error);
+    res.status(500).json({ error: "Failed to seed test rooms" });
+  }
+});
+
+app.post("/api/debug/clear-test-rooms", async (req, res) => {
+  try {
+    const logsResult = await executeStatement(
+      "DELETE FROM visitor_logs WHERE visitorName LIKE 'TEST_VISITOR_%' OR name LIKE 'TEST_VISITOR_%'",
+    );
+    const visitorsResult = await executeStatement(
+      "DELETE FROM visitors WHERE name LIKE 'TEST_VISITOR_%'",
+    );
+    const roomsResult = await executeStatement(
+      "DELETE FROM room WHERE roomName LIKE 'TEST_ROOM_%'",
+    );
+    res.json({
+      success: true,
+      logsDeleted: logsResult.changes || 0,
+      visitorsDeleted: visitorsResult.changes || 0,
+      roomsDeleted: roomsResult.changes || 0,
+    });
+  } catch (error) {
+    console.error("Error clearing test rooms:", error);
+    res.status(500).json({ error: "Failed to clear test rooms" });
   }
 });
 
@@ -206,6 +313,84 @@ app.get("/api/roomTemperature/:roomID", async (req, res) => {
   } catch (error) {
     console.log("Error fetching room temperature", error);
     return res.status(500).json({ error: "Failed to fetch room temperature" });
+  }
+});
+
+// Temperature history (per branch)
+app.get("/api/temperature/history", async (req, res) => {
+  try {
+    const branchName = req.query.branchName;
+    if (!branchName) {
+      return res.status(400).json({ error: "branchName is required" });
+    }
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 200);
+    const rows = await executeQuery(
+      `
+      SELECT roomID, roomName, temperature, createdAt, logID
+      FROM (
+        SELECT
+          t.roomID as roomID,
+          r.roomName as roomName,
+          t.temperature as temperature,
+          t.createdAt as createdAt,
+          t.logID as logID,
+          ROW_NUMBER() OVER (PARTITION BY t.roomID ORDER BY t.logID DESC) as rn
+        FROM temperature_logs t
+        JOIN room r ON t.roomID = r.roomID
+        JOIN maps m ON r.mapID = m.mapID
+        WHERE m.branchName = ?
+      )
+      WHERE rn <= ?
+      ORDER BY roomID ASC, logID ASC
+      `,
+      [branchName, limit],
+    );
+
+    const averages = await executeQuery(
+      `
+      SELECT AVG(temp) as averageTemperature
+      FROM (
+        SELECT t.roomID, t.temperature as temp
+        FROM temperature_logs t
+        JOIN room r ON t.roomID = r.roomID
+        JOIN maps m ON r.mapID = m.mapID
+        WHERE m.branchName = ?
+          AND t.logID IN (
+            SELECT MAX(logID) FROM temperature_logs GROUP BY roomID
+          )
+      )
+      `,
+      [branchName],
+    );
+
+    const rooms = {};
+    rows.forEach((row) => {
+      const key = row.roomID;
+      if (!rooms[key]) {
+        rooms[key] = {
+          roomID: row.roomID,
+          roomName: row.roomName,
+          readings: [],
+        };
+      }
+      rooms[key].readings.push({
+        temperature: row.temperature,
+        createdAt: row.createdAt,
+        logID: row.logID,
+      });
+    });
+
+    res.json({
+      branchName,
+      averageTemperature:
+        averages.length && averages[0].averageTemperature !== null
+          ? Number(averages[0].averageTemperature)
+          : null,
+      rooms: Object.values(rooms),
+    });
+  } catch (error) {
+    console.error("Error fetching temperature history:", error);
+    res.status(500).json({ error: "Failed to fetch temperature history" });
   }
 });
 
@@ -395,12 +580,117 @@ app.post("/api/roomEntered", (req, res) => {
 app.get("/api/visitors/logs", async (req, res) => {
   try {
     const logs = await executeQuery(
-      "SELECT * FROM visitor_logs ORDER BY checkInTime DESC LIMIT 100",
+      `
+      SELECT
+        logID,
+        externalId,
+        visitorID,
+        COALESCE(visitorName, name) as visitorName,
+        phoneNumber,
+        roomID,
+        checkInTime,
+        checkOutTime,
+        duration
+      FROM visitor_logs
+      ORDER BY checkInTime DESC
+      LIMIT 100
+      `,
     );
     return res.json(logs);
   } catch (error) {
     console.error("Error fetching visitor logs:", error);
     return res.status(500).json({ error: "Failed to fetch visitor logs" });
+  }
+});
+
+// Analytics
+app.get("/api/analytics/visitors", async (req, res) => {
+  try {
+    const days = Math.min(
+      Math.max(Number(req.query.days) || 14, 1),
+      90,
+    );
+    const [dailyCounts, peakHour] = await Promise.all([
+      AnalyticsDAO.getDailyVisitorCounts(days),
+      AnalyticsDAO.getPeakVisitorHour(days),
+    ]);
+    res.json({ days, dailyCounts, peakHour });
+  } catch (error) {
+    console.error("Error fetching visitor analytics:", error);
+    res.status(500).json({ error: "Failed to fetch visitor analytics" });
+  }
+});
+
+app.get("/api/analytics/visit-durations", async (req, res) => {
+  try {
+    const days = Math.min(
+      Math.max(Number(req.query.days) || 14, 1),
+      90,
+    );
+    const stats = await AnalyticsDAO.getVisitDurationStats(days);
+    res.json({ days, ...stats });
+  } catch (error) {
+    console.error("Error fetching visit duration analytics:", error);
+    res.status(500).json({ error: "Failed to fetch visit duration analytics" });
+  }
+});
+
+app.get("/api/analytics/occupancy-trends", async (req, res) => {
+  try {
+    const days = Math.min(
+      Math.max(Number(req.query.days) || 14, 1),
+      90,
+    );
+    const trends = await AnalyticsDAO.getOccupancyTrends(days);
+    res.json({ days, ...trends });
+  } catch (error) {
+    console.error("Error fetching occupancy trends:", error);
+    res.status(500).json({ error: "Failed to fetch occupancy trends" });
+  }
+});
+
+// Threshold settings
+app.get("/api/settings/thresholds", async (req, res) => {
+  try {
+    const thresholds = await SettingsDAO.getThresholds();
+    const [occupancyBreaches, temperatureBreaches] = await Promise.all([
+      SettingsDAO.getOccupancyBreaches(thresholds.occupancyPercent),
+      SettingsDAO.getTemperatureBreaches(thresholds.maxTemperature),
+    ]);
+    res.json({ thresholds, occupancyBreaches, temperatureBreaches });
+  } catch (error) {
+    console.error("Error fetching thresholds:", error);
+    res.status(500).json({ error: "Failed to fetch thresholds" });
+  }
+});
+
+app.post("/api/settings/thresholds", async (req, res) => {
+  try {
+    const { occupancyPercent, maxTemperature } = req.body || {};
+    const occupancy = Number(occupancyPercent);
+    const temperature = Number(maxTemperature);
+    if (
+      Number.isNaN(occupancy) ||
+      Number.isNaN(temperature) ||
+      occupancy <= 0 ||
+      occupancy > 100
+    ) {
+      return res.status(400).json({
+        error: "occupancyPercent (1-100) and maxTemperature are required",
+      });
+    }
+    const thresholds = await SettingsDAO.updateThresholds(
+      occupancy,
+      temperature,
+    );
+    const [occupancyBreaches, temperatureBreaches] = await Promise.all([
+      SettingsDAO.getOccupancyBreaches(thresholds.occupancyPercent),
+      SettingsDAO.getTemperatureBreaches(thresholds.maxTemperature),
+    ]);
+    res.json({ thresholds, occupancyBreaches, temperatureBreaches });
+  } catch (error) {
+    console.error("Error updating thresholds:", error);
+    res.status(500).json({ error: "Failed to update thresholds" });
   }
 });
 

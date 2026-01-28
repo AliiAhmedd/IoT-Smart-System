@@ -5,6 +5,8 @@ const StaffDAO = require('./StaffDAO');
 const VisitorDAO = require('./VisitorDAO');
 const WaitingListDAO = require('./WaitingListDAO');
 const LocationDAO = require('./LocationDAO');
+const AnalyticsDAO = require('./AnalyticsDAO');
+const SettingsDAO = require('./SettingsDAO');
 
 module.exports = {
   MapDAO,
@@ -12,5 +14,7 @@ module.exports = {
   StaffDAO,
   VisitorDAO,
   WaitingListDAO,
-  LocationDAO
+  LocationDAO,
+  AnalyticsDAO,
+  SettingsDAO
 };

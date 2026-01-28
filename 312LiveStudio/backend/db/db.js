@@ -35,6 +35,7 @@ function getSchema() {
         logID INTEGER PRIMARY KEY AUTOINCREMENT,
         roomID INTEGER NOT NULL,
         temperature REAL NOT NULL,
+        createdAt DATETIME,
         FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS room (
@@ -101,10 +102,21 @@ function getSchema() {
       logID INTEGER PRIMARY KEY AUTOINCREMENT,
       externalId TEXT,
       visitorID INTEGER,
-      name TEXT NOT NULL,
+      name TEXT,
+      visitorName TEXT,
+      phoneNumber TEXT,
       roomID INTEGER,
+      checkInTime DATETIME,
+      checkOutTime DATETIME,
+      duration INTEGER,
       FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE SET NULL,
       FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE SET NULL
+    );
+    CREATE TABLE IF NOT EXISTS threshold_settings (
+      id INTEGER PRIMARY KEY CHECK(id = 1),
+      occupancyPercent INTEGER NOT NULL,
+      maxTemperature REAL NOT NULL,
+      updatedAt DATETIME NOT NULL
     );
   `;
 }
@@ -133,11 +145,66 @@ async function initializeDatabase() {
       });
     }
 
+    await ensureVisitorLogsColumns(db);
+    await ensureTemperatureLogsColumns(db);
+
     console.log('Database initialised successfully');
     return true;
   } catch (error) {
     console.error('Error initialising database:', error);
     throw error;
+  }
+}
+
+async function ensureVisitorLogsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(visitor_logs)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (name, definition) => {
+    if (existing.has(name)) return;
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE visitor_logs ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  await addColumn("name", "name TEXT");
+  await addColumn("visitorName", "visitorName TEXT");
+  await addColumn("phoneNumber", "phoneNumber TEXT");
+  await addColumn("checkInTime", "checkInTime DATETIME");
+  await addColumn("checkOutTime", "checkOutTime DATETIME");
+  await addColumn("duration", "duration INTEGER");
+}
+
+async function ensureTemperatureLogsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(temperature_logs)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  if (!existing.has("createdAt")) {
+    await new Promise((resolve, reject) => {
+      db.run("ALTER TABLE temperature_logs ADD COLUMN createdAt DATETIME", (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
   }
 }
 

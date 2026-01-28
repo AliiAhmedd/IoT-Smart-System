@@ -51,10 +51,10 @@ class WardDAO {
   }
     static async logRoomTemperature(roomID, temperature) {
     const sql = `
-      INSERT INTO temperature_logs (roomID, temperature)
-      VALUES (?, ?)
+      INSERT INTO temperature_logs (roomID, temperature, createdAt)
+      VALUES (?, ?, ?)
     `;
-    await executeStatement(sql, [roomID, temperature]);
+    await executeStatement(sql, [roomID, temperature, new Date().toISOString()]);
   }
 
     static async getLatestTemperature(roomID) {
