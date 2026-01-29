@@ -1,3 +1,5 @@
+import ConfirmModal from "@/components/ConfirmModal";
+import HelpModal from "@/components/HelpModal";
 import { useBranch } from "@/contexts/BranchContext";
 import { USERS } from "@/data/users";
 import { User } from "@/types/user";
@@ -26,8 +28,12 @@ export default function StaffManagement() {
   const [staff, setStaff] = useState<StaffMember[]>(baseStaff);
   const [modalVisible, setModalVisible] = useState(false);
   const [newStaffEmail, setNewStaffEmail] = useState("");
+  const [removeConfirmVisible, setRemoveConfirmVisible] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState<{ staffId: number; staffName: string } | null>(null);
   const [newStaffName, setNewStaffName] = useState("");
+  const [staffID,setStaffID] = useState(0);
   const [newStaffRole, setNewStaffRole] = useState<StaffRole>("reception");
+  const [showStaffIDModal, setStaffIDModalVisible] = useState(false);
   const [assignModalVisible, setAssignModalVisible] = useState(false);
   const [roleModalVisible, setRoleModalVisible] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
@@ -54,6 +60,11 @@ export default function StaffManagement() {
       console.error("Failed to load staff assignments", error);
     }
   };
+
+  function requestRemoveStaff(staffId: number, staffName: string) {
+    setPendingRemoval({ staffId, staffName });
+    setRemoveConfirmVisible(true);
+  }
 
   const handleAddStaff = () => {
     if (!newStaffEmail.trim() || !newStaffName.trim()) {
@@ -95,10 +106,14 @@ export default function StaffManagement() {
 
     try {
       console.log("Staff name using: ",newStaffName);
-      const response = await axios.post(`${SERVER_URL}/api/addStaffSensor`, {staffName:newStaffName.trim()});
-      const staffID = response.data.staffID;
+      //const response = await axios.post(`${SERVER_URL}/api/addStaffSensor`, {staffName:newStaffName.trim()});
+      //const staffID = response.data.staffID;
+      /// DEBUG
+      setStaffID(5);
       console.log("Received Staff ID: ",staffID);
-      Alert.alert(`Success", "Staff sensor added successfully. Use ID: ${staffID}`);
+      setStaffIDModalVisible(true);
+
+      //Alert.alert(`Success", "Staff sensor added successfully. Use ID: ${staffID}`);
     } catch (error) {
       console.error("Failed to add staff sensor",error);
       Alert.alert("Error", "Failed to add staff sensor:"+error);
@@ -106,8 +121,9 @@ export default function StaffManagement() {
 
   }
 
-  const handleRemoveStaff = (staffId: string, staffName: string) => {
-    Alert.alert(
+  const handleRemoveStaff = (staffId: number, staffName: string) => {
+    requestRemoveStaff(staffId,staffName);
+    /* Alert.alert(
       "Remove Staff",
       `Are you sure you want to remove ${staffName}?`,
       [
@@ -121,7 +137,7 @@ export default function StaffManagement() {
           },
         },
       ],
-    );
+    ); */
   };
 
   const openAssignModal = (member: StaffMember) => {
@@ -158,6 +174,17 @@ export default function StaffManagement() {
     Alert.alert("Success", `Role set to ${role}`);
   };
 
+  function removeFromServer(staffId: number) {
+    // post staffID
+    axios.post(`${SERVER_URL}/api/removeStaffById`,{staffID:staffId})
+    .then((response)=>{
+      console.log("Removed staff from server ID: ",staffId);
+    }
+    ).catch((error)=>{
+      console.error("Failed to remove staff from server ID: ",staffId,error);
+    });
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
@@ -171,7 +198,13 @@ export default function StaffManagement() {
             <Text style={styles.addButtonText}>Add Staff</Text>
           </Pressable>
         </View>
+      <HelpModal
 
+        visible={showStaffIDModal}
+        onClose={()=>{setStaffIDModalVisible(false);}}
+        title={"Staff ID Created"}
+        lines={["Assign this ID to the sensor you are initialsing.","Staff ID to use: "+staffID, "Follow rest of instructions on the sensor"]}
+        ></HelpModal>
         <View style={styles.staffList}>
           {staff.length > 0 ? (
             staff.map((member: StaffMember) => (
@@ -232,15 +265,6 @@ export default function StaffManagement() {
               value={newStaffName}
               onChangeText={setNewStaffName}
             />
-            <Pressable
-            onPress={()=>{
-              console.log("Get Staff ID Pressed");
-              addStaffSensor();}}
-            >
-              <Text>
-                Get Staff ID to Assign (CLICK ME)
-              </Text>
-            </Pressable>
             <TextInput
               style={styles.input}
               placeholder="Email (staff.*@lancs.uk)"
@@ -298,7 +322,11 @@ export default function StaffManagement() {
               </Pressable>
               <Pressable
                 style={[styles.modalButton, styles.addButton]}
-                onPress={handleAddStaff}
+                  onPress={()=>{
+                    handleAddStaff();
+                    setModalVisible(false);
+                    addStaffSensor();
+                  }}
               >
                 <Text style={styles.addButtonText}>Add</Text>
               </Pressable>
@@ -306,6 +334,32 @@ export default function StaffManagement() {
           </View>
         </View>
       </Modal>
+      {/*Popup Modals*/}
+  <ConfirmModal
+    visible={removeConfirmVisible}
+    title="Remove Staff"
+    message={
+      pendingRemoval
+        ? `Are you sure you want to remove ${pendingRemoval.staffName}?`
+        : "Are you sure you want to remove this staff member?"
+    }
+    cancelText="Cancel"
+    confirmText="Remove"
+    destructive
+    onCancel={() => {
+      setRemoveConfirmVisible(false);
+      setPendingRemoval(null);
+    }}
+    onConfirm={() => {
+      if (!pendingRemoval) return;
+      setStaff((prev: User[]) => prev.filter((s) => s.id !== pendingRemoval.staffId.toString()));
+      setRemoveConfirmVisible(false);
+      setPendingRemoval(null);
+      removeFromServer(pendingRemoval.staffId);
+
+  }}
+  />
+
 
       <Modal
         visible={assignModalVisible}

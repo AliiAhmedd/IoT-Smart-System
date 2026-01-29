@@ -273,6 +273,17 @@ app.post("/api/staff/assignBranch", async (req, res) => {
         res.status(500).json({ error: "Failed to assign branch" });
     }
 });
+app.post("/api/removeStaffById", async (req, res) => {
+    try {
+        const staffID = req.body.staffID;
+        console.log("Removing Staff ID: ", staffID);
+        await StaffDAO.deleteStaff(staffID);
+        res.json({ message: "Staff removed successfully" });
+    } catch (error) {   
+        console.log("Error on Remove Staff: ", error);
+        res.status(500).json({ error: "Internal Error on removing staff" });
+    }
+});
 
 // Visitors
 app.get("/api/visitors/active", async (req, res) => {
