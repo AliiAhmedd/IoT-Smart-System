@@ -51,6 +51,8 @@ function getSchema() {
     CREATE TABLE IF NOT EXISTS staff (
         staffID INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
+        email TEXT UNIQUE,
+        staffType TEXT NOT NULL,
         currentRoomID INTEGER,
         FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
     );

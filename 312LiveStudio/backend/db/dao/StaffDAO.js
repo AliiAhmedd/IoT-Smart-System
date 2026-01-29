@@ -42,12 +42,10 @@ class StaffDAO {
 
   static async createStaff(staffData) { // creates a new staff member in the db
     const {
-      email = null,
+      email,
       name,
       staffType,
       currentRoomID = null,
-      isAvailable = 1,
-      branchName = null
     } = staffData;
 
     if (!['nurse', 'doctor', 'admin'].includes(staffType)) {
@@ -56,16 +54,16 @@ class StaffDAO {
 
     const result = await executeStatement(`
       INSERT INTO staff (
-        email, name, staffType, currentRoomID, isAvailable, branchName
+        email, name, staffType, currentRoomID
       )
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?)
     `, [
-      email, name, staffType, currentRoomID, isAvailable, branchName
+      email, name, staffType, currentRoomID
     ]);
 
     return await this.getStaffById(result.lastInsertRowId);
   }
-  static async createStaffSensor(staffName) { // creates a new staff sensor in the db
+/*   static async createStaffSensor(staffName) { // creates a new staff sensor in the db
     const result = await executeStatement(`INSERT INTO staff (
       name,
       currentRoomID
@@ -76,7 +74,7 @@ class StaffDAO {
     console.log("Created new Staff Sensor name: ",staffName);
     return result.lastInsertRowId;
     
-  }
+  } */
   static async updateStaff(staffID, updates) {
     const allowedFields = [
       'name', 'staffType', 'currentRoomID',
