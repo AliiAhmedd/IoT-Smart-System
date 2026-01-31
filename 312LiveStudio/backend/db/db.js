@@ -50,6 +50,7 @@ function getSchema() {
         CHECK (currentOccupancy <= maxOccupancy)
     );
     CREATE TABLE IF NOT EXISTS staff (
+<<<<<<< HEAD
       staffID INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT,
       name TEXT NOT NULL,
@@ -58,6 +59,14 @@ function getSchema() {
       isAvailable INTEGER DEFAULT 1 CHECK(isAvailable IN (0, 1)),
       branchName TEXT,
       FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
+=======
+        staffID INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        staffType TEXT NOT NULL CHECK(staffType IN ('nurse', 'doctor', 'admin')),
+        currentRoomID INTEGER,
+        isAvailable INTEGER DEFAULT 1 CHECK(isAvailable IN (0, 1)),
+        FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     );
 
     CREATE TABLE IF NOT EXISTS location (
@@ -120,6 +129,7 @@ function getSchema() {
       maxTemperature REAL NOT NULL,
       updatedAt DATETIME NOT NULL
     );
+<<<<<<< HEAD
     CREATE TABLE IF NOT EXISTS workingHoursLog (
       logID INTEGER PRIMARY KEY AUTOINCREMENT,
       staffID INTEGER NOT NULL,
@@ -133,6 +143,8 @@ function getSchema() {
       FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
       FOREIGN KEY (appointmentID) REFERENCES appointments(appointmentID) ON DELETE SET NULL
     );
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   `;
 }
 
@@ -160,10 +172,15 @@ async function initializeDatabase() {
       });
     }
 
+<<<<<<< HEAD
     await ensureStaffColumns(db);
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
     await ensureWorkingHoursSchema(db);
+=======
+    await ensureVisitorLogsColumns(db);
+    await ensureTemperatureLogsColumns(db);
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 
     console.log('Database initialised successfully');
     return true;
@@ -201,6 +218,7 @@ async function ensureVisitorLogsColumns(db) {
   await addColumn("checkInTime", "checkInTime DATETIME");
   await addColumn("checkOutTime", "checkOutTime DATETIME");
   await addColumn("duration", "duration INTEGER");
+<<<<<<< HEAD
   await addColumn("appointmentID", "appointmentID INTEGER");
 }
 
@@ -231,6 +249,8 @@ async function ensureStaffColumns(db) {
   if (!existing.has("branchName")) {
     await addColumn("branchName TEXT");
   }
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 }
 
 async function ensureTemperatureLogsColumns(db) {
@@ -255,6 +275,7 @@ async function ensureTemperatureLogsColumns(db) {
   }
 }
 
+<<<<<<< HEAD
 async function ensureWorkingHoursSchema(db) {
   try {
     const currentSchema = await new Promise((resolve, reject) => {
@@ -321,6 +342,8 @@ async function ensureWorkingHoursSchema(db) {
   }
 }
 
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 async function executeQuery(sql, params = []) { // executes a raw SQL SELECT query
   try {
     const db = await openDatabase();
@@ -385,7 +408,10 @@ async function resetDatabase() { // drops all tables and re-initializes the data
     const db = await openDatabase();
     
     const dropStatements = `
+<<<<<<< HEAD
       DROP TABLE IF EXISTS workingHoursLog;
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       DROP TABLE IF EXISTS appointments;
       DROP TABLE IF EXISTS waiting_list;
       DROP TABLE IF EXISTS visitors;

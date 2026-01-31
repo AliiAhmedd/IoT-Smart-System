@@ -36,12 +36,15 @@ export default function AdminLayout() {
             case 'emergency':
               iconName = focused ? 'alert' : 'alert-circle-outline';
               break;
+<<<<<<< HEAD
             case 'expectedAppointments':
               iconName = focused ? 'calendar' : 'calendar-outline';
               break;
             case 'staffWorkingHours':
               iconName = focused ? 'time' : 'time-outline';
               break;
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
             default:
               iconName = 'ellipse-outline';
           }
@@ -80,6 +83,7 @@ export default function AdminLayout() {
         }}
       />
       <Tabs.Screen
+<<<<<<< HEAD
         name="expectedAppointments"
         options={{
           title: 'Expected Appointments',
@@ -92,6 +96,8 @@ export default function AdminLayout() {
         }}
       />
       <Tabs.Screen
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
         name="emergency"
         options={{
           title: 'Emergency',

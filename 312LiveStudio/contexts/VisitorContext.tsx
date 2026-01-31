@@ -9,23 +9,34 @@ import React, {
   useEffect,
   useState,
 } from "react";
+<<<<<<< HEAD
 import { Platform } from "react-native";
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 
 interface VisitorContextType {
   activeVisitors: Visitor[];
   visitorLogs: VisitorLog[];
+<<<<<<< HEAD
   checkIn: (
     name: string,
     phoneNumber: string,
     roomId: string,
     appointmentId?: string,
   ) => Promise<void>;
+=======
+  checkIn: (name: string, phoneNumber: string, roomId: string) => Promise<void>;
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   checkOut: (visitorId: string) => Promise<void>;
   getActiveVisitors: () => Visitor[];
   getVisitorLogs: () => VisitorLog[];
   getVisitorsByRoom: (roomId: string) => Visitor[];
+<<<<<<< HEAD
   clearLogs: () => Promise<void>;
   loadData: () => Promise<void>;
+=======
+  clearLogs: ()=> Promise<void>;
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 }
 
 const VisitorContext = createContext<VisitorContextType | undefined>(undefined);
@@ -46,6 +57,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
   const getActiveVisitorsKey = () =>
     `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
+<<<<<<< HEAD
   
   const SERVER_URL =
     Platform.OS === "android"
@@ -53,6 +65,10 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://localhost:3000"
         : "http://172.20.10.2:3000";
+=======
+  //const SERVER_URL = 'http://127.0.0.1:3000';
+  const SERVER_URL = "http://172.20.10.2:3000";
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 
 
   const loadData = async () => {
@@ -72,7 +88,10 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         name: v.name,
         phoneNumber: v.phoneNumber || "",
         roomId: v.currentRoomID?.toString() || v.roomId,
+<<<<<<< HEAD
         appointmentId: v.appointmentId || v.appointmentID || undefined,
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
         checkInTime: new Date(),
       }));
 
@@ -81,7 +100,10 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         visitorName: log.visitorName,
         phoneNumber: log.phoneNumber || "",
         roomId: log.roomID?.toString() || log.roomId,
+<<<<<<< HEAD
         appointmentId: log.appointmentId || log.appointmentID || undefined,
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
         checkInTime: new Date(log.checkInTime),
         checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,
         duration: log.duration || 0,
@@ -117,6 +139,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     }
   };
 
+<<<<<<< HEAD
   const checkIn = async (
     name: string,
     phoneNumber: string,
@@ -131,6 +154,11 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       roomId,
       appointmentId,
     });
+=======
+  const checkIn = async (name: string, phoneNumber: string, roomId: string) => {
+    const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    console.log('Checking in visitor:', { externalId, name, phoneNumber, roomId });
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     try {
       console.log("Sending check-in to server");
       await axios.post(`${SERVER_URL}/api/visitors/check-in`, {
@@ -138,7 +166,10 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         name,
         phoneNumber,
         roomId,
+<<<<<<< HEAD
         appointmentId,
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       });
       // Refresh data from backend
       await loadData();
@@ -199,7 +230,10 @@ const clearLogs = async () => {
         getActiveVisitors,
         getVisitorLogs,
         getVisitorsByRoom,
+<<<<<<< HEAD
         loadData,
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       }}
     >
       {children}

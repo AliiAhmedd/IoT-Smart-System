@@ -1,11 +1,17 @@
 import { AuthProvider } from "@/contexts/AuthContext";
+<<<<<<< HEAD
 import AppointmentProvider from "@/contexts/AppointmentContext";
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 import BranchProvider from "@/contexts/BranchContext";
 import { EmergencyProvider } from "@/contexts/EmergencyContext";
 import { RoomProvider } from "@/contexts/RoomContext";
 import SocketProvider from "@/contexts/SocketContext";
 import { VisitorProvider } from "@/contexts/VisitorContext";
+<<<<<<< HEAD
 import { WorkingHoursProvider } from "@/contexts/WorkingHoursContext";
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 import { Stack } from "expo-router";
 
 
@@ -38,6 +44,7 @@ export default function RootLayout() {
         <BranchProvider>
           <EmergencyProvider>
             <RoomProvider>
+<<<<<<< HEAD
               <AppointmentProvider>
                 <VisitorProvider>
                   <WorkingHoursProvider>
@@ -51,6 +58,17 @@ export default function RootLayout() {
                   </WorkingHoursProvider>
                 </VisitorProvider>
               </AppointmentProvider>
+=======
+              <VisitorProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="(auth)/signin" />
+                  <Stack.Screen name="(admin)" />
+                  <Stack.Screen name="(staff)" />
+                  <Stack.Screen name="(tabs)" />
+                </Stack>
+              </VisitorProvider>
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
             </RoomProvider>
           </EmergencyProvider>
         </BranchProvider>
