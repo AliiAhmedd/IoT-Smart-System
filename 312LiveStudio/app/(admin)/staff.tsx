@@ -66,7 +66,7 @@ export default function StaffManagement() {
     setRemoveConfirmVisible(true);
   }
 
-  const handleAddStaff = () => {
+  const handleAddStaff = async () => {
     if (!newStaffEmail.trim() || !newStaffName.trim()) {
       Alert.alert("Error", "Please fill in all fields");
       return;
@@ -85,9 +85,9 @@ export default function StaffManagement() {
       Alert.alert("Error", "Staff member with this email already exists");
       return;
     }
-
+    const staffID = await sendStaffToServer(newStaffEmail,newStaffName,newStaffRole);
     const newStaff: StaffMember = {
-      id: `staff-${Date.now()}`,
+      id: staffID, // Change to real ID when added to the server - get it to return.
       email: newStaffEmail.trim(),
       password: "passwords123",
       role: newStaffRole,
@@ -102,6 +102,22 @@ export default function StaffManagement() {
     setModalVisible(false);
     Alert.alert("Success", "Staff member added successfully");
   };
+  const sendStaffToServer = async (email:string,name:string,role:string)=>{
+    try {
+      await axios.post(`${SERVER_URL}/api/addStaff`, {
+        email:email.trim(),
+        name:name.trim(),
+        staffType:role,
+        currentRoomID:null,
+      }).then((response)=>{
+        console.log("Added staff on server. Received ID: ",response.data.staffID);
+        const staffID = response.data.staffID;
+      });
+    } catch (error) {
+      console.error("Failed to add staff on server: ",error);
+    }
+    return staffID;
+  }
   const addStaffSensor= async ()=>{
 
     try {
@@ -352,7 +368,7 @@ export default function StaffManagement() {
     }}
     onConfirm={() => {
       if (!pendingRemoval) return;
-      setStaff((prev: User[]) => prev.filter((s) => s.id !== pendingRemoval.staffId.toString()));
+      setStaff((prev: User[]) => prev.filter((s) => s.id !== pendingRemoval.staffId));
       setRemoveConfirmVisible(false);
       setPendingRemoval(null);
       removeFromServer(pendingRemoval.staffId);

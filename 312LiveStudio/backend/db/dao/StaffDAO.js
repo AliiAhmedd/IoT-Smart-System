@@ -48,8 +48,8 @@ class StaffDAO {
       currentRoomID = null,
     } = staffData;
 
-    if (!['nurse', 'doctor', 'admin'].includes(staffType)) {
-      throw new Error('Invalid staff type. Must be nurse, doctor, or admin');
+    if (!['reception', 'monitor', 'admin'].includes(staffType)) {
+      throw new Error('Invalid staff type. Must be monitor, reception or admin');
     }
 
     const result = await executeStatement(`

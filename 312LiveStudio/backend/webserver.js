@@ -254,6 +254,23 @@ app.post("/api/addStaffSensor",async (req,res)=>{
         res.status(500).json({ error: "Failed to add staff sensor" });
     }
 })
+app.post("/api/addStaff", async(req,res)=>{
+    try {
+        const staffName = req.body.name;
+        const email = req.body.email;
+        const staffType = req.body.staffType;
+        if (!staffName || !email || !staffType){
+            return res.status(400).json({error: "required fields missing"});
+        }
+        const staffID = await StaffDAO.createStaff({name:staffName,email:email,staffType:staffType});
+        console.log("Added staff on server with ID: ",staffID);
+        res.status(201).json({staffID:staffID});
+        console.log("Adding Staff on server. Values: ",)
+    } catch (error) {
+        console.error("Failed to add staff on server: ",error);
+        res.status(500).json({error:`Failed to add staff on server: ${error} `});
+    }
+})
 app.post("/api/staff/assignBranch", async (req, res) => {
     try {
         const { email, branchName, name, staffType } = req.body;
