@@ -3,6 +3,7 @@ import BranchProvider from "@/contexts/BranchContext";
 import { EmergencyProvider } from "@/contexts/EmergencyContext";
 import { RoomProvider } from "@/contexts/RoomContext";
 import SocketProvider from "@/contexts/SocketContext";
+import { StaffProvider } from "@/contexts/StaffContext";
 import { VisitorProvider } from "@/contexts/VisitorContext";
 import { Stack } from "expo-router";
 
@@ -32,6 +33,7 @@ export default function RootLayout() {
 
   return (
     <SocketProvider>
+      <StaffProvider>
       <AuthProvider>
         <BranchProvider>
           <EmergencyProvider>
@@ -49,6 +51,7 @@ export default function RootLayout() {
           </EmergencyProvider>
         </BranchProvider>
       </AuthProvider>
+      </StaffProvider>
     </SocketProvider>
   );
 }
