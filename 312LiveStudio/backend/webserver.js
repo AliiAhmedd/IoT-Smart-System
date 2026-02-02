@@ -8,18 +8,12 @@ const {
   WardDAO,
   StaffDAO,
   VisitorDAO,
-<<<<<<< HEAD
   AppointmentDAO,
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   WaitingListDAO,
   LocationDAO,
   AnalyticsDAO,
   SettingsDAO,
-<<<<<<< HEAD
   WorkingHoursDAO,
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 } = require("./db/dao");
 
 const app = express();
@@ -284,7 +278,6 @@ app.get("/api/testServer", (req, res) => {
   }
 });
 
-<<<<<<< HEAD
 // Appointments
 app.get("/api/appointments", async (req, res) => {
   try {
@@ -353,13 +346,10 @@ app.post("/api/appointments", async (req, res) => {
   }
 });
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 // Rooms & Map
 app.post("/api/saveMapLayout", async (req, res) => {
   try {
     const { branchName, rows, columns: cols, mapName, rooms } = req.body;
-<<<<<<< HEAD
     
     console.log("Incoming map layout payload:", {
       branchName,
@@ -369,8 +359,6 @@ app.post("/api/saveMapLayout", async (req, res) => {
       roomsCount: rooms?.length || 0,
     });
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     if (!branchName || typeof branchName !== "string") {
       return res.status(400).json({ error: "Branch name is required" });
     }
@@ -409,7 +397,6 @@ app.post("/api/saveMapLayout", async (req, res) => {
       });
     }
 
-<<<<<<< HEAD
     console.log("Map layout created:", {
       mapID: map.mapID,
       mapName: map.mapName,
@@ -419,18 +406,11 @@ app.post("/api/saveMapLayout", async (req, res) => {
       roomsCreated: rooms.length,
     });
 
-=======
-    console.log("All rooms processed");
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     res
       .status(201)
       .json({ message: "Map and rooms saved successfully", mapID });
   } catch (err) {
-<<<<<<< HEAD
     console.error("Error on Save Map Layout: ", err);
-=======
-    console.log("Error on Save Map Layout: ", err);
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     return res.status(500).json({ error: "Save Map Error" });
   }
 });
@@ -945,11 +925,7 @@ app.post("/api/settings/thresholds", async (req, res) => {
 
 app.post("/api/visitors/check-in", async (req, res) => {
   try {
-<<<<<<< HEAD
     const { id: externalId, name, phoneNumber, roomId, appointmentId } = req.body || {};
-=======
-    const { id: externalId, name, phoneNumber, roomId } = req.body || {};
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     if (!name || !roomId)
       return res.status(400).json({ error: "name and roomId are required" });
 
@@ -962,17 +938,13 @@ app.post("/api/visitors/check-in", async (req, res) => {
       });
 
     await WardDAO.updateOccupancy(roomId, true);
-<<<<<<< HEAD
     console.log(`Logging check-in: Visitor ${visitor.visitorID} (${name}) with appointmentID: ${appointmentId || 'NONE'}`);
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     await VisitorDAO.logCheckIn({
       externalId,
       visitorID: visitor.visitorID,
       name,
       phoneNumber,
       roomID: roomId,
-<<<<<<< HEAD
       appointmentID: appointmentId,
     });
 
@@ -1016,10 +988,6 @@ app.post("/api/visitors/check-in", async (req, res) => {
       }
     }
 
-=======
-    });
-
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     return res.json({ visitorID: visitor.visitorID });
   } catch (error) {
     console.error("Error on visitor check-in:", error);
@@ -1041,7 +1009,6 @@ app.post("/api/visitors/check-out", async (req, res) => {
     if (visitor) {
       const previousRoomID = visitor.currentRoomID;
       await VisitorDAO.checkOut(visitor.visitorID);
-<<<<<<< HEAD
       
       //gets the check-in log to retrieve appointment and check-in time
       const checkInLog = await executeQuery(
@@ -1051,13 +1018,10 @@ app.post("/api/visitors/check-out", async (req, res) => {
         [visitor.visitorID]
       );
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       await VisitorDAO.logCheckOut({
         externalId,
         visitorID: visitor.visitorID,
       });
-<<<<<<< HEAD
 
       // Log working hours if we have an appointment
       if (checkInLog && checkInLog.length > 0) {
@@ -1095,10 +1059,10 @@ app.post("/api/visitors/check-out", async (req, res) => {
                   checkOutTime.toISOString(),
                   Math.max(0, hoursWorked)
                 );
-                console.log(`✅ Working hours completed: Staff ${staffID} worked ${hoursWorked.toFixed(2)} hours`);
+                console.log(`Working hours completed: Staff ${staffID} worked ${hoursWorked.toFixed(2)} hours`);
                 
               } else {
-                console.log(`⚠️ No active working hours entry found for staff ${staffID}, appointment ${appointmentID}`);
+                console.log(`No active working hours entry found for staff ${staffID}, appointment ${appointmentID}`);
               }
             } catch (whError) {
               console.error(`Failed to update working hours for appointment ${appointmentID}:`, whError.message);
@@ -1114,8 +1078,6 @@ app.post("/api/visitors/check-out", async (req, res) => {
         console.log(`Check-out: No check-in log found for visitor ${visitor.visitorID}`);
       }
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       if (previousRoomID) {
         const result = await WardDAO.updateOccupancy(previousRoomID, false);
         if (!result.updated) {
@@ -1136,7 +1098,6 @@ app.post("/api/visitors/check-out", async (req, res) => {
       .json({ error: "Internal error on visitor check-out" });
   }
 });
-<<<<<<< HEAD
 // Working Hours
 app.get("/api/working-hours/today", async (req, res) => {
   try {
@@ -1158,5 +1119,3 @@ app.get("/api/working-hours/all", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch all working hours" });
   }
 });
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129

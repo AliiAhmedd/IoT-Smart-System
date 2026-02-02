@@ -50,23 +50,12 @@ function getSchema() {
         CHECK (currentOccupancy <= maxOccupancy)
     );
     CREATE TABLE IF NOT EXISTS staff (
-<<<<<<< HEAD
-      staffID INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT,
-      name TEXT NOT NULL,
-      staffType TEXT NOT NULL CHECK(staffType IN ('nurse', 'doctor', 'admin')),
-      currentRoomID INTEGER,
-      isAvailable INTEGER DEFAULT 1 CHECK(isAvailable IN (0, 1)),
-      branchName TEXT,
-      FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
-=======
         staffID INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         email TEXT UNIQUE,
         staffType TEXT NOT NULL,
         currentRoomID INTEGER,
         FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     );
 
     CREATE TABLE IF NOT EXISTS location (
@@ -129,7 +118,6 @@ function getSchema() {
       maxTemperature REAL NOT NULL,
       updatedAt DATETIME NOT NULL
     );
-<<<<<<< HEAD
     CREATE TABLE IF NOT EXISTS workingHoursLog (
       logID INTEGER PRIMARY KEY AUTOINCREMENT,
       staffID INTEGER NOT NULL,
@@ -143,8 +131,6 @@ function getSchema() {
       FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
       FOREIGN KEY (appointmentID) REFERENCES appointments(appointmentID) ON DELETE SET NULL
     );
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   `;
 }
 
@@ -399,10 +385,7 @@ async function resetDatabase() { // drops all tables and re-initializes the data
     const db = await openDatabase();
     
     const dropStatements = `
-<<<<<<< HEAD
       DROP TABLE IF EXISTS workingHoursLog;
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       DROP TABLE IF EXISTS appointments;
       DROP TABLE IF EXISTS waiting_list;
       DROP TABLE IF EXISTS visitors;

@@ -136,23 +136,14 @@ class VisitorDAO {
     phoneNumber,
     roomID,
     checkInTime,
-<<<<<<< HEAD
     appointmentID,
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   }) {
     // externalID is basically a temporary ID used to check if the visitor is already checked in
     const sql = `
       INSERT INTO visitor_logs (
-<<<<<<< HEAD
         externalId, visitorID, name, visitorName, phoneNumber, roomID, checkInTime, appointmentID
       )
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-=======
-        externalId, visitorID, name, visitorName, phoneNumber, roomID, checkInTime
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?)
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     `;
     const timestamp = checkInTime ? new Date(checkInTime).toISOString() : new Date().toISOString();
     await executeStatement(sql, [
@@ -163,10 +154,7 @@ class VisitorDAO {
       phoneNumber || null,
       roomID || null,
       timestamp,
-<<<<<<< HEAD
       appointmentID || null,
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     ]);
   }
 

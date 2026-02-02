@@ -37,18 +37,12 @@ export default function Reception() {
   const [visitorName, setVisitorName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roomId, setRoomId] = useState("");
-<<<<<<< HEAD
   const [appointmentId, setAppointmentId] = useState("");
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(
     null,
   );
   const [roomDropdownVisible, setRoomDropdownVisible] = useState(false);
-<<<<<<< HEAD
   const [appointmentDropdownVisible, setAppointmentDropdownVisible] = useState(false);
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 
   // Get available rooms (not at max capacity)
   const getAvailableRooms = () => {
@@ -64,10 +58,6 @@ export default function Reception() {
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
 
   const handleCheckIn = async () => {
-<<<<<<< HEAD
-=======
-    console.log("Attempting to checkin visitor:", visitorName, phoneNumber, roomId);
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     if (!visitorName.toString().trim() || !phoneNumber.toString().trim() || !roomId.toString().trim()) {
       Alert.alert('Error', 'Please enter visitor name, phone number, and select a room');
       return;
@@ -79,7 +69,6 @@ export default function Reception() {
       return;
     }
 
-<<<<<<< HEAD
     if (appointmentId) {
       const selectedAppointment = getAppointmentById(appointmentId);
       if (!selectedAppointment) {
@@ -88,8 +77,6 @@ export default function Reception() {
       }
     }
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     // Check if room is at max capacity
     const roomVisitors = activeVisitors.filter(
       (v) => v.roomId === selectedRoom.id || v.roomId === selectedRoom.name,
@@ -103,21 +90,14 @@ export default function Reception() {
     }
 
     try {
-<<<<<<< HEAD
       await checkIn(visitorName.trim(), phoneNumber.trim(), selectedRoom.id, appointmentId || undefined);
       await loadData();
       await refreshWorkingHours();
-=======
-      await checkIn(visitorName.trim(), phoneNumber.trim(), selectedRoom.id);
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       Alert.alert("Success", "Visitor checked in successfully");
       setVisitorName("");
       setPhoneNumber("");
       setRoomId("");
-<<<<<<< HEAD
       setAppointmentId("");
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     } catch (error) {
       Alert.alert("Error", "Failed to check in visitor");
     }
@@ -136,12 +116,9 @@ export default function Reception() {
 
     try {
       await checkOut(selectedVisitorId);
-<<<<<<< HEAD
       // Reload visitor data to update room occupancy
       await loadData();
       await refreshWorkingHours();
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       Alert.alert("Success", "Visitor checked out successfully");
       setSelectedVisitorId(null);
     } catch (error) {
@@ -201,7 +178,6 @@ export default function Reception() {
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
-<<<<<<< HEAD
 
           <Pressable
             style={styles.dropdownButton}
@@ -214,8 +190,6 @@ export default function Reception() {
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
           <Pressable style={styles.checkInButton} onPress={handleCheckIn}>
             <Text style={styles.buttonText}>Check In</Text>
           </Pressable>
@@ -243,12 +217,9 @@ export default function Reception() {
                   "Success",
                   `${response.data.synced} visitors saved to database for ${activeBranch}`,
                 );
-<<<<<<< HEAD
                 
                 // Reload visitor data after save (same pattern as map layout)
                 await loadData();
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
               } catch (error) {
                 console.error("Sync error:", error);
                 Alert.alert("Error", "Failed to save visitors to server");
@@ -306,7 +277,6 @@ export default function Reception() {
           </View>
         </Modal>
 
-<<<<<<< HEAD
         {/* Appointment Dropdown Modal */}
         <Modal
           visible={appointmentDropdownVisible}
@@ -362,8 +332,6 @@ export default function Reception() {
           </View>
         </Modal>
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
         {/* Check Out Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Check Out Visitor</Text>
@@ -627,7 +595,6 @@ const styles = StyleSheet.create({
     color: "#d32f2f",
     marginTop: 4,
   },
-<<<<<<< HEAD
   appointmentOption: {
     padding: 16,
     borderBottomWidth: 1,
@@ -664,8 +631,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#999",
   },
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   closeButton: {
     marginTop: 16,
     padding: 12,
