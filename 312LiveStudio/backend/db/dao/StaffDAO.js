@@ -12,11 +12,6 @@ class StaffDAO {
       params.push(filters.staffType);
     }
 
-    if (filters.isAvailable !== undefined) {
-      sql += ' AND s.isAvailable = ?'; // this AND goes next to the 1=1 in the WHERE clause
-      params.push(filters.isAvailable ? 1 : 0);
-    }
-
     if (filters.currentRoomID) {
       sql += ' AND s.currentRoomID = ?'; // this AND goes next to the 1=1 in the WHERE clause
       params.push(filters.currentRoomID);
@@ -38,6 +33,18 @@ class StaffDAO {
       WHERE s.staffID = ?
     `, [staffID]);
     return results.length > 0 ? results[0] : null;
+  }
+  static async updateStaffType(staffID, staffType) {
+    const sql = `UPDATE staff SET staffType = ? WHERE staffID = ?;`;
+
+    const changes = await new Promise((resolve, reject) => {
+      db.run(sql, [staffType, staffID], function (err) {
+        if (err) return reject(err);
+        resolve(this.changes);
+      });
+    });
+
+    return changes > 0;
   }
 
   static async createStaff(staffData) { // creates a new staff member in the db
