@@ -4,6 +4,7 @@ import { useBranch } from "@/contexts/BranchContext";
 import { USERS } from "@/data/users";
 import { User } from "@/types/user";
 import { Ionicons } from "@expo/vector-icons";
+import { useStaff } from "@/contexts/StaffContext";
 import axios from "axios";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -18,14 +19,22 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SERVER_URL = "http://172.20.10.2:3000";
-//const SERVER_URL = "http://127.0.0.1:3000";
+//const SERVER_URL = "http://172.20.10.2:3000";
+const SERVER_URL = "http://127.0.0.1:3000";
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
-
+type Staff = {
+  staffID: number;
+  name: string;
+  email: string | null;
+  staffType: string;
+  currentRoomID: number | null;
+};
 export default function StaffManagement() {
   const baseStaff = useMemo(() => USERS.filter((u) => u.role !== "admin"), []);
-  const [staff, setStaff] = useState<StaffMember[]>(baseStaff);
+  const { staff, loadStaff, createStaff, removeStaff,assignRole,checkEmailExists } = useStaff();
+
+  //const [staff, setStaff] = useState<StaffMember[]>(baseStaff);
   const [modalVisible, setModalVisible] = useState(false);
   const [newStaffEmail, setNewStaffEmail] = useState("");
   const [removeConfirmVisible, setRemoveConfirmVisible] = useState(false);
@@ -36,18 +45,20 @@ export default function StaffManagement() {
   const [showStaffIDModal, setStaffIDModalVisible] = useState(false);
   const [assignModalVisible, setAssignModalVisible] = useState(false);
   const [roleModalVisible, setRoleModalVisible] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
   const { branches } = useBranch();
 
   useEffect(() => {
-    loadStaffAssignments();
+    loadStaff();
   }, []);
 
-  const loadStaffAssignments = async () => {
+/*   const loadStaffAssignments = async () => {
     try {
       //const response = await axios.get(`${SERVER_URL}/api/staff`);
+      //const response = await axios.get(`${SERVER_URL}/api/getAllStaff`);
+      
       const backendStaff: { email?: string; branchName?: string | null }[] =
-         [];
+       [];
       const merged = baseStaff.map((member) => {
         const match = backendStaff.find(
           (s) =>
@@ -59,7 +70,7 @@ export default function StaffManagement() {
     } catch (error) {
       console.error("Failed to load staff assignments", error);
     }
-  };
+  }; */
 
   function requestRemoveStaff(staffId: number, staffName: string) {
     setPendingRemoval({ staffId, staffName });
@@ -77,15 +88,20 @@ export default function StaffManagement() {
       return;
     }
 
-    if (
-      staff.some(
-        (s: User) => s.email.toLowerCase() === newStaffEmail.toLowerCase(),
-      )
-    ) {
+     if(await checkEmailExists(newStaffEmail)) // if it already exists.
+    {
       Alert.alert("Error", "Staff member with this email already exists");
       return;
     }
-    const staffID = await sendStaffToServer(newStaffEmail,newStaffName,newStaffRole);
+    const created = await createStaff({  // calls context.
+      email:newStaffEmail.trim(),
+      name:newStaffName.trim(),
+      staffType:newStaffRole
+    });
+    const id = created.staffID;
+    console.log("created staff with id:",id);
+    // Call Staff Context
+/*     const staffID = await sendStaffToServer(newStaffEmail,newStaffName,newStaffRole);
     const newStaff: StaffMember = {
       id: staffID, // Change to real ID when added to the server - get it to return.
       email: newStaffEmail.trim(),
@@ -93,13 +109,11 @@ export default function StaffManagement() {
       role: newStaffRole,
       name: newStaffName.trim(),
       branchName: null,
-    };
+    };*/
 
-    setStaff([...staff, newStaff]);
-    setNewStaffEmail("");
-    setNewStaffName("");
-    setNewStaffRole("reception");
     setModalVisible(false);
+    setStaffIDModalVisible(true);
+    setStaffID(id);
     Alert.alert("Success", "Staff member added successfully");
   };
   const sendStaffToServer = async (email:string,name:string,role:string)=>{
@@ -137,8 +151,9 @@ export default function StaffManagement() {
 
   }
 
-  const handleRemoveStaff = (staffId: number, staffName: string) => {
+  const handleRemoveStaff = (staffId: number,staffName:string) => {
     requestRemoveStaff(staffId,staffName);
+    removeStaff(staffId);
     /* Alert.alert(
       "Remove Staff",
       `Are you sure you want to remove ${staffName}?`,
@@ -156,17 +171,17 @@ export default function StaffManagement() {
     ); */
   };
 
-  const openAssignModal = (member: StaffMember) => {
+  const openAssignModal = (member:Staff) => {
     setSelectedStaff(member);
     setAssignModalVisible(true);
   };
 
-  const openRoleModal = (member: StaffMember) => {
+  const openRoleModal = (member:Staff) => {
     setSelectedStaff(member);
     setRoleModalVisible(true);
   };
 
-  const assignBranch = (branchName: string) => {
+/*   const assignBranch = (branchName: string) => {
     if (!selectedStaff) return;
     setStaff((prev) =>
       prev.map((member) =>
@@ -176,29 +191,33 @@ export default function StaffManagement() {
     setAssignModalVisible(false);
     setSelectedStaff(null);
     Alert.alert("Success", `Assigned to ${branchName}`);
-  };
+  }; */
 
-  const assignRole = (role: StaffRole) => {
+  const assignRoleUI = async (role: StaffRole) => {
     if (!selectedStaff) return;
+    const selectedStaffID = selectedStaff.staffID;
+    await assignRole(selectedStaffID, role);
+/*     if (!selectedStaff) return;
     setStaff((prev) =>
       prev.map((member) =>
         member.id === selectedStaff.id ? { ...member, role } : member,
       ),
-    );
+    ); */
     setRoleModalVisible(false);
     setSelectedStaff(null);
     Alert.alert("Success", `Role set to ${role}`);
   };
 
   function removeFromServer(staffId: number) {
+    removeStaff(staffId);
     // post staffID
-    axios.post(`${SERVER_URL}/api/removeStaffById`,{staffID:staffId})
+/*     axios.post(`${SERVER_URL}/api/removeStaffById`,{staffID:staffId})
     .then((response)=>{
       console.log("Removed staff from server ID: ",staffId);
     }
     ).catch((error)=>{
       console.error("Failed to remove staff from server ID: ",staffId,error);
-    });
+    }); */
   }
 
   return (
@@ -223,14 +242,14 @@ export default function StaffManagement() {
         ></HelpModal>
         <View style={styles.staffList}>
           {staff.length > 0 ? (
-            staff.map((member: StaffMember) => (
-              <View key={member.id} style={styles.staffCard}>
+            staff.map((member) => (
+              <View key={member.staffID} style={styles.staffCard}>
                 <View style={styles.staffInfo}>
                   <Text style={styles.staffName}>
                     {member.name || member.email}
                   </Text>
                   <Text style={styles.staffEmail}>{member.email}</Text>
-                  <Text style={styles.staffRole}>{member.role}</Text>
+                  <Text style={styles.staffRole}>{member.staffType}</Text>
                   <Text style={styles.staffBranch}>
                     {member.branchName || "Unassigned"}
                   </Text>
@@ -251,7 +270,7 @@ export default function StaffManagement() {
                   <Pressable
                     style={styles.removeButton}
                     onPress={() =>
-                      handleRemoveStaff(member.id, member.name || member.email)
+                      handleRemoveStaff(member.staffID,member.name)
                     }
                   >
                     <Ionicons name="trash-outline" size={20} color="#d32f2f" />
@@ -341,7 +360,7 @@ export default function StaffManagement() {
                   onPress={()=>{
                     handleAddStaff();
                     setModalVisible(false);
-                    addStaffSensor();
+                    //addStaffSensor();
                   }}
               >
                 <Text style={styles.addButtonText}>Add</Text>
@@ -368,7 +387,7 @@ export default function StaffManagement() {
     }}
     onConfirm={() => {
       if (!pendingRemoval) return;
-      setStaff((prev: User[]) => prev.filter((s) => s.id !== pendingRemoval.staffId));
+      //setStaff((prev: User[]) => prev.filter((s) => s.id !== pendingRemoval.staffId));
       setRemoveConfirmVisible(false);
       setPendingRemoval(null);
       removeFromServer(pendingRemoval.staffId);
@@ -418,13 +437,13 @@ export default function StaffManagement() {
             <Text style={styles.modalTitle}>Assign Role</Text>
             <Pressable
               style={styles.roleOption}
-              onPress={() => assignRole("reception")}
+              onPress={() => assignRoleUI("reception")}
             >
               <Text style={styles.roleOptionText}>Reception</Text>
             </Pressable>
             <Pressable
-              style={styles.roleOption}
-              onPress={() => assignRole("monitor")}
+              style={styles.roleOption} 
+              onPress={() => assignRoleUI("monitor")}
             >
               <Text style={styles.roleOptionText}>Monitor</Text>
             </Pressable>

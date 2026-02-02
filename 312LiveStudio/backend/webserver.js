@@ -22,6 +22,78 @@ initializeDatabase().catch((error) => {
 
 //const hostname = "127.0.0.1";
 // going to test for mobile running on 0.0.0.0
+
+/// Find Closest Staff / Map Func
+
+// convert from the set to find the x,y vals.
+function cellToXY(cell, cols) {
+  return {
+    x: cell % cols,
+    y: Math.floor(cell / cols),
+  };
+}
+/// distance in between rooms
+function roomDistance(roomA, roomB, cols) {
+  let min = Infinity;
+
+  for (const cellA of roomA.position) {
+    const { x: ax, y: ay } = cellToXY(cellA, cols);
+
+    for (const cellB of roomB.position) {
+      const { x: bx, y: by } = cellToXY(cellB, cols);
+
+      const d = Math.abs(ax - bx) + Math.abs(ay - by); // Manhattan
+      if (d < min) min = d;
+    }
+  }
+
+  return min;
+}
+
+async function getClosestStaffToAlarm(roomID) {
+  const map = await MapDAO.getMapById(1); // must include cols
+  if(!map) return [];
+  const cols = map.columns;
+
+  const alarmRoom = await RoomDAO.getRoomById(roomID);
+  if (!alarmRoom) return [];
+
+  const staff = await StaffDAO.getAllStaff();
+  const activeStaff = staff.filter(s => s.currentRoomID != null); // in a room / active
+
+  const roomIDs = [...new Set(activeStaff.map(s => s.currentRoomID))]; // unique room ids
+  const rooms = await RoomDAO.getRoomsByIds(roomIDs);
+
+  const roomMap = new Map();
+  rooms.forEach(r => roomMap.set(r.roomID, r));
+
+  const ranked = [];
+
+  for (const s of activeStaff) {
+    const staffRoom = roomMap.get(s.currentRoomID);
+    if (!staffRoom) continue;
+
+    const dist = roomDistance(alarmRoom, staffRoom, cols);
+
+    ranked.push({
+      staffID: s.staffID,
+      name: s.name,
+      staffType: s.staffType,
+      currentRoomID: s.currentRoomID,
+      distance: dist,
+    });
+  }
+
+  return ranked
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 3);
+}
+
+
+
+
+
+/// Websocket Setup
 const hostname = "0.0.0.0";
 const port = 3000;
 const server = app.listen(port, hostname, () => {
@@ -40,12 +112,15 @@ wss.on("connection", (ws) => {
     ws.send(JSON.stringify({ message: "Something" }));
 });
 
-function broadcastAlarm(roomID, roomName) {
+async function broadcastAlarm(roomID, roomName) {
     console.log("Broadcasting ALARM to all clients on room:", roomID);
+    const closestStaff = await getClosestStaffToAlarm(roomID);
+    //const DEBUGcloestStaff = [{staffID:1,name:"John Doe",currentRoomID:5,staffType:"Nurse",distance:2}]; // DEBUG
+    console.log("Closest Staff to Alarm: ", closestStaff);
     console.log("Total Clients Connected: ", wss.clients.size);
     wss.clients.forEach(function each(client) {
         if (client.readyState === WebSocket.OPEN) {
-            client.send(JSON.stringify({ type: "ALARM", roomID, roomName }));
+            client.send(JSON.stringify({ type: "ALARM", roomID, roomName, closestStaff:closestStaff }));
             console.log("Sent ALARM to clients on room:", roomID);
         }
     });

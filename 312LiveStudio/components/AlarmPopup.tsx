@@ -36,6 +36,17 @@ function AlarmPopup() {
           <Text style={{ fontSize: 16, marginBottom: 16 }}>
             Room: <Text style={{ fontWeight: "700" }}>{activeAlarm?.roomID}</Text>
           </Text>
+          <Text style={{ fontSize: 16, marginBottom: 16 }}>
+            Closest Staff:
+          </Text>
+            {activeAlarm?.closestStaff.map((staff) => (
+              <Text
+                key={staff.staffID}
+                style={{ fontSize: 14, marginBottom: 8, marginLeft: 12 }}
+              >
+              - {staff.name} ({staff.staffType}) - {staff.distance.toFixed(2)} grids away.
+            </Text>
+          ))}
 
           <Pressable
             onPress={acknowledgeAlarm}

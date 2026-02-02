@@ -32,8 +32,8 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
 
   const getActiveVisitorsKey = () => `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
-  //const SERVER_URL = 'http://127.0.0.1:3000';
-  const SERVER_URL = "http://172.20.10.2:3000";
+  const SERVER_URL = 'http://127.0.0.1:3000';
+  //const SERVER_URL = "http://172.20.10.2:3000";
 
 
   const loadData = async () => {

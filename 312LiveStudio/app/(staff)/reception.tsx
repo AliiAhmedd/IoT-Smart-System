@@ -17,8 +17,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-//const SERVER_URL = "http://127.0.0.1:3000";
-const SERVER_URL = "http://172.20.10.2:3000";
+const SERVER_URL = "http://127.0.0.1:3000";
+//const SERVER_URL = "http://172.20.10.2:3000";
 
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors } = useVisitors();
