@@ -230,12 +230,13 @@ app.post("/api/patientAlarm", async (req, res) => {
 });
 
 // Staff
-app.get("/api/staff", async (req, res) => {
+app.get("/api/loadStaff", async (req, res) => {
     try {
         const staff = await StaffDAO.getAllStaff();
-        res.json(staff);
-    } catch (error) {
-        res.status(500).json({ error: "Failed to load staff" });
+        return res.json({ staff });
+    } catch (err) {
+        console.error("GET /api/staff failed:", err);
+        return res.status(500).json({ error: "FAILED_TO_LOAD_STAFF" });
     }
 });
 app.post("/api/addStaffSensor",async (req,res)=>{
@@ -301,6 +302,29 @@ app.post("/api/removeStaffById", async (req, res) => {
         res.status(500).json({ error: "Internal Error on removing staff" });
     }
 });
+// update staff type
+app.patch("/api/staff/:staffID/type", async (req, res) => {
+  try {
+    const staffID = Number(req.params.staffID);
+    const { staffType } = req.body ?? {};
+
+    if (!Number.isInteger(staffID) || staffID <= 0) { // check if ID valid
+      return res.status(400).json({ error: "STAFF_ID_INVALID" });
+    }
+    if (!staffType || typeof staffType !== "string") { // check if type valid
+      return res.status(400).json({ error: "STAFF_TYPE_REQUIRED" });
+    }
+
+    const updated = await StaffDAO.updateStaffType(staffID, staffType); // call DAO to update DB
+    if (!updated) return res.status(404).json({ error: "STAFF_NOT_FOUND" });
+
+    return res.json({ updated: true, staffID, staffType });
+  } catch (err) {
+    console.error("PATCH /api/staff/:staffID/type failed:", err);
+    return res.status(500).json({ error: "FAILED_TO_UPDATE_STAFF_TYPE" });
+  }
+});
+
 
 // Visitors
 app.get("/api/visitors/active", async (req, res) => {
