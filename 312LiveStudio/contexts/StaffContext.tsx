@@ -34,6 +34,7 @@ export function StaffProvider({ children }: { children: React.ReactNode }) {
 
   const loadStaff = async () => {
     const res = await axios.get(`${SERVER_URL}/api/loadStaff`);
+    console.log("Staff loaded from server: ", res.data.staff);
     setStaff(res.data.staff ?? []);
     console.log("Loaded staff from server: ", res.data.staff);
   };
@@ -63,6 +64,8 @@ export function StaffProvider({ children }: { children: React.ReactNode }) {
           currentRoomID: null,
         };
       setStaff((prev) => [...prev, newStaff]); // updates staff
+      console.log("Created staff (Context): ",newStaff);
+      return newStaff.staffID;
       } catch (error) {
       console.error("Failed to add staff on server: ",error);
       throw error;

@@ -4,9 +4,9 @@ class StaffDAO {
   static async getAllStaff(filters = {}) { // this function retrieves all staff members with optional filters such as staffType, isAvailable, and currentRoomID
     let sql = `
       SELECT * FROM staff s
+      WHERE 1=1
     `;
     const params = [];
-
     if (filters.staffType) {
       sql += ' AND s.staffType = ?'; // this AND goes next to the 1=1 in the WHERE clause
       params.push(filters.staffType);

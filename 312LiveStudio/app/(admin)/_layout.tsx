@@ -52,7 +52,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="staff"
         options={{
-          title: 'HR Human Resources',
+          title: 'HR',
         }}
       />
       <Tabs.Screen

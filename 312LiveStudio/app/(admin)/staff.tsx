@@ -98,7 +98,7 @@ export default function StaffManagement() {
       name:newStaffName.trim(),
       staffType:newStaffRole
     });
-    const id = created.staffID;
+    const id = created?.staffID;
     console.log("created staff with id:",id);
     // Call Staff Context
 /*     const staffID = await sendStaffToServer(newStaffEmail,newStaffName,newStaffRole);
@@ -110,7 +110,8 @@ export default function StaffManagement() {
       name: newStaffName.trim(),
       branchName: null,
     };*/
-
+    setNewStaffEmail("");
+    setNewStaffName("");
     setModalVisible(false);
     setStaffIDModalVisible(true);
     setStaffID(id);
