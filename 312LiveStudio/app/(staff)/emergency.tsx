@@ -1,3 +1,4 @@
+import ConfirmModal from '@/components/ConfirmModal';
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,13 +13,21 @@ export default function StaffEmergency() {
   const { rooms } = useRooms();
   const { activeBranch } = useBranch();
   const [selectedRoom, setSelectedRoom] = useState<EmergencyRoom | null>(null);
+  const [codeFeedback, setCodeFeedback] = useState<{ title: string; message: string } | null>(
+    null
+  );
 
   const roomOptions = useMemo(
     () => rooms.map((room) => ({ id: room.id, name: room.name })),
     [rooms]
   );
 
-  const triggerMedical = (code: string, meaning: string, description: string) => {
+  const triggerMedical = (
+    code: string,
+    meaning: string,
+    description: string,
+    action?: string
+  ) => {
     if (!selectedRoom) {
       Alert.alert('Select Room', 'Please select a room before activating this code.');
       return;
@@ -32,14 +41,15 @@ export default function StaffEmergency() {
       branchName: activeBranch,
       roomId: selectedRoom.name,
     });
-    Alert.alert('Activated', `This alarm is activated: ${code} (${selectedRoom.name})`);
+    setCodeFeedback({ title: `${code} (${selectedRoom.name})`, message: action ?? description });
   };
 
   const triggerGlobal = (
     code: string,
     meaning: string,
     description: string,
-    category: 'core' | 'security'
+    category: 'core' | 'security',
+    action?: string
   ) => {
     addEvent({
       code,
@@ -48,7 +58,8 @@ export default function StaffEmergency() {
       category,
       scope: 'global',
     });
-    Alert.alert('Activated', `This alarm is activated: ${code} (all branches)`);
+    const message = action ?? description;
+    setCodeFeedback({ title: code, message });
   };
 
   return (
@@ -93,7 +104,9 @@ export default function StaffEmergency() {
             <Pressable
               key={item.code}
               style={styles.emergencyButton}
-              onPress={() => triggerMedical(item.code, item.meaning, item.description)}
+              onPress={() =>
+                triggerMedical(item.code, item.meaning, item.description, item.action)
+              }
             >
               <Text style={styles.emergencyCode}>{item.code}</Text>
               <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
@@ -108,7 +121,9 @@ export default function StaffEmergency() {
             <Pressable
               key={item.code}
               style={[styles.emergencyButton, styles.coreButton]}
-              onPress={() => triggerGlobal(item.code, item.meaning, item.description, 'core')}
+              onPress={() =>
+                triggerGlobal(item.code, item.meaning, item.description, 'core', item.action)
+              }
             >
               <Text style={styles.emergencyCode}>{item.code}</Text>
               <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
@@ -123,7 +138,9 @@ export default function StaffEmergency() {
             <Pressable
               key={item.code}
               style={[styles.emergencyButton, styles.securityButton]}
-              onPress={() => triggerGlobal(item.code, item.meaning, item.description, 'security')}
+              onPress={() =>
+                triggerGlobal(item.code, item.meaning, item.description, 'security', item.action)
+              }
             >
               <Text style={styles.emergencyCode}>{item.code}</Text>
               <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
@@ -132,6 +149,15 @@ export default function StaffEmergency() {
           ))}
         </View>
       </ScrollView>
+      <ConfirmModal
+        visible={!!codeFeedback}
+        title={codeFeedback?.title ?? 'Emergency Code'}
+        message={codeFeedback?.message ?? ''}
+        confirmText="OK"
+        cancelText="Close"
+        onConfirm={() => setCodeFeedback(null)}
+        onCancel={() => setCodeFeedback(null)}
+      />
     </SafeAreaView>
   );
 }

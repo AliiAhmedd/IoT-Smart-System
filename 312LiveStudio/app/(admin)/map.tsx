@@ -4,6 +4,7 @@ import { useBranch } from "@/contexts/BranchContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import Ionicons from "@expo/vector-icons/build/Ionicons";
+import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -276,6 +277,13 @@ export default function Map() {
               <Ionicons name="help" style={{ fontSize: 24 }} />
             </Pressable>
             <Pressable
+              style={styles.mapCreatorLink}
+              onPress={() => router.push("/(admin)/mapcreator")}
+            >
+              <Ionicons name="create-outline" style={styles.mapCreatorIcon} />
+              <Text style={styles.mapCreatorText}>Map Creator</Text>
+            </Pressable>
+            <Pressable
               style={[
                 styles.heatmapToggle,
                 showHeatmap ? styles.heatmapToggleActive : null,
@@ -472,6 +480,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+  },
+  mapCreatorLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: "#eef2ff",
+  },
+  mapCreatorIcon: {
+    fontSize: 14,
+    color: "#1d4ed8",
+  },
+  mapCreatorText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#1d4ed8",
   },
   heatmapToggle: {
     paddingHorizontal: 12,

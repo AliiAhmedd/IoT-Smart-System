@@ -6,12 +6,13 @@ import { Redirect } from 'expo-router';
 
 export default function StaffLayout() {
   const { isAuthenticated, role } = useAuth();
+  const isReceptionRole = role === 'reception' || role === 'staff_reception';
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/signin" />;
   }
 
-  if (role !== 'reception' && role !== 'monitor') {
+  if (!isReceptionRole && role !== 'monitor') {
     return <Redirect href="/(auth)/signin" />;
   }
 
@@ -31,6 +32,12 @@ export default function StaffLayout() {
             case 'emergency':
               iconName = focused ? 'alert' : 'alert-circle-outline';
               break;
+            case 'expectedAppointments':
+              iconName = focused ? 'calendar' : 'calendar-outline';
+              break;
+            case 'staffWorkingHours':
+              iconName = focused ? 'time' : 'time-outline';
+              break;
             default:
               iconName = 'ellipse-outline';
           }
@@ -38,7 +45,7 @@ export default function StaffLayout() {
         },
       })}
     >
-      {role === 'reception' ? (
+      {isReceptionRole ? (
         <Tabs.Screen
           name="reception"
           options={{
@@ -59,6 +66,22 @@ export default function StaffLayout() {
           title: 'Emergency',
         }}
       />
+      {isReceptionRole ? (
+        <>
+          <Tabs.Screen
+            name="expectedAppointments"
+            options={{
+              title: 'Expected Appointments',
+            }}
+          />
+          <Tabs.Screen
+            name="staffWorkingHours"
+            options={{
+              title: 'Staff Working Hours',
+            }}
+          />
+        </>
+      ) : null}
     </Tabs>
   );
 }
