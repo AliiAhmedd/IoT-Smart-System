@@ -7,11 +7,28 @@ import React, {
   useEffect,
   useState,
 } from "react";
+<<<<<<< HEAD
+import { Platform } from "react-native";
+import { useBranch } from "./BranchContext";
+
+const SERVER_URL =
+  Platform.OS === "android"
+    ? "http://10.0.2.2:3000"
+    : Platform.OS === "ios"
+      ? "http://localhost:3000"
+      : Platform.OS === "web"
+        ? "http://localhost:3000"
+        : "http://172.20.10.2:3000";
+
+console.log("RoomContext SERVER_URL:", SERVER_URL, "Platform.OS:", Platform.OS);
+
+=======
 import { useBranch } from "./BranchContext";
 
 //const SERVER_URL = "http://192.168.42.16:3000";
 const SERVER_URL = "http://127.0.0.1:3000";
 //const SERVER_URL = "http://172.20.10.2:3000";
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 export interface Room {
   id: string;
   name: string;
@@ -38,7 +55,11 @@ interface RoomContextType {
   getRooms: () => Room[];
   loadRooms: (mapID?: number) => Promise<void>;
   saveMap: (layout: MapLayout) => Promise<void>;
+<<<<<<< HEAD
+  getRoomById: (roomId: string) => Room | undefined;
+=======
   getRoomById: (roomId: number) => Room | undefined;
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 }
 
 const RoomContext = createContext<RoomContextType | undefined>(undefined);
@@ -125,16 +146,40 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       setRooms(layout.rooms);
       console.log("Saving map layout to server:", layout);
       setMapDetails({ rows: layout.rows, columns: layout.columns });
+<<<<<<< HEAD
+      
+      const payload = {
+=======
       await axios.post(SERVER_URL + "/api/saveMapLayout", {
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
         rows: layout.rows,
         columns: layout.columns,
         mapName: "Default Map",
         branchName: activeBranch,
         rooms: layout.rooms,
+<<<<<<< HEAD
+      };
+      
+      console.log("Sending to /api/saveMapLayout:", JSON.stringify(payload, null, 2));
+      
+      const response = await axios.post(SERVER_URL + "/api/saveMapLayout", payload);
+      
+      console.log("Map saved successfully:", response.data);
+      
+      // Reload rooms from server after save (same as appointments do)
+      await loadRooms();
+    } catch (error: any) {
+      console.log("Server URL = ", SERVER_URL);
+      console.error("Error saving map:", error.message);
+      if (error.response) {
+        console.error("Response error:", error.response.data);
+      }
+=======
       });
     } catch (error) {
       console.log("Server URL = ",SERVER_URL);
       console.error("Error saving map", error);
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     }
   };
 
@@ -173,7 +218,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     return rooms;
   };
 
+<<<<<<< HEAD
+  const getRoomById = (roomId: string) => {
+=======
   const getRoomById = (roomId: number) => {
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     return rooms.find((room) => room.id === roomId);
   };
 

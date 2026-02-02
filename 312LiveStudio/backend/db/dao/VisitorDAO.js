@@ -129,12 +129,45 @@ class VisitorDAO {
     return results.length > 0 ? results[0] : null;
   }
 
-  static async logCheckIn({ externalId, visitorID, name, phoneNumber, roomID }) { //externalID is basically a temporary ID used to check if the visitor is already checked in, if so we can use visitorID otherwise we log with externalId
+  static async logCheckIn({
+    externalId,
+    visitorID,
+    name,
+    phoneNumber,
+    roomID,
+    checkInTime,
+<<<<<<< HEAD
+    appointmentID,
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
+  }) {
+    // externalID is basically a temporary ID used to check if the visitor is already checked in
     const sql = `
-      INSERT INTO visitor_logs (externalId, visitorID, visitorName, phoneNumber, roomID, checkInTime)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO visitor_logs (
+<<<<<<< HEAD
+        externalId, visitorID, name, visitorName, phoneNumber, roomID, checkInTime, appointmentID
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+=======
+        externalId, visitorID, name, visitorName, phoneNumber, roomID, checkInTime
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     `;
-    await executeStatement(sql, [externalId || null, visitorID || null, name, phoneNumber || null, roomID || null, new Date().toISOString()]);
+    const timestamp = checkInTime ? new Date(checkInTime).toISOString() : new Date().toISOString();
+    await executeStatement(sql, [
+      externalId || null,
+      visitorID || null,
+      name,
+      name,
+      phoneNumber || null,
+      roomID || null,
+      timestamp,
+<<<<<<< HEAD
+      appointmentID || null,
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
+    ]);
   }
 
   static async clearVisitorLogs() {
@@ -166,6 +199,43 @@ class VisitorDAO {
     `;
     await executeStatement(sql, [checkOutTime.toISOString(), duration, logID]);
     return true;
+  }
+
+  static async insertVisitorLog({
+    externalId,
+    visitorID,
+    name,
+    phoneNumber,
+    roomID,
+    checkInTime,
+    checkOutTime,
+    duration,
+  }) {
+    const sql = `
+      INSERT INTO visitor_logs (
+        externalId,
+        visitorID,
+        name,
+        visitorName,
+        phoneNumber,
+        roomID,
+        checkInTime,
+        checkOutTime,
+        duration
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+    await executeStatement(sql, [
+      externalId || null,
+      visitorID || null,
+      name,
+      name,
+      phoneNumber || null,
+      roomID || null,
+      checkInTime ? new Date(checkInTime).toISOString() : null,
+      checkOutTime ? new Date(checkOutTime).toISOString() : null,
+      Number.isFinite(duration) ? duration : null,
+    ]);
   }
 }
 

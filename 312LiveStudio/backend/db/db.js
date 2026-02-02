@@ -35,6 +35,7 @@ function getSchema() {
         logID INTEGER PRIMARY KEY AUTOINCREMENT,
         roomID INTEGER NOT NULL,
         temperature REAL NOT NULL,
+        createdAt DATETIME,
         FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS room (
@@ -49,12 +50,23 @@ function getSchema() {
         CHECK (currentOccupancy <= maxOccupancy)
     );
     CREATE TABLE IF NOT EXISTS staff (
+<<<<<<< HEAD
+      staffID INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT,
+      name TEXT NOT NULL,
+      staffType TEXT NOT NULL CHECK(staffType IN ('nurse', 'doctor', 'admin')),
+      currentRoomID INTEGER,
+      isAvailable INTEGER DEFAULT 1 CHECK(isAvailable IN (0, 1)),
+      branchName TEXT,
+      FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
+=======
         staffID INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         email TEXT UNIQUE,
         staffType TEXT NOT NULL,
         currentRoomID INTEGER,
         FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
     );
 
     CREATE TABLE IF NOT EXISTS location (
@@ -101,11 +113,38 @@ function getSchema() {
       logID INTEGER PRIMARY KEY AUTOINCREMENT,
       externalId TEXT,
       visitorID INTEGER,
-      name TEXT NOT NULL,
+      name TEXT,
+      visitorName TEXT,
+      phoneNumber TEXT,
       roomID INTEGER,
+      checkInTime DATETIME,
+      checkOutTime DATETIME,
+      duration INTEGER,
       FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE SET NULL,
       FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE SET NULL
     );
+    CREATE TABLE IF NOT EXISTS threshold_settings (
+      id INTEGER PRIMARY KEY CHECK(id = 1),
+      occupancyPercent INTEGER NOT NULL,
+      maxTemperature REAL NOT NULL,
+      updatedAt DATETIME NOT NULL
+    );
+<<<<<<< HEAD
+    CREATE TABLE IF NOT EXISTS workingHoursLog (
+      logID INTEGER PRIMARY KEY AUTOINCREMENT,
+      staffID INTEGER NOT NULL,
+      visitorID INTEGER NOT NULL,
+      appointmentID INTEGER,
+      checkInTime DATETIME NOT NULL,
+      checkOutTime DATETIME,
+      hoursWorked REAL DEFAULT 0,
+      difficulty TEXT DEFAULT 'Low' CHECK(difficulty IN ('Low', 'Medium', 'High')),
+      FOREIGN KEY (staffID) REFERENCES staff(staffID) ON DELETE CASCADE,
+      FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
+      FOREIGN KEY (appointmentID) REFERENCES appointments(appointmentID) ON DELETE SET NULL
+    );
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
   `;
 }
 
@@ -133,6 +172,16 @@ async function initializeDatabase() {
       });
     }
 
+<<<<<<< HEAD
+    await ensureStaffColumns(db);
+    await ensureVisitorLogsColumns(db);
+    await ensureTemperatureLogsColumns(db);
+    await ensureWorkingHoursSchema(db);
+=======
+    await ensureVisitorLogsColumns(db);
+    await ensureTemperatureLogsColumns(db);
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
+
     console.log('Database initialised successfully');
     return true;
   } catch (error) {
@@ -141,6 +190,160 @@ async function initializeDatabase() {
   }
 }
 
+async function ensureVisitorLogsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(visitor_logs)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (name, definition) => {
+    if (existing.has(name)) return;
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE visitor_logs ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  await addColumn("name", "name TEXT");
+  await addColumn("visitorName", "visitorName TEXT");
+  await addColumn("phoneNumber", "phoneNumber TEXT");
+  await addColumn("checkInTime", "checkInTime DATETIME");
+  await addColumn("checkOutTime", "checkOutTime DATETIME");
+  await addColumn("duration", "duration INTEGER");
+<<<<<<< HEAD
+  await addColumn("appointmentID", "appointmentID INTEGER");
+}
+
+async function ensureStaffColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(staff)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (definition) => {
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE staff ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  if (!existing.has("email")) {
+    await addColumn("email TEXT");
+  }
+  if (!existing.has("branchName")) {
+    await addColumn("branchName TEXT");
+  }
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
+}
+
+async function ensureTemperatureLogsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(temperature_logs)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  if (!existing.has("createdAt")) {
+    await new Promise((resolve, reject) => {
+      db.run("ALTER TABLE temperature_logs ADD COLUMN createdAt DATETIME", (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+}
+
+<<<<<<< HEAD
+async function ensureWorkingHoursSchema(db) {
+  try {
+    const currentSchema = await new Promise((resolve, reject) => {
+      db.get(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='workingHoursLog'",
+        (err, row) => {
+          if (err) reject(err);
+          else resolve(row?.sql || "");
+        }
+      );
+    });
+
+    const columns = await new Promise((resolve, reject) => {
+      db.all("PRAGMA table_info(workingHoursLog)", (err, rows) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(rows || []);
+        }
+      });
+    });
+
+    if (columns.length === 0) {
+      return;
+    }
+
+    const checkOutColumn = columns.find((col) => col.name === "checkOutTime");
+    if (checkOutColumn && checkOutColumn.notnull === 1) {
+      console.log("Migration: Fixing workingHoursLog table schema...");
+      await new Promise((resolve, reject) => {
+        db.run("DROP TABLE IF EXISTS workingHoursLog", (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+
+      await new Promise((resolve, reject) => {
+        db.run(
+          `CREATE TABLE workingHoursLog (
+            logID INTEGER PRIMARY KEY AUTOINCREMENT,
+            staffID INTEGER NOT NULL,
+            visitorID INTEGER NOT NULL,
+            appointmentID INTEGER,
+            checkInTime DATETIME NOT NULL,
+            checkOutTime DATETIME,
+            hoursWorked REAL DEFAULT 0,
+            difficulty TEXT DEFAULT 'Low' CHECK(difficulty IN ('Low', 'Medium', 'High')),
+            FOREIGN KEY (staffID) REFERENCES staff(staffID) ON DELETE CASCADE,
+            FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
+            FOREIGN KEY (appointmentID) REFERENCES appointments(appointmentID) ON DELETE SET NULL
+          )`,
+          (err) => {
+            if (err) reject(err);
+            else {
+              console.log("Migration: workingHoursLog table fixed");
+              resolve();
+            }
+          }
+        );
+      });
+    }
+  } catch (error) {
+    console.error("Error ensuring workingHoursLog schema:", error);
+  }
+}
+
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 async function executeQuery(sql, params = []) { // executes a raw SQL SELECT query
   try {
     const db = await openDatabase();
@@ -205,6 +408,10 @@ async function resetDatabase() { // drops all tables and re-initializes the data
     const db = await openDatabase();
     
     const dropStatements = `
+<<<<<<< HEAD
+      DROP TABLE IF EXISTS workingHoursLog;
+=======
+>>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
       DROP TABLE IF EXISTS appointments;
       DROP TABLE IF EXISTS waiting_list;
       DROP TABLE IF EXISTS visitors;

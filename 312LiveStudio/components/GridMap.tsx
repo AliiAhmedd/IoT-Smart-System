@@ -9,6 +9,7 @@ type gridMapProps={
     selected:Set<number>;
     saved:Set<number>;
     onCellPress:(index:number) => void;
+    cellColors?: Record<number, string>;
 }
 type gridCell={
     index:number;
@@ -16,13 +17,15 @@ type gridCell={
     onPress:(index:number)=>void;
     size:number;
     saved:boolean;
+    color?: string;
 }
 
-const Cell = memo(function Cell({index,selected,saved,size, onPress}:gridCell) {
+const Cell = memo(function Cell({index,selected,saved,size, onPress, color}:gridCell) {
       
         return(
         <Pressable onPress={()=> onPress(index)} 
         style={[styles.cell, { width: size, height: size }, 
+        color ? { backgroundColor: color } : null,
         selected && styles.cellSelected, saved && styles.cellSaved]}>
            {selected && !saved && (
             <Ionicons name="triangle"/>)}
@@ -33,7 +36,7 @@ const Cell = memo(function Cell({index,selected,saved,size, onPress}:gridCell) {
         );
 });
 
-export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:gridMapProps ){
+export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress,cellColors}:gridMapProps ){
   const total = rows * cols;
   const indices = useMemo(()=> Array.from({length:total},(_,i)=>i),[total]);
   return (
@@ -45,6 +48,7 @@ export default function GridMap({rows,cols,cellSize,selected,saved,onCellPress}:
           selected={selected.has(i)}
           saved={saved.has(i)}
           size={cellSize}
+          color={cellColors ? cellColors[i] : undefined}
           onPress={() => onCellPress(i)}/>
 
       ))}
