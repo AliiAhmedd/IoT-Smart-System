@@ -172,15 +172,12 @@ async function initializeDatabase() {
       });
     }
 
-<<<<<<< HEAD
     await ensureStaffColumns(db);
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
     await ensureWorkingHoursSchema(db);
-=======
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 
     console.log('Database initialised successfully');
     return true;
@@ -218,7 +215,6 @@ async function ensureVisitorLogsColumns(db) {
   await addColumn("checkInTime", "checkInTime DATETIME");
   await addColumn("checkOutTime", "checkOutTime DATETIME");
   await addColumn("duration", "duration INTEGER");
-<<<<<<< HEAD
   await addColumn("appointmentID", "appointmentID INTEGER");
 }
 
@@ -249,8 +245,6 @@ async function ensureStaffColumns(db) {
   if (!existing.has("branchName")) {
     await addColumn("branchName TEXT");
   }
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 }
 
 async function ensureTemperatureLogsColumns(db) {
@@ -275,7 +269,6 @@ async function ensureTemperatureLogsColumns(db) {
   }
 }
 
-<<<<<<< HEAD
 async function ensureWorkingHoursSchema(db) {
   try {
     const currentSchema = await new Promise((resolve, reject) => {
@@ -342,8 +335,6 @@ async function ensureWorkingHoursSchema(db) {
   }
 }
 
-=======
->>>>>>> f6f00803249ec64f063d4ccc36f6c11920c60129
 async function executeQuery(sql, params = []) { // executes a raw SQL SELECT query
   try {
     const db = await openDatabase();
