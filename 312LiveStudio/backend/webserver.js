@@ -2,6 +2,8 @@
 const express = require("express");
 const cors = require("cors");
 const { initializeDatabase, executeQuery, executeStatement } = require("./db/db");
+const fs = require("fs");
+const https = require("https");
 const WebSocket = require("ws");
 const {
   MapDAO,
@@ -19,6 +21,7 @@ const {
 const app = express();
 app.use(cors());
 app.use(express.json());
+
 
 initializeDatabase().catch((error) => {
   console.error("Database initialization failed:", error);
@@ -103,7 +106,13 @@ const port = 3000;
 const server = app.listen(port, hostname, () => {
   console.log(`Server running at http://${hostname}:${port}/`);
 });
-
+/// TESTING HTTPS
+/* const server = https.createServer(
+  {
+    key:fs.readFileSync("./certs/privkey.pem"),
+    cert:fs.readFileAsync("./certs/fullchain.pem"),
+  },app
+) */
 const wss = new WebSocket.Server({ noServer: true });
 wss.on("connection", (ws) => {
   console.log("New WebSocket Connection Established");
@@ -625,7 +634,7 @@ app.post("/api/addStaff", async(req,res)=>{
         const staffID = await StaffDAO.createStaff({name:staffName,email:email,staffType:staffType});
         console.log("Added staff on server with ID: ",staffID);
         res.status(201).json({staffID:staffID});
-        console.log("Adding Staff on server. Values: ",)
+        console.log("Adding Staff on server. Values: ",staffID,staffName,email);
     } catch (error) {
         console.error("Failed to add staff on server: ",error);
         res.status(500).json({error:`Failed to add staff on server: ${error} `});

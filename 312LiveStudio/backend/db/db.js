@@ -1,8 +1,14 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
-const DB = path.join(__dirname, 'hospital.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, "hospital.db");
+const DB_KEY  = process.env.DB_KEY;
+if (!DB_KEY) throw new Error("DB_KEY not set");
+
+const DB = DB_PATH;//path.join(__dirname, 'hospital.db');
 let database = null;
+
+
 
 function openDatabase() {
   if (database) {
@@ -16,6 +22,18 @@ function openDatabase() {
         reject(err); // reject the promise on error
       } else {
         console.log('DB successfully opened');
+        if(DB_KEY){
+          database.serialize(() => {
+          database.run("PRAGMA key = ?", [DB_KEY], (keyErr) => {
+            console.log("Key Set");
+          if (keyErr) return reject(keyErr);
+            return resolve(database);
+          });
+        });
+        }
+          else{
+          return resolve(database);
+        }
         resolve(database); // resolve the promise with the db object
       }
     });

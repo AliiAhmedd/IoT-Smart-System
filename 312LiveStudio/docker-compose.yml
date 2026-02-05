@@ -1,0 +1,15 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_PATH=/data/hospital.db
+      - DB_KEY=${DB_KEY}
+    volumes:
+      - hospital_db:/data
+    restart: unless-stopped
+
+volumes:
+  hospital_db:
