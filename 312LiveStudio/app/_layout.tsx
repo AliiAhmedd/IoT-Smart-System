@@ -53,7 +53,7 @@ export default function RootLayout() {
                   </WorkingHoursProvider>
                 </VisitorProvider>
               </AppointmentProvider>
-              <VisitorProvider>
+{/*               <VisitorProvider>
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="index" />
                   <Stack.Screen name="(auth)/signin" />
@@ -61,7 +61,7 @@ export default function RootLayout() {
                   <Stack.Screen name="(staff)" />
                   <Stack.Screen name="(tabs)" />
                 </Stack>
-              </VisitorProvider>
+              </VisitorProvider> */}
             </RoomProvider>
           </EmergencyProvider>
         </BranchProvider>

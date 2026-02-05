@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Map() {
-  const { rooms } = useRooms();
+  const { rooms,mapDetails } = useRooms();
   const { activeVisitors, getVisitorsByRoom } = useVisitors();
   const [filteredRooms, setFilteredRooms] = useState(rooms);
   const { activeBranch } = useBranch();
@@ -185,8 +185,8 @@ export default function Map() {
 
   useEffect(() => {
     if (!showHeatmap) return;
-    const heatmapRows = 5;
-    const heatmapCols = 5;
+    const heatmapRows = mapDetails.rows;
+    const heatmapCols = mapDetails.columns;
     const totalCells = heatmapRows * heatmapCols;
     const heatmapSummary = {
       nonRoom: 0,
@@ -213,7 +213,7 @@ export default function Map() {
     }
 
     // #region agent log
-    fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapSummary',message:'Heatmap summary',data:{totalCells,roomsCount:rooms.length,summary:heatmapSummary},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
+    //fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapSummary',message:'Heatmap summary',data:{totalCells,roomsCount:rooms.length,summary:heatmapSummary},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
     // #endregion agent log
   }, [showHeatmap, rooms, getVisitorsByRoom]);
 
@@ -239,7 +239,7 @@ export default function Map() {
       colors[index] = getHeatmapColor(room?.id);
     }
     // #region agent log
-    fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapColors',message:'Heatmap colors computed',data:{cells:Object.keys(colors).length,showHeatmap},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
+    //fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapColors',message:'Heatmap colors computed',data:{cells:Object.keys(colors).length,showHeatmap},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
     // #endregion agent log
     return colors;
   }, [showHeatmap, rooms, getVisitorsByRoom]);
@@ -298,8 +298,8 @@ export default function Map() {
 
         <View style={styles.mapContainer}>
           <GridMap
-            rows={5}
-            cols={5}
+            rows={mapDetails.rows}
+            cols={mapDetails.columns}
             cellSize={48}
             saved={showHeatmap ? new Set() : new Set(rooms.flatMap((room) => room.cells))}
             //saved={new Set([0,1, 2,5, 6,7])}
