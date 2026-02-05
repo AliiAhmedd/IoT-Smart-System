@@ -25,32 +25,132 @@ interface EmergencyContextType {
 const EmergencyContext = createContext<EmergencyContextType | undefined>(undefined);
 
 export const CORE_CODES = [
-  { code: 'Code Blue', meaning: 'Medical Emergency', description: 'Cardiac or respiratory arrest' },
-  { code: 'Code Red', meaning: 'Fire', description: 'Fire or smoke detected' },
-  { code: 'Code Green', meaning: 'Evacuation', description: 'Partial or full evacuation' },
-  { code: 'Code Black', meaning: 'Bomb Threat', description: 'Bomb threat or suspicious package' },
-  { code: 'Code Yellow', meaning: 'Disaster / Mass Casualty', description: 'External or internal disaster' },
-  { code: 'Code Orange', meaning: 'Hazardous Materials', description: 'Chemical spill or exposure' },
-  { code: 'Code Pink', meaning: 'Infant Abduction', description: 'Missing or abducted infant' },
-  { code: 'Code Purple', meaning: 'Child Abduction', description: 'Missing or abducted child' },
-  { code: 'Code Gray / Grey', meaning: 'Combative Person', description: 'Aggressive or violent individual' },
-  { code: 'Code White', meaning: 'Violence / Threat', description: 'Physical threat against staff' },
+  {
+    code: 'Code Blue',
+    meaning: 'Medical Emergency',
+    description: 'Cardiac or respiratory arrest',
+    action: 'Call the emergency response team immediately. Start CPR and use AED if available.',
+  },
+  {
+    code: 'Code Red',
+    meaning: 'Fire',
+    description: 'Fire or smoke detected',
+    action: 'Evacuate to the nearest exit. Activate fire alarms and call fire services.',
+  },
+  {
+    code: 'Code Green',
+    meaning: 'Evacuation',
+    description: 'Partial or full evacuation',
+    action: 'Begin a controlled evacuation to the nearest safe exit. Assist patients and visitors.',
+  },
+  {
+    code: 'Code Black',
+    meaning: 'Bomb Threat',
+    description: 'Bomb threat or suspicious package',
+    action: 'Evacuate to a safe area away from the threat and call the bomb squad.',
+  },
+  {
+    code: 'Code Yellow',
+    meaning: 'Disaster / Mass Casualty',
+    description: 'External or internal disaster',
+    action: 'Activate the disaster plan. Triage patients and call for additional support.',
+  },
+  {
+    code: 'Code Orange',
+    meaning: 'Hazardous Materials',
+    description: 'Chemical spill or exposure',
+    action: 'Isolate the area, use PPE, and contact the hazardous materials team.',
+  },
+  {
+    code: 'Code Pink',
+    meaning: 'Infant Abduction',
+    description: 'Missing or abducted infant',
+    action: 'Secure exits, alert security, and initiate a facility-wide search.',
+  },
+  {
+    code: 'Code Purple',
+    meaning: 'Child Abduction',
+    description: 'Missing or abducted child',
+    action: 'Secure exits, alert security, and initiate a facility-wide search.',
+  },
+  {
+    code: 'Code Gray / Grey',
+    meaning: 'Combative Person',
+    description: 'Aggressive or violent individual',
+    action: 'Call security, keep a safe distance, and de-escalate if possible.',
+  },
+  {
+    code: 'Code White',
+    meaning: 'Violence / Threat',
+    description: 'Physical threat against staff',
+    action: 'Call security or law enforcement and move staff to safety.',
+  },
 ];
 
 export const MEDICAL_CODES = [
-  { code: 'Code Stroke', meaning: 'Stroke Alert', description: 'Patient showing stroke symptoms' },
-  { code: 'Code STEMI', meaning: 'Heart Attack', description: 'Acute myocardial infarction' },
-  { code: 'Code Sepsis', meaning: 'Sepsis Alert', description: 'Suspected sepsis case' },
-  { code: 'Code Rapid Response', meaning: 'Patient Deterioration', description: 'Patient at risk but not in arrest' },
-  { code: 'Code Brown', meaning: 'Severe Weather / Utility Failure', description: 'Weather emergency or sewage issue' },
+  {
+    code: 'Code Stroke',
+    meaning: 'Stroke Alert',
+    description: 'Patient showing stroke symptoms',
+    action: 'Activate stroke protocol, notify the stroke team, and prepare imaging.',
+  },
+  {
+    code: 'Code STEMI',
+    meaning: 'Heart Attack',
+    description: 'Acute myocardial infarction',
+    action: 'Activate STEMI protocol, notify cardiology, and prepare for cath lab.',
+  },
+  {
+    code: 'Code Sepsis',
+    meaning: 'Sepsis Alert',
+    description: 'Suspected sepsis case',
+    action: 'Activate sepsis protocol, draw labs, and begin antibiotics per policy.',
+  },
+  {
+    code: 'Code Rapid Response',
+    meaning: 'Patient Deterioration',
+    description: 'Patient at risk but not in arrest',
+    action: 'Call rapid response team and begin immediate assessment.',
+  },
+  {
+    code: 'Code Brown',
+    meaning: 'Severe Weather / Utility Failure',
+    description: 'Weather emergency or sewage issue',
+    action: 'Initiate severe weather or utility failure procedures and secure critical areas.',
+  },
 ];
 
 export const SECURITY_CODES = [
-  { code: 'Code Silver', meaning: 'Weapon / Active Threat', description: 'Person with a weapon' },
-  { code: 'Code Gold', meaning: 'Hostage Situation', description: 'Hostage or terrorism-related event' },
-  { code: 'Code Amber', meaning: 'Missing Patient', description: 'Missing adult patient' },
-  { code: 'Code Clear / Code All Clear', meaning: 'Situation Resolved', description: 'Emergency is over' },
-  { code: 'Code Lockdown', meaning: 'Facility Lockdown', description: 'Controlled access due to threat' },
+  {
+    code: 'Code Silver',
+    meaning: 'Weapon / Active Threat',
+    description: 'Person with a weapon',
+    action: 'Call law enforcement, secure the area, and follow active threat procedures.',
+  },
+  {
+    code: 'Code Gold',
+    meaning: 'Hostage Situation',
+    description: 'Hostage or terrorism-related event',
+    action: 'Call law enforcement, secure the area, and follow hostage response protocol.',
+  },
+  {
+    code: 'Code Amber',
+    meaning: 'Missing Patient',
+    description: 'Missing adult patient',
+    action: 'Activate missing patient protocol and notify security immediately.',
+  },
+  {
+    code: 'Code Clear / Code All Clear',
+    meaning: 'Situation Resolved',
+    description: 'Emergency is over',
+    action: 'Stand down and resume normal operations when cleared.',
+  },
+  {
+    code: 'Code Lockdown',
+    meaning: 'Facility Lockdown',
+    description: 'Controlled access due to threat',
+    action: 'Secure entrances, control access points, and follow lockdown procedures.',
+  },
 ];
 
 export function EmergencyProvider({ children }: { children: ReactNode }) {

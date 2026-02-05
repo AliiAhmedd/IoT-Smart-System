@@ -1,4 +1,5 @@
-import React from 'react';
+import ConfirmModal from '@/components/ConfirmModal';
+import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEmergency, CORE_CODES, MEDICAL_CODES, SECURITY_CODES } from '@/contexts/EmergencyContext';
@@ -7,12 +8,16 @@ import { useBranch } from '@/contexts/BranchContext';
 export default function AdminEmergency() {
   const { addEvent, events } = useEmergency();
   const { activeBranch } = useBranch();
+  const [codeFeedback, setCodeFeedback] = useState<{ title: string; message: string } | null>(
+    null
+  );
 
   const triggerGlobal = (
     code: string,
     meaning: string,
     description: string,
-    category: 'core' | 'security'
+    category: 'core' | 'security',
+    action?: string
   ) => {
     addEvent({
       code,
@@ -21,10 +26,11 @@ export default function AdminEmergency() {
       category,
       scope: 'global',
     });
-    Alert.alert('Activated', `This alarm is activated: ${code} (all branches)`);
+    const message = action ?? description;
+    setCodeFeedback({ title: code, message });
   };
 
-  const triggerBranch = (code: string, meaning: string, description: string) => {
+  const triggerBranch = (code: string, meaning: string, description: string, action?: string) => {
     addEvent({
       code,
       meaning,
@@ -33,7 +39,7 @@ export default function AdminEmergency() {
       scope: 'branch',
       branchName: activeBranch,
     });
-    Alert.alert('Activated', `This alarm is activated: ${code} (${activeBranch})`);
+    setCodeFeedback({ title: code, message: action ?? description });
   };
 
   const liveAlerts = events.slice(0, 5);
@@ -90,7 +96,7 @@ export default function AdminEmergency() {
             <Pressable
               key={item.code}
               style={styles.emergencyButton}
-              onPress={() => triggerBranch(item.code, item.meaning, item.description)}
+              onPress={() => triggerBranch(item.code, item.meaning, item.description, item.action)}
             >
               <Text style={styles.emergencyCode}>{item.code}</Text>
               <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
@@ -105,7 +111,9 @@ export default function AdminEmergency() {
             <Pressable
               key={item.code}
               style={[styles.emergencyButton, styles.coreButton]}
-              onPress={() => triggerGlobal(item.code, item.meaning, item.description, 'core')}
+              onPress={() =>
+                triggerGlobal(item.code, item.meaning, item.description, 'core', item.action)
+              }
             >
               <Text style={styles.emergencyCode}>{item.code}</Text>
               <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
@@ -120,7 +128,9 @@ export default function AdminEmergency() {
             <Pressable
               key={item.code}
               style={[styles.emergencyButton, styles.securityButton]}
-              onPress={() => triggerGlobal(item.code, item.meaning, item.description, 'security')}
+              onPress={() =>
+                triggerGlobal(item.code, item.meaning, item.description, 'security', item.action)
+              }
             >
               <Text style={styles.emergencyCode}>{item.code}</Text>
               <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
@@ -129,6 +139,15 @@ export default function AdminEmergency() {
           ))}
         </View>
       </ScrollView>
+      <ConfirmModal
+        visible={!!codeFeedback}
+        title={codeFeedback?.title ?? 'Emergency Code'}
+        message={codeFeedback?.message ?? ''}
+        confirmText="OK"
+        cancelText="Close"
+        onConfirm={() => setCodeFeedback(null)}
+        onCancel={() => setCodeFeedback(null)}
+      />
     </SafeAreaView>
   );
 }
