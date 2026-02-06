@@ -31,10 +31,6 @@ class WorkingHoursDAO {
         ]
       );
 
-      console.log(
-        `✅ Working hours entry created: Staff ${staffID} - ${checkOutTime ? 'Completed' : 'In Progress'} (${difficulty} difficulty)`
-      );
-
       return { success: true, logID: result.lastID };
     } catch (error) {
       console.error("Error logging working hours:", error);
@@ -51,7 +47,6 @@ class WorkingHoursDAO {
         [checkOutTime, hoursWorked, logID]
       );
 
-      console.log(`✅ Working hours entry ${logID} updated: ${hoursWorked.toFixed(2)} hours`);
       return { success: true };
     } catch (error) {
       console.error("Error updating working hours:", error);
