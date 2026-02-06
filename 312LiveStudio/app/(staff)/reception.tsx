@@ -30,7 +30,7 @@ const SERVER_URL =
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors, loadData } = useVisitors();
   const { signOut, role } = useAuth();
-  const { rooms, getRoomById } = useRooms();
+  const { rooms, getRoomById, loadRooms } = useRooms();
   const { appointments, getAppointmentById } = useAppointments();
   const { refreshWorkingHours } = useWorkingHours();
   const { activeBranch } = useBranch();
@@ -43,6 +43,14 @@ export default function Reception() {
   );
   const [roomDropdownVisible, setRoomDropdownVisible] = useState(false);
   const [appointmentDropdownVisible, setAppointmentDropdownVisible] = useState(false);
+
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${message}`);
+      return;
+    }
+    Alert.alert(title, message);
+  };
 
   // Get available rooms (not at max capacity)
   const getAvailableRooms = () => {
@@ -59,20 +67,20 @@ export default function Reception() {
 
   const handleCheckIn = async () => {
     if (!visitorName.toString().trim() || !phoneNumber.toString().trim() || !roomId.toString().trim()) {
-      Alert.alert('Error', 'Please enter visitor name, phone number, and select a room');
+      showAlert("Error", "Please enter visitor name, phone number, and select a room");
       return;
     }
 
     const selectedRoom = getRoomById(roomId);
     if (!selectedRoom) {
-      Alert.alert("Error", "Invalid room selected");
+      showAlert("Error", "Invalid room selected");
       return;
     }
 
     if (appointmentId) {
       const selectedAppointment = getAppointmentById(appointmentId);
       if (!selectedAppointment) {
-        Alert.alert("Error", "Invalid appointment selected");
+        showAlert("Error", "Invalid appointment selected");
         return;
       }
     }
@@ -82,7 +90,7 @@ export default function Reception() {
       (v) => v.roomId === selectedRoom.id || v.roomId === selectedRoom.name,
     );
     if (roomVisitors.length >= selectedRoom.maxCapacity) {
-      Alert.alert(
+      showAlert(
         "Room Full",
         `Room ${selectedRoom.name} is at maximum capacity (${selectedRoom.maxCapacity}). Please wait until someone checks out.`,
       );
@@ -93,13 +101,26 @@ export default function Reception() {
       await checkIn(visitorName.trim(), phoneNumber.trim(), selectedRoom.id, appointmentId || undefined);
       await loadData();
       await refreshWorkingHours();
-      Alert.alert("Success", "Visitor checked in successfully");
+      await loadRooms();
+      showAlert("Success", "Visitor checked in successfully");
       setVisitorName("");
       setPhoneNumber("");
       setRoomId("");
       setAppointmentId("");
-    } catch (error) {
-      Alert.alert("Error", "Failed to check in visitor");
+    } catch (error: any) {
+      // Check if the error is due to staff unavailability
+      if (error?.response?.data?.error === "staff_unavailable") {
+        const fallbackMessage = `Can't check-in visitor, "${visitorName.trim()}" as their doctor is busy. Visitor has been sent to the Waiting Area.`;
+        showAlert("Cannot Check-In", error?.response?.data?.message || fallbackMessage);
+        // Reload data to show visitor in Waiting Area and update occupancy
+        await loadData();
+        await refreshWorkingHours();
+        await loadRooms();
+      } else if (error?.response?.data?.error === "waiting_area_missing") {
+        showAlert("Cannot Check-In", error?.response?.data?.message || "Waiting Area room was not found.");
+      } else {
+        showAlert("Error", "Failed to check in visitor");
+      }
     }
   };
 
@@ -110,7 +131,7 @@ export default function Reception() {
 
   const handleCheckOut = async () => {
     if (!selectedVisitorId) {
-      Alert.alert("Error", "Please select a visitor to check out");
+      showAlert("Error", "Please select a visitor to check out");
       return;
     }
 
@@ -119,10 +140,11 @@ export default function Reception() {
       // Reload visitor data to update room occupancy
       await loadData();
       await refreshWorkingHours();
-      Alert.alert("Success", "Visitor checked out successfully");
+      await loadRooms();
+      showAlert("Success", "Visitor checked out successfully");
       setSelectedVisitorId(null);
     } catch (error) {
-      Alert.alert("Error", "Failed to check out visitor");
+      showAlert("Error", "Failed to check out visitor");
     }
   };
 

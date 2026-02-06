@@ -249,6 +249,9 @@ async function ensureStaffColumns(db) {
   if (!existing.has("branchName")) {
     await addColumn("branchName TEXT");
   }
+  if (!existing.has("notAvailable")) {
+    await addColumn("notAvailable INTEGER DEFAULT 0");
+  }
 }
 
 async function ensureTemperatureLogsColumns(db) {
