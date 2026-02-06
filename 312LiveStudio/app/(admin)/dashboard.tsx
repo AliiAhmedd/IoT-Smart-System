@@ -239,7 +239,7 @@ export default function AdminDashboard() {
               <View key={log.id} style={styles.activityItem}>
                 <Text style={styles.activityText}>
                   <Text style={styles.activityName}>{log.visitorName}</Text> checked{' '}
-                  {log.checkOutTime ? 'out' : 'in'} of Room {log.roomId}
+                  {log.checkOutTime ? 'out of' : 'in to'} Room {log.roomId}
                 </Text>
                 <Text style={styles.activityTime}>{log.checkInTime.toLocaleString()}</Text>
               </View>
@@ -397,6 +397,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    flexWrap:'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
@@ -406,6 +407,7 @@ const styles = StyleSheet.create({
   },
   welcomeText: {
     fontSize: 20,
+    flexWrap:'wrap',
     fontWeight: 'bold',
     color: '#333',
   },

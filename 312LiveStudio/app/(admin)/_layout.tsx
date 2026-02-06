@@ -86,7 +86,8 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="mapcreator"
         options={{
-          ...mapCreatorOptions,
+          href:null,
+          //...mapCreatorOptions,
         }}
       />
       <Tabs.Screen

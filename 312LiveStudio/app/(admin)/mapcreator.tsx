@@ -285,6 +285,7 @@ export default function MapCreator() {
             <TextInput
               style={styles.gridInput}
               placeholder="Rows"
+              keyboardType='numeric'
               value={rows}
               onChangeText={setRows}
               editable={true}
@@ -292,6 +293,7 @@ export default function MapCreator() {
             <TextInput
               style={styles.gridInput}
               placeholder="Columns"
+              keyboardType='numeric'
               value={cols}
               onChangeText={setCols}
               editable={true}
