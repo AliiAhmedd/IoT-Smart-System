@@ -9,17 +9,17 @@ export interface User {
 }
 
 export interface Visitor {
-  id: string;
+  id: number;
   name: string;
   phoneNumber: string;
-  roomId: string;
+  roomId: number;
   appointmentId?: string;
   checkInTime: Date;
   checkOutTime?: Date;
 }
 
 export interface VisitorLog {
-  id: string;
+  id: number;
   visitorName: string;
   phoneNumber: string;
   roomId: string;

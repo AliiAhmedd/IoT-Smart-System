@@ -17,14 +17,14 @@ interface VisitorContextType {
   checkIn: (
     name: string,
     phoneNumber: string,
-    roomId: string,
+    roomId: number,
     appointmentId?: string,
   ) => Promise<void>;
   //checkIn: (name: string, phoneNumber: string, roomId: string) => Promise<void>;
-  checkOut: (visitorId: string) => Promise<void>;
+  checkOut: (visitorId: number) => Promise<void>;
   getActiveVisitors: () => Visitor[];
   getVisitorLogs: () => VisitorLog[];
-  getVisitorsByRoom: (roomId: string) => Visitor[];
+  getVisitorsByRoom: (roomId: number) => Visitor[];
   loadData: () => Promise<void>;
   clearLogs: ()=> Promise<void>;
 }
@@ -123,7 +123,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
   const checkIn = async (
     name: string,
     phoneNumber: string,
-    roomId: string,
+    roomId: number,
     appointmentId?: string,
   ) => {
     const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -160,7 +160,7 @@ const clearLogs = async () => {
     console.error("Error clearing logs: ",error);
   }
 }
-  const checkOut = async (visitorId: string) => {
+  const checkOut = async (visitorId: number) => {
     const visitor = activeVisitors.find((v) => v.id === visitorId);
     if (!visitor) return;
 
@@ -187,7 +187,7 @@ const clearLogs = async () => {
     );
   };
 
-  const getVisitorsByRoom = (roomId: string) => {
+  const getVisitorsByRoom = (roomId: number) => {
     return activeVisitors.filter((v) => v.roomId === roomId);
   };
 

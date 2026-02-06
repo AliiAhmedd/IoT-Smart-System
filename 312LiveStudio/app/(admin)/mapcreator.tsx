@@ -37,11 +37,11 @@ export default function MapCreator() {
     setShowError(true);
   }
     const [confirm, setConfirm] = useState<{
-    roomId: string;
+    roomId: number;
     roomName: string;
   } | null>(null);
   type Room = {
-    id: string;
+    id: number;
     name: string;
     maxCapacity: number;
     cells: number[];
@@ -56,14 +56,15 @@ export default function MapCreator() {
     console.log('Rooms updated:', rooms);
     setSaved(new Set(rooms.flatMap((room) => room.cells)));
   }, [rooms]);
-  const handleRemoveRoom = (roomId: string, roomName: string) => {
+  const handleRemoveRoom = (roomId: number, roomName: string) => {
     setConfirm({ roomId, roomName });
   };
   const doRemove = async () => {
     if (!confirm) return;
     setRemoving(true);
     try {
-      await removeRoom(confirm.roomId);
+      const roomid =confirm.roomId;
+      await removeRoom(roomid);
       
     } finally {
       setRemoving(false);
@@ -172,10 +173,10 @@ export default function MapCreator() {
     ]);
   }; */
   const [removing,setRemoving] = useState<boolean>(false);
-  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [editingRoomId, setEditingRoomId] = useState<number | null>(null);
   const [editCapacity, setEditCapacity] = useState('');
 
-  const handleUpdateCapacity = (roomId: string, currentCapacity: number) => {
+  const handleUpdateCapacity = (roomId: number, currentCapacity: number) => {
     setEditingRoomId(roomId);
     setEditCapacity(currentCapacity ? currentCapacity.toString() : '');
   };
@@ -368,6 +369,7 @@ export default function MapCreator() {
               console.log('Saving Map Layout to Server');
               console.log('Rows:', rows, 'Cols:', cols);
               const mapLayout: MapLayout = {
+                
                 rows: parseInt(rows),
                 columns: parseInt(cols),
                 rooms: rooms.map((room) => {
@@ -419,7 +421,10 @@ export default function MapCreator() {
                       </Pressable>
                     </View>
                   ) : (
-                    <Text style={styles.roomItemCapacity}>Max Capacity: {room.maxCapacity}</Text>
+                    <View>
+                      <Text style={styles.roomItemCapacity}>Max Capacity: {room.maxCapacity}</Text>
+                      <Text>Room ID: {room.id}</Text>
+                    </View>
                   )}
                 </View>
                 {editingRoomId !== room.id && (

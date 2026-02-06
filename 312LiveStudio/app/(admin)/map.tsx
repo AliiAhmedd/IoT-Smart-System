@@ -212,13 +212,11 @@ export default function Map() {
       else if (ratio < 1) heatmapSummary.moreHalf += 1;
       else heatmapSummary.full += 1;
     }
-
-    // #region agent log
     //fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapSummary',message:'Heatmap summary',data:{totalCells,roomsCount:rooms.length,summary:heatmapSummary},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion agent log
+
   }, [showHeatmap, rooms, getVisitorsByRoom]);
 
-  const getHeatmapColor = (roomId?: string) => {
+  const getHeatmapColor = (roomId?: number) => {
     if (!roomId) return "#3b82f6";
     const room = rooms.find((r) => r.id === roomId);
     if (!room) return "#3b82f6";
@@ -373,6 +371,7 @@ export default function Map() {
                       ? `${currentTemp.toFixed(1)}°C`
                       : "—"}
                   </Text>
+                  <Text>Room ID: {room.id}</Text>
                   {roomVisitors.length > 0 && (
                     <View style={styles.visitorsList}>
                       {roomVisitors.map((visitor) => (

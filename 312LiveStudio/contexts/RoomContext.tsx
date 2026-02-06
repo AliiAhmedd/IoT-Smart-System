@@ -10,19 +10,19 @@ import React, {
 import { Platform } from "react-native";
 import { useBranch } from "./BranchContext";
 
-const SERVER_URL =
-  Platform.OS === "android"
+const SERVER_URL = "http://172.20.10.2:3000"
+/*   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : Platform.OS === "ios"
       ? "http://localhost:3000"
       : Platform.OS === "web"
         ? "http://localhost:3000"
-        : "http://172.20.10.2:3000";
+        : "http://172.20.10.2:3000"; */
 
 console.log("RoomContext SERVER_URL:", SERVER_URL, "Platform.OS:", Platform.OS);
 
 export interface Room {
-  id: string;
+  id: number;
   name: string;
   maxCapacity: number;
   cells: number[];
@@ -42,12 +42,12 @@ interface RoomContextType {
     maxCapacity: number,
     cells: number[],
   ) => Promise<void>;
-  removeRoom: (roomId: string) => Promise<void>;
-  updateRoomCapacity: (roomId: string, maxCapacity: number) => Promise<void>;
+  removeRoom: (roomId: number) => Promise<void>;
+  updateRoomCapacity: (roomId: number, maxCapacity: number) => Promise<void>;
   getRooms: () => Room[];
   loadRooms: (mapID?: number) => Promise<void>;
   saveMap: (layout: MapLayout) => Promise<void>;
-  getRoomById: (roomId: string) => Room | undefined;
+  getRoomById: (roomId: number) => Room | undefined;
 }
 
 const RoomContext = createContext<RoomContextType | undefined>(undefined);
@@ -99,6 +99,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
             rows: response.data.rows || 0,
             columns: response.data.columns || 0,
           });
+          console.log("ROWS after set in load rooms: ",mapDetails.rows, " Cols:",mapDetails.columns);
         })
         .catch((error) => {
           console.error("Error loading map layout:", error);
@@ -122,6 +123,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     try {
       console.log("Saving rooms:", updatedRooms);
       await AsyncStorage.setItem(getRoomsKey(), JSON.stringify(updatedRooms));
+      
       setRooms(updatedRooms);
     } catch (error) {
       console.error("Error saving rooms:", error);
@@ -166,7 +168,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     cells: number[],
   ) => {
     const newRoom: Room = {
-      id: 41,
+      id:0,
       name,
       maxCapacity,
       cells: cells,
@@ -175,7 +177,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     await saveRooms(updated);
   };
 
-  const removeRoom = async (roomId: string) => {
+  const removeRoom = async (roomId: number) => {
     const updated = rooms.filter((r) => r.id !== roomId);
     console.log("Removing room:", roomId, "Updated rooms:", updated);
     //remove from DB
@@ -184,7 +186,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     await saveRooms(updated);
   };
 
-  const updateRoomCapacity = async (roomId: string, maxCapacity: number) => {
+  const updateRoomCapacity = async (roomId: number, maxCapacity: number) => {
     const updated = rooms.map((r) =>
       r.id === roomId ? { ...r, maxCapacity } : r,
     );
@@ -195,7 +197,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     return rooms;
   };
 
-  const getRoomById = (roomId: string) => {
+  const getRoomById = (roomId: number) => {
     return rooms.find((room) => room.id === roomId);
   };
 

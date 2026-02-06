@@ -369,9 +369,9 @@ app.post("/api/saveMapLayout", async (req, res) => {
       roomsCount: rooms?.length || 0,
     });
 
-    if (!branchName || typeof branchName !== "string") {
+/*     if (!branchName || typeof branchName !== "string") {
       return res.status(400).json({ error: "Branch name is required" });
-    }
+    } */
     if (!mapName || typeof mapName !== "string") {
       return res.status(400).json({ error: "Map name is required" });
     }

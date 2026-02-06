@@ -32,10 +32,10 @@ export function WorkingHoursProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const { activeBranch } = useBranch();
 
-  const SERVER_URL =
-    Platform.OS === "android"
+  const SERVER_URL = "http://172.20.10.2:3000"
+/*     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
-      : "http://localhost:3000";
+      : "http://localhost:3000"; */
 
   const refreshWorkingHours = async () => {
     try {

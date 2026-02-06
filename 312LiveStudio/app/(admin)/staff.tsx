@@ -539,7 +539,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   staffActions: {
-    flexDirection: "row",
+    flexDirection: "column",
+    flexWrap:'wrap',
     alignItems: "center",
     gap: 8,
   },
