@@ -2,21 +2,22 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { useVisitors } from '@/contexts/VisitorContext';
-import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  LayoutChangeEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const SERVER_URL =
   Platform.OS === 'web' ? 'http://localhost:3000' : 'http://172.20.10.2:3000';
 
-type PeakHour = { hour: string; count: number };
-type DurationByRoom = {
-  roomID: number | null;
-  roomName: string | null;
-  avgMinutes: number;
-  visits: number;
-};
-type RoomTotal = { roomID: number | null; roomName: string | null; visits: number };
 type OccupancyBreach = {
   roomID: number;
   roomName: string;
@@ -25,54 +26,191 @@ type OccupancyBreach = {
   occupancyPercent: number;
 };
 type TemperatureBreach = { roomID: number; roomName: string; temperature: number };
-type BarDatum = { label: string; value: number };
+type TemperatureReading = { temperature: number; createdAt: string | null; logID: number };
+type TemperatureRoomHistory = {
+  roomID: number;
+  roomName: string;
+  readings: TemperatureReading[];
+};
+type OccupancyDailyRow = {
+  day: string;
+  roomID: number | null;
+  roomName: string | null;
+  visits: number;
+};
 
-function MiniBarChart({
-  data,
-  barColor = '#2069f1',
+type LineSeries = {
+  id: string;
+  label: string;
+  color: string;
+  values: number[];
+  visible: boolean;
+};
+
+function computePoints(
+  values: number[],
+  width: number,
+  height: number,
+  minValue: number,
+  maxValue: number,
+) {
+  const padding = 10;
+  if (values.length === 0) return [];
+  const range = maxValue - minValue || 1;
+  return values.map((value, index) => {
+    const x =
+      values.length === 1
+        ? width / 2
+        : padding + (index / (values.length - 1)) * (width - padding * 2);
+    const y = height - padding - ((value - minValue) / range) * (height - padding * 2);
+    return { x, y };
+  });
+}
+
+function DualLineChart({
+  series,
+  width,
+  height = 140,
 }: {
-  data: BarDatum[];
-  barColor?: string;
+  series: LineSeries[];
+  width: number;
+  height?: number;
 }) {
-  const max = Math.max(...data.map((item) => item.value), 1);
+  const visibleSeries = series.filter((item) => item.visible && item.values.length > 0);
+  if (visibleSeries.length === 0 || width <= 0) {
+    return (
+      <View style={[styles.lineChart, { width, height }]}>
+        <Text style={styles.emptyText}>No data for selected filters</Text>
+      </View>
+    );
+  }
+
+  const allValues = visibleSeries.flatMap((item) => item.values);
+  const minValue = Math.min(...allValues);
+  const maxValue = Math.max(...allValues);
 
   return (
-    <View style={styles.chartContainer}>
-      {data.map((item) => {
-        const widthPercent = Math.round((item.value / max) * 100);
-        return (
-          <View key={item.label} style={styles.chartRow}>
-            <Text style={styles.chartLabel}>{item.label}</Text>
-            <View style={styles.chartBarTrack}>
-              <View
-                style={[
-                  styles.chartBarFill,
-                  { width: `${widthPercent}%`, backgroundColor: barColor },
-                ]}
-              />
-            </View>
-            <Text style={styles.chartValue}>{item.value}</Text>
-          </View>
-        );
+    <View style={[styles.lineChart, { width, height }]}>
+      {visibleSeries.map((item) => {
+        const points = computePoints(item.values, width, height, minValue, maxValue);
+        return points.map((point, index) => {
+          if (index === 0) return null;
+          const prev = points[index - 1];
+          const dx = point.x - prev.x;
+          const dy = point.y - prev.y;
+          const length = Math.sqrt(dx * dx + dy * dy);
+          const angle = Math.atan2(dy, dx) + 'rad';
+          return (
+            <View
+              key={`${item.id}-line-${index}`}
+              style={[
+                styles.lineSegment,
+                {
+                  width: length,
+                  transform: [{ translateX: prev.x }, { translateY: prev.y }, { rotateZ: angle }],
+                  backgroundColor: item.color,
+                },
+              ]}
+            />
+          );
+        });
+      })}
+      {visibleSeries.map((item) => {
+        const points = computePoints(item.values, width, height, minValue, maxValue);
+        return points.map((point, index) => (
+          <View
+            key={`${item.id}-point-${index}`}
+            style={[
+              styles.linePoint,
+              {
+                backgroundColor: item.color,
+                left: point.x - 3,
+                top: point.y - 3,
+              },
+            ]}
+          />
+        ));
       })}
     </View>
   );
+}
+
+function formatDateTimeLabel(iso: string | null, fallback: string) {
+  if (!iso) return fallback;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return fallback;
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${month}-${day} ${hours}:${minutes}`;
+}
+
+function pickAxisLabels(labels: string[], maxLabels = 6) {
+  if (labels.length <= maxLabels) {
+    return labels.map((label, index) => ({ index, label }));
+  }
+  const results: Array<{ index: number; label: string }> = [];
+  const step = (labels.length - 1) / (maxLabels - 1);
+  for (let i = 0; i < maxLabels; i += 1) {
+    const index = Math.round(i * step);
+    const label = labels[index];
+    if (!results.some((item) => item.index === index)) {
+      results.push({ index, label });
+    }
+  }
+  return results;
+}
+
+function buildHistoricalCsv(
+  labels: string[],
+  temperatureValues: number[],
+  occupancyValues: number[],
+) {
+  const header = ['timestamp', 'temperature', 'occupancy_visits'];
+  const rows = [header.join(',')];
+  const maxLen = Math.max(labels.length, temperatureValues.length, occupancyValues.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    const label = labels[i] ?? '';
+    const temp = temperatureValues[i];
+    const occ = occupancyValues[i];
+    const tempCell = Number.isFinite(temp) ? String(temp) : '';
+    const occCell = Number.isFinite(occ) ? String(occ) : '';
+    rows.push([label, tempCell, occCell].join(','));
+  }
+  return rows.join('\n');
+}
+
+function downloadCsv(filename: string, csv: string) {
+  if (Platform.OS !== 'web') {
+    return;
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export default function AdminDashboard() {
   const { user, signOut } = useAuth();
   const { activeVisitors, visitorLogs } = useVisitors();
   const { rooms } = useRooms();
-  const { activeBranch } = useBranch();
-  const [visitorVolume, setVisitorVolume] = useState<Array<{ day: string; count: number }>>([]);
-  const [peakHour, setPeakHour] = useState<PeakHour | null>(null);
-  const [durationStats, setDurationStats] = useState<{
-    overallAvgMinutes: number | null;
-    byRoom: DurationByRoom[];
-  }>({ overallAvgMinutes: null, byRoom: [] });
+  const { activeBranch, branches, setActiveBranch } = useBranch();
   const [occupancyTrends, setOccupancyTrends] = useState<{
-    roomTotals: RoomTotal[];
-  }>({ roomTotals: [] });
+    dailyRoomCounts: OccupancyDailyRow[];
+  }>({ dailyRoomCounts: [] });
+  const [temperatureHistory, setTemperatureHistory] = useState<TemperatureRoomHistory[]>([]);
+  const [selectedBranch, setSelectedBranch] = useState(activeBranch);
+  const [selectedRoomId, setSelectedRoomId] = useState<'all' | string>('all');
+  const [timeRange, setTimeRange] = useState<'1d' | '7d' | '14d' | '1m'>('14d');
+  const [showTemperatureLine, setShowTemperatureLine] = useState(true);
+  const [showOccupancyLine, setShowOccupancyLine] = useState(true);
+  const [chartWidth, setChartWidth] = useState(0);
   const [thresholds, setThresholds] = useState({
     occupancyPercent: 85,
     maxTemperature: 26,
@@ -83,58 +221,140 @@ export default function AdminDashboard() {
     occupancy: OccupancyBreach[];
     temperature: TemperatureBreach[];
   }>({ occupancy: [], temperature: [] });
-  const [analyticsLoading, setAnalyticsLoading] = useState(true);
-  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+  const [historicalLoading, setHistoricalLoading] = useState(true);
+  const [historicalError, setHistoricalError] = useState<string | null>(null);
   const [savingThresholds, setSavingThresholds] = useState(false);
   const [thresholdError, setThresholdError] = useState<string | null>(null);
   const totalRooms = rooms.length;
   const activeRooms = new Set(activeVisitors.map((v) => v.roomId)).size;
   const totalStaff = 5; // From user data
-  const analyticsDays = 14;
-  const volumeChartData = visitorVolume.map((item) => ({
-    label: item.day.slice(5),
-    value: item.count,
-  }));
-  const occupancyChartData = occupancyTrends.roomTotals.slice(0, 5).map((room) => ({
-    label: room.roomName || `Room ${room.roomID ?? 'Unknown'}`,
-    value: room.visits,
-  }));
-  const formatMinutes = (minutes: number | null) => {
-    if (minutes === null || Number.isNaN(minutes)) return 'N/A';
-    if (minutes < 60) return `${Math.round(minutes)}m`;
-    const hours = Math.floor(minutes / 60);
-    const remaining = Math.round(minutes % 60);
-    return `${hours}h ${remaining}m`;
-  };
 
   useEffect(() => {
-    const loadAnalytics = async () => {
-      setAnalyticsLoading(true);
-      setAnalyticsError(null);
-      try {
-        const [volumeRes, durationRes, occupancyRes] = await Promise.all([
-          fetch(`${SERVER_URL}/api/analytics/visitors?days=${analyticsDays}`),
-          fetch(`${SERVER_URL}/api/analytics/visit-durations?days=${analyticsDays}`),
-          fetch(`${SERVER_URL}/api/analytics/occupancy-trends?days=${analyticsDays}`),
-        ]);
-        const volumeData = await volumeRes.json();
-        const durationData = await durationRes.json();
-        const occupancyData = await occupancyRes.json();
+    setSelectedBranch(activeBranch);
+  }, [activeBranch]);
 
-        setVisitorVolume(volumeData.dailyCounts || []);
-        setPeakHour(volumeData.peakHour || null);
-        setDurationStats({
-          overallAvgMinutes: durationData.overallAvgMinutes ?? null,
-          byRoom: durationData.byRoom || [],
-        });
+  const timeRangeConfig = useMemo(
+    () => ({
+      '1d': { days: 1, tempLimit: 24 },
+      '7d': { days: 7, tempLimit: 60 },
+      '14d': { days: 14, tempLimit: 120 },
+      '1m': { days: 30, tempLimit: 200 },
+    }),
+    [],
+  );
+  const parsedOccupancyDays = timeRangeConfig[timeRange].days;
+  const parsedTemperatureLimit = timeRangeConfig[timeRange].tempLimit;
+
+  const roomOptions = useMemo(() => {
+    const base = [{ id: 'all', name: 'All rooms' }];
+    const mapped = rooms.map((room) => ({
+      id: String(room.id),
+      name: room.name,
+    }));
+    return base.concat(mapped);
+  }, [rooms]);
+
+  const occupancySeries = useMemo(() => {
+    const dayMap: Record<string, number> = {};
+    const rows = occupancyTrends.dailyRoomCounts || [];
+    rows.forEach((row) => {
+      if (selectedRoomId !== 'all' && String(row.roomID) !== selectedRoomId) {
+        return;
+      }
+      dayMap[row.day] = (dayMap[row.day] || 0) + row.visits;
+    });
+    const days = Object.keys(dayMap).sort();
+    const lastDays = days.slice(-parsedOccupancyDays);
+    return {
+      labels: lastDays.map((day) => `${day.slice(5)} 00:00`),
+      values: lastDays.map((day) => dayMap[day]),
+    };
+  }, [occupancyTrends.dailyRoomCounts, selectedRoomId, parsedOccupancyDays]);
+
+  const temperatureSeries = useMemo(() => {
+    if (temperatureHistory.length === 0) {
+      return { labels: [], values: [] };
+    }
+    if (selectedRoomId !== 'all') {
+      const room = temperatureHistory.find((item) => String(item.roomID) === selectedRoomId);
+      if (!room) return { labels: [], values: [] };
+      const readings = [...room.readings].sort((a, b) => a.logID - b.logID);
+      const sliced = readings.slice(-parsedTemperatureLimit);
+      return {
+        labels: sliced.map((reading, index) =>
+          formatDateTimeLabel(reading.createdAt, `#${index + 1}`),
+        ),
+        values: sliced.map((reading) => reading.temperature),
+      };
+    }
+
+    const dayBuckets: Record<string, { total: number; count: number }> = {};
+    temperatureHistory.forEach((room) => {
+      room.readings.forEach((reading) => {
+        const dayKey = reading.createdAt ? reading.createdAt.slice(0, 10) : `log-${reading.logID}`;
+        if (!dayBuckets[dayKey]) {
+          dayBuckets[dayKey] = { total: 0, count: 0 };
+        }
+        dayBuckets[dayKey].total += reading.temperature;
+        dayBuckets[dayKey].count += 1;
+      });
+    });
+    const days = Object.keys(dayBuckets).sort();
+    const lastDays = days.slice(-parsedTemperatureLimit);
+    return {
+      labels: lastDays.map((day, index) =>
+        day.includes('-')
+          ? `${day.slice(5)} 00:00`
+          : formatDateTimeLabel(null, `#${index + 1}`),
+      ),
+      values: lastDays.map((day) => dayBuckets[day].total / dayBuckets[day].count),
+    };
+  }, [temperatureHistory, selectedRoomId, parsedTemperatureLimit]);
+
+  const axisLabels = useMemo(() => {
+    const baseLabels =
+      showTemperatureLine && temperatureSeries.labels.length > 0
+        ? temperatureSeries.labels
+        : occupancySeries.labels;
+    return pickAxisLabels(baseLabels);
+  }, [
+    showTemperatureLine,
+    temperatureSeries.labels,
+    occupancySeries.labels,
+  ]);
+
+  const csvLabels = useMemo(() => {
+    const baseLabels =
+      temperatureSeries.labels.length >= occupancySeries.labels.length
+        ? temperatureSeries.labels
+        : occupancySeries.labels;
+    return baseLabels;
+  }, [temperatureSeries.labels, occupancySeries.labels]);
+
+  useEffect(() => {
+    const loadHistoricalAnalytics = async () => {
+      setHistoricalLoading(true);
+      setHistoricalError(null);
+      try {
+        const [occupancyRes, temperatureRes] = await Promise.all([
+          fetch(`${SERVER_URL}/api/analytics/occupancy-trends?days=${parsedOccupancyDays}`),
+          fetch(
+            `${SERVER_URL}/api/temperature/history?branchName=${encodeURIComponent(
+              selectedBranch,
+            )}&limit=${parsedTemperatureLimit}`,
+          ),
+        ]);
+        const occupancyData = await occupancyRes.json();
+        const temperatureData = await temperatureRes.json();
         setOccupancyTrends({
-          roomTotals: occupancyData.roomTotals || [],
+          dailyRoomCounts: occupancyData.dailyRoomCounts || [],
         });
+        setTemperatureHistory(temperatureData.rooms || []);
       } catch (error) {
-        console.error('Error loading analytics:', error);
-        setAnalyticsError('Failed to load analytics data.');
+        console.error('Error loading historical analytics:', error);
+        setHistoricalError('Failed to load historical analytics.');
       } finally {
-        setAnalyticsLoading(false);
+        setHistoricalLoading(false);
       }
     };
 
@@ -157,9 +377,9 @@ export default function AdminDashboard() {
       }
     };
 
-    loadAnalytics();
+    loadHistoricalAnalytics();
     loadThresholds();
-  }, [activeBranch]);
+  }, [selectedBranch, parsedOccupancyDays, parsedTemperatureLimit, activeVisitors.length]);
 
   const saveThresholds = async () => {
     const occupancy = Number(occupancyInput);
@@ -266,62 +486,202 @@ export default function AdminDashboard() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Historical Analytics (Last {analyticsDays} Days)
-          </Text>
-          {analyticsLoading ? (
+          <Text style={styles.sectionTitle}>Historical Analytics</Text>
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterLabel}>Branch</Text>
+            <View style={styles.chipRow}>
+              {branches.map((branch) => (
+                <Pressable
+                  key={branch}
+                  style={[
+                    styles.filterChip,
+                    selectedBranch === branch ? styles.filterChipActive : null,
+                  ]}
+                  onPress={() => {
+                    setSelectedBranch(branch);
+                    setSelectedRoomId('all');
+                    setActiveBranch(branch);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      selectedBranch === branch ? styles.filterChipTextActive : null,
+                    ]}
+                  >
+                    {branch}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterLabel}>Room</Text>
+            <View style={styles.chipRow}>
+              {roomOptions.map((room) => (
+                <Pressable
+                  key={room.id}
+                  style={[
+                    styles.filterChip,
+                    selectedRoomId === room.id ? styles.filterChipActive : null,
+                  ]}
+                  onPress={() => setSelectedRoomId(room.id)}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      selectedRoomId === room.id ? styles.filterChipTextActive : null,
+                    ]}
+                  >
+                    {room.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterLabel}>Time range</Text>
+            <View style={styles.chipRow}>
+              {[
+                { id: '1d', label: '1 Day' },
+                { id: '7d', label: '7 Days' },
+                { id: '14d', label: '14 Days' },
+                { id: '1m', label: '1 Month' },
+              ].map((range) => (
+                <Pressable
+                  key={range.id}
+                  style={[
+                    styles.filterChip,
+                    timeRange === range.id ? styles.filterChipActive : null,
+                  ]}
+                  onPress={() => setTimeRange(range.id as typeof timeRange)}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      timeRange === range.id ? styles.filterChipTextActive : null,
+                    ]}
+                  >
+                    {range.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.toggleRow}>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                showTemperatureLine ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() => setShowTemperatureLine((prev) => !prev)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  showTemperatureLine ? styles.toggleTextActive : null,
+                ]}
+              >
+                Temperature
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                showOccupancyLine ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() => setShowOccupancyLine((prev) => !prev)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  showOccupancyLine ? styles.toggleTextActive : null,
+                ]}
+              >
+                Occupancy
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.csvRow}>
+            <Pressable
+              style={styles.csvButton}
+              onPress={() => {
+                const csv = buildHistoricalCsv(
+                  csvLabels,
+                  showTemperatureLine ? temperatureSeries.values : [],
+                  showOccupancyLine ? occupancySeries.values : [],
+                );
+                downloadCsv('historical-analytics.csv', csv);
+              }}
+            >
+              <Text style={styles.csvButtonText}>Download CSV</Text>
+            </Pressable>
+            {Platform.OS !== 'web' ? (
+              <Text style={styles.csvHint}>CSV download available on web.</Text>
+            ) : null}
+          </View>
+
+          {historicalLoading ? (
             <Text style={styles.emptyText}>Loading analytics...</Text>
-          ) : analyticsError ? (
-            <Text style={styles.errorText}>{analyticsError}</Text>
+          ) : historicalError ? (
+            <Text style={styles.errorText}>{historicalError}</Text>
           ) : (
             <>
-              <View style={styles.analyticsBlock}>
-                <Text style={styles.analyticsTitle}>Visitor Volume</Text>
-                {volumeChartData.length > 0 ? (
-                  <MiniBarChart data={volumeChartData} />
-                ) : (
-                  <Text style={styles.emptyText}>No visitor volume data yet</Text>
-                )}
-                {peakHour ? (
-                  <Text style={styles.analyticsMeta}>
-                    Peak hour: {peakHour.hour}:00 ({peakHour.count} visits)
+              <View
+                style={styles.chartWrapper}
+                onLayout={(event: LayoutChangeEvent) => {
+                  setChartWidth(event.nativeEvent.layout.width);
+                }}
+              >
+                <DualLineChart
+                  width={chartWidth}
+                  series={[
+                    {
+                      id: 'temperature',
+                      label: 'Temperature',
+                      color: '#ef4444',
+                      values: temperatureSeries.values,
+                      visible: showTemperatureLine,
+                    },
+                    {
+                      id: 'occupancy',
+                      label: 'Occupancy',
+                      color: '#2069f1',
+                      values: occupancySeries.values,
+                      visible: showOccupancyLine,
+                    },
+                  ]}
+                />
+              </View>
+              <View style={styles.xAxisRow}>
+                {axisLabels.map((item) => (
+                  <Text key={`x-${item.index}`} style={styles.xAxisLabel}>
+                    {item.label}
                   </Text>
-                ) : null}
+                ))}
               </View>
-
-              <View style={styles.analyticsBlock}>
-                <Text style={styles.analyticsTitle}>Average Visit Duration</Text>
+              <View style={styles.legendRow}>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendSwatch, { backgroundColor: '#ef4444' }]} />
+                  <Text style={styles.legendLabel}>Temperature</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendSwatch, { backgroundColor: '#2069f1' }]} />
+                  <Text style={styles.legendLabel}>Occupancy (visits)</Text>
+                </View>
+              </View>
+              <View style={styles.analyticsMetaRow}>
                 <Text style={styles.analyticsMeta}>
-                  Overall average: {formatMinutes(durationStats.overallAvgMinutes)}
+                  Temp points: {temperatureSeries.values.length}
                 </Text>
-                {durationStats.byRoom.length > 0 ? (
-                  durationStats.byRoom.slice(0, 5).map((room) => (
-                    <View
-                      key={`${room.roomID ?? 'room'}-${room.roomName ?? 'unknown'}`}
-                      style={styles.analyticsRow}
-                    >
-                      <Text style={styles.analyticsLabel}>
-                        {room.roomName || `Room ${room.roomID ?? 'Unknown'}`}
-                      </Text>
-                      <Text style={styles.analyticsValue}>
-                        {formatMinutes(room.avgMinutes)}
-                      </Text>
-                    </View>
-                  ))
-                ) : (
-                  <Text style={styles.emptyText}>No duration data yet</Text>
-                )}
+                <Text style={styles.analyticsMeta}>
+                  Occupancy points: {occupancySeries.values.length}
+                </Text>
               </View>
-
-              <View style={styles.analyticsBlock}>
-                <Text style={styles.analyticsTitle}>Occupancy Trends</Text>
-                {occupancyChartData.length > 0 ? (
-                  <MiniBarChart data={occupancyChartData} barColor="#4caf50" />
-                ) : (
-                  <Text style={styles.emptyText}>No occupancy trend data yet</Text>
-                )}
-              </View>
-
             </>
           )}
         </View>
@@ -528,60 +888,135 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     padding: 20,
   },
-  analyticsBlock: {
-    marginBottom: 16,
+  filterGroup: {
+    marginBottom: 12,
   },
-  analyticsTitle: {
-    fontSize: 16,
+  filterLabel: {
+    fontSize: 12,
     fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
+    color: '#444',
+    marginBottom: 6,
   },
-  analyticsRow: {
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#eef2ff',
+  },
+  filterChipActive: {
+    backgroundColor: '#c7d2fe',
+  },
+  filterChipText: {
+    fontSize: 12,
+    color: '#1d4ed8',
+    fontWeight: '600',
+  },
+  filterChipTextActive: {
+    color: '#1e40af',
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 12,
+  },
+  toggleButton: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+  },
+  toggleButtonActive: {
+    backgroundColor: '#dbeafe',
+  },
+  toggleText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748b',
+  },
+  toggleTextActive: {
+    color: '#1d4ed8',
+  },
+  csvRow: {
+    marginBottom: 12,
+    gap: 8,
+  },
+  csvButton: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#e0f2fe',
+  },
+  csvButtonText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#0369a1',
+  },
+  csvHint: {
+    fontSize: 11,
+    color: '#94a3b8',
+  },
+  chartWrapper: {
+    width: '100%',
+  },
+  xAxisRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 4,
-  },
-  analyticsLabel: {
-    fontSize: 14,
-    color: '#666',
-  },
-  analyticsValue: {
-    fontSize: 14,
-    color: '#333',
-    fontWeight: '600',
-  },
-  chartContainer: {
-    gap: 8,
     marginTop: 6,
   },
-  chartRow: {
+  xAxisLabel: {
+    fontSize: 10,
+    color: '#94a3b8',
+  },
+  lineChart: {
+    position: 'relative',
+    backgroundColor: '#f9fafb',
+    borderRadius: 10,
+    paddingVertical: 6,
+    justifyContent: 'center',
+  },
+  lineSegment: {
+    position: 'absolute',
+    height: 2,
+    left: 0,
+    top: 0,
+  },
+  linePoint: {
+    position: 'absolute',
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  legendRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginTop: 12,
+    alignItems: 'center',
+  },
+  legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
-  chartLabel: {
-    width: 70,
+  legendSwatch: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendLabel: {
     fontSize: 12,
     color: '#666',
   },
-  chartBarTrack: {
-    flex: 1,
-    height: 10,
-    backgroundColor: '#eef2f7',
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  chartBarFill: {
-    height: '100%',
-    borderRadius: 6,
-  },
-  chartValue: {
-    width: 30,
-    textAlign: 'right',
-    fontSize: 12,
-    color: '#333',
-    fontWeight: '600',
+  analyticsMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
   },
   analyticsMeta: {
     fontSize: 12,

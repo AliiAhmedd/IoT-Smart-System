@@ -6,7 +6,14 @@ import { useVisitors } from "@/contexts/VisitorContext";
 import Ionicons from "@expo/vector-icons/build/Ionicons";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Map() {
@@ -18,6 +25,9 @@ export default function Map() {
   const [roomTemperatures, setRoomTemperatures] = useState<
     Record<string, number | null>
   >({});
+  const [mapContainerWidth, setMapContainerWidth] = useState<number | null>(
+    null,
+  );
 
   const SERVER_URL = "http://192.168.42.16:3000";
   // const SERVER_URL = "http://127.0.0.1:3000";
@@ -27,6 +37,13 @@ export default function Map() {
   const [averageBranchTemp, setAverageBranchTemp] = useState<number | null>(null);
   const [temperatureLoading, setTemperatureLoading] = useState(false);
   const [temperatureError, setTemperatureError] = useState<string | null>(null);
+
+  const cellSize = useMemo(() => {
+    const cols = mapDetails.columns || 0;
+    if (!mapContainerWidth || cols <= 0) return 48;
+    const size = Math.floor(mapContainerWidth / cols);
+    return Math.max(24, Math.min(64, size));
+  }, [mapContainerWidth, mapDetails.columns]);
   useEffect(() => {
     setFilteredRooms(rooms);
   }, [rooms]);
@@ -186,6 +203,7 @@ export default function Map() {
 
   useEffect(() => {
     if (!showHeatmap) return;
+    if (mapDetails.rows <= 0 || mapDetails.columns <= 0) return;
     const heatmapRows = mapDetails.rows;
     const heatmapCols = mapDetails.columns;
     const totalCells = heatmapRows * heatmapCols;
@@ -231,8 +249,9 @@ export default function Map() {
 
   const heatmapCellColors = useMemo(() => {
     if (!showHeatmap) return undefined;
+    if (mapDetails.rows <= 0 || mapDetails.columns <= 0) return undefined;
     const colors: Record<number, string> = {};
-    const totalCells = 25;
+    const totalCells = mapDetails.rows * mapDetails.columns;
     for (let index = 0; index < totalCells; index += 1) {
       const room = rooms.find((r) => r.cells.includes(index));
       colors[index] = getHeatmapColor(room?.id);
@@ -302,11 +321,16 @@ export default function Map() {
           <Text style={styles.subtitle}>{activeBranch}</Text>
         </View>
 
-        <View style={styles.mapContainer}>
+        <View
+          style={styles.mapContainer}
+          onLayout={(event: LayoutChangeEvent) => {
+            setMapContainerWidth(event.nativeEvent.layout.width);
+          }}
+        >
           <GridMap
             rows={mapDetails.rows}
             cols={mapDetails.columns}
-            cellSize={48}
+            cellSize={cellSize}
             saved={showHeatmap ? new Set() : new Set(rooms.flatMap((room) => room.cells))}
             //saved={new Set([0,1, 2,5, 6,7])}
             selected={new Set()}
