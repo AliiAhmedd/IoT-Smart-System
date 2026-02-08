@@ -360,9 +360,13 @@ app.post("/api/appointments", async (req, res) => {
 app.post("/api/saveMapLayout", async (req, res) => {
   try {
     const { branchName, rows, columns: cols, mapName, rooms } = req.body;
+    const safeBranchName =
+      typeof branchName === "string" && branchName.trim()
+        ? branchName.trim()
+        : "Main";
     
     console.log("Incoming map layout payload:", {
-      branchName,
+      branchName: safeBranchName,
       mapName,
       rows,
       columns: cols,
@@ -391,7 +395,7 @@ app.post("/api/saveMapLayout", async (req, res) => {
       mapName: mapName.trim(),
       rows,
       columns: cols,
-      branchName: branchName.trim(),
+      branchName: safeBranchName,
     });
     const mapID = map.mapID;
 

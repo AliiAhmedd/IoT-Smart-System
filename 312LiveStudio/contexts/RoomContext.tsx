@@ -136,19 +136,17 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       setRooms(layout.rooms);
       console.log("Saving map layout to server:", layout);
       setMapDetails({ rows: layout.rows, columns: layout.columns });
-      
-      const payload = await axios.post(SERVER_URL + "/api/saveMapLayout", {
+
+      const payload = {
         rows: layout.rows,
         columns: layout.columns,
         mapName: "Default Map",
         branchName: activeBranch,
         rooms: layout.rooms,
-      });
-      
-      console.log("Sending to /api/saveMapLayout:", JSON.stringify(payload, null, 2));
-      
+      };
+
       const response = await axios.post(SERVER_URL + "/api/saveMapLayout", payload);
-      
+
       console.log("Map saved successfully:", response.data);
       
       // Reload rooms from server after save (same as appointments do)
