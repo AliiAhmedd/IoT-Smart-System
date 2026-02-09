@@ -35,9 +35,6 @@ export default function StaffLayout() {
             case 'expectedAppointments':
               iconName = focused ? 'calendar' : 'calendar-outline';
               break;
-            case 'staffWorkingHours':
-              iconName = focused ? 'time' : 'time-outline';
-              break;
             default:
               iconName = 'ellipse-outline';
           }
@@ -67,20 +64,12 @@ export default function StaffLayout() {
         }}
       />
       {isReceptionRole ? (
-        <>
-          <Tabs.Screen
-            name="expectedAppointments"
-            options={{
-              title: 'Expected Appointments',
-            }}
-          />
-          <Tabs.Screen
-            name="staffWorkingHours"
-            options={{
-              title: 'Staff Working Hours',
-            }}
-          />
-        </>
+        <Tabs.Screen
+          name="expectedAppointments"
+          options={{
+            title: 'Expected Appointments',
+          }}
+        />
       ) : null}
     </Tabs>
   );

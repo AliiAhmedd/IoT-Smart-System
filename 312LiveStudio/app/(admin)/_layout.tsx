@@ -4,24 +4,12 @@ import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Redirect } from 'expo-router';
 
-// #region agent log
-fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/(admin)/_layout.tsx:8',message:'AdminLayout module loaded',data:{moduleLoaded:true},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H3'})}).catch(()=>{});
-// #endregion agent log
-
 export default function AdminLayout() {
   const { isAuthenticated, role } = useAuth();
   const mapCreatorOptions = {
     title: "Map Creator",
     tabBarButton: () => null,
   };
-
-  // #region agent log
-  fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/(admin)/_layout.tsx:18',message:'AdminLayout render',data:{isAuthenticated,role,mapCreatorHasHref:Object.prototype.hasOwnProperty.call(mapCreatorOptions,'href'),mapCreatorHrefValue:mapCreatorOptions.href,mapCreatorHasTabBarButton:typeof mapCreatorOptions.tabBarButton === 'function',mapCreatorOptionsKeys:Object.keys(mapCreatorOptions)},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
-  // #endregion agent log
-
-  // #region agent log
-  fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/(admin)/_layout.tsx:20',message:'AdminLayout options prepared',data:{mapCreatorOptionsType:typeof mapCreatorOptions,mapCreatorHasTabBarButton:typeof mapCreatorOptions.tabBarButton === 'function',mapCreatorHrefValue:mapCreatorOptions.href},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
-  // #endregion agent log
 
   if (!isAuthenticated || role !== 'admin') {
     return <Redirect href="/(auth)/signin" />;
@@ -51,6 +39,9 @@ export default function AdminLayout() {
               break;
             case 'emergency':
               iconName = focused ? 'alert' : 'alert-circle-outline';
+              break;
+            case 'staffWorkingHours':
+              iconName = focused ? 'time' : 'time-outline';
               break;
             default:
               iconName = 'ellipse-outline';
@@ -99,7 +90,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="staffWorkingHours"
         options={{
-          href: null,
+          title: 'Staff Monitoring',
         }}
       />
       <Tabs.Screen

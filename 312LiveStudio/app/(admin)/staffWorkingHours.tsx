@@ -60,6 +60,41 @@ export default function StaffWorkingHours() {
     return "High";
   }
 
+  const generateCSV = () => {
+    const headers = ["Staff Name", "Total Working Hours", "Easy Working Hours", "Medium Working Hours", "Hard Working Hours", "Complexity"];
+    const rows = todayWorkingHours.map((staff) => [
+      staff.staffName,
+      staff.totalHours.toFixed(2),
+      (staff.lowCount / 60).toFixed(2), // Convert minutes to hours
+      (staff.mediumCount / 60).toFixed(2),
+      (staff.highCount / 60).toFixed(2),
+      complexityOfWork(staff.lowCount, staff.mediumCount, staff.highCount),
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((row) => row.join(",")),
+    ].join("\n");
+
+    const today = new Date();
+    const dateStr = today.toISOString().split("T")[0]; // YYYY-MM-DD format
+    const filename = `staff_working_hours_data_${dateStr}.csv`;
+
+    // For web platform
+    if (typeof document !== "undefined") {
+      const blob = new Blob([csvContent], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    } else {
+      // For native platforms - show alert
+      alert("CSV download is only available on web platform");
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <HelpModal
@@ -80,9 +115,14 @@ export default function StaffWorkingHours() {
           <Text style={styles.title}>Staff Work Monitoring</Text>
           <Text style={styles.branch}>{activeBranch}</Text>
         </View>
-        <Pressable onPress={() => setShowHelp(true)} style={styles.helpButton}>
-          <Ionicons name="help-circle" size={24} color="#007AFF" />
-        </Pressable>
+        <View style={styles.headerButtons}>
+          <Pressable onPress={generateCSV} style={styles.downloadButton}>
+            <Ionicons name="download" size={24} color="#fff" />
+          </Pressable>
+          <Pressable onPress={() => setShowHelp(true)} style={styles.helpButton}>
+            <Ionicons name="help-circle" size={24} color="#007AFF" />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -169,14 +209,26 @@ const styles = StyleSheet.create({
     borderBottomColor: "#e0e0e0",
   },
   title: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "bold",
     color: "#333",
   },
   branch: {
-    fontSize: 14,
+    fontSize: 16,
     color: "#666",
-    marginTop: 4,
+    marginTop: 2,
+  },
+  headerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  downloadButton: {
+    backgroundColor: "#4CAF50",
+    padding: 10,
+    borderRadius: 6,
+    justifyContent: "center",
+    alignItems: "center",
   },
   helpButton: {
     padding: 8,
@@ -191,7 +243,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   dateText: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "600",
     color: "#1976d2",
   },
@@ -202,8 +254,8 @@ const styles = StyleSheet.create({
   staffCard: {
     backgroundColor: "#fff",
     borderRadius: 8,
-    padding: 15,
-    marginBottom: 12,
+    padding: 12,
+    marginBottom: 10,
     borderLeftWidth: 4,
     borderLeftColor: "#007AFF",
     shadowColor: "#000",
@@ -216,7 +268,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 8,
   },
   staffNameContainer: {
     flexDirection: "row",
@@ -224,7 +276,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   staffName: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: "600",
     color: "#333",
   },
@@ -249,7 +301,7 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
   hoursWorked: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: "bold",
     color: "#007AFF",
   },
@@ -261,13 +313,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   difficultyLabel: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "500",
     color: "#666",
     marginRight: 8,
   },
   difficultyValue: {
-    fontSize: 14,
+    fontSize: 16,
     color: "#333",
     flex: 1,
   },

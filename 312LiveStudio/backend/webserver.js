@@ -277,6 +277,21 @@ app.post("/api/debug/clear-test-rooms", async (req, res) => {
   }
 });
 
+app.delete("/api/rooms/:roomId", async (req, res) => {
+  try {
+    const roomId = parseInt(req.params.roomId);
+    const result = await executeStatement("DELETE FROM room WHERE roomID = ?", [roomId]);
+    res.json({
+      success: true,
+      deleted: result.changes > 0,
+      roomId: roomId,
+    });
+  } catch (error) {
+    console.error("Error deleting room:", error);
+    res.status(500).json({ error: "Failed to delete room" });
+  }
+});
+
 app.get("/api/testServer", (req, res) => {
   try {
     console.log("Test Server Endpoint Hit");
@@ -285,6 +300,19 @@ app.get("/api/testServer", (req, res) => {
     res.end("Server up!");
   } catch (error) {
     res.end("Error found: ", error);
+  }
+});
+
+app.post("/api/delete-old-room", async (req, res) => {
+  try {
+    const result = await executeStatement("DELETE FROM room WHERE roomID = 70");
+    res.json({
+      success: true,
+      deleted: result.changes || 0,
+    });
+  } catch (error) {
+    console.error("Error deleting room:", error);
+    res.status(500).json({ error: "Failed to delete room" });
   }
 });
 
@@ -940,25 +968,34 @@ app.post("/api/settings/thresholds", async (req, res) => {
 app.post("/api/visitors/check-in", async (req, res) => {
   try {
     const { id: externalId, name, phoneNumber, roomId, appointmentId } = req.body || {};
+    console.log(`[Check-in] START - name: ${name}, roomId: ${roomId}, appointmentId: ${appointmentId}`);
+    
     if (!name || !roomId)
       return res.status(400).json({ error: "name and roomId are required" });
 
     const existingVisitor = await VisitorDAO.getVisitorByName(name); //looks for any existing visitor record from the database by name and returns the visitor object if they've been in the system before, or null if they're a new visitor
     const previousRoomID = existingVisitor?.currentRoomID ?? null; //stores the previous room ID of the visitor if they exist, or null if they're new or don't have a current room
+    console.log(`[Check-in] existingVisitor:`, existingVisitor ? `ID ${existingVisitor.visitorID}` : 'none', `previousRoomID: ${previousRoomID}`);
+    
     //usually the previousRoomID is the waiting area if they were sent there due to staff unavailability
     //the previous room ID allows us to update the occupancy of the waiting area room correctly when the visitor moves to their new room
 
     // If there's an appointment, check if the staff member is available
     if (appointmentId) {
+      console.log(`[Check-in] Has appointmentId: ${appointmentId}, checking staff availability...`);
       try {
         const appointment = await executeQuery(
           `SELECT appointmentID, staffID, appointmentType FROM appointments WHERE appointmentID = ?`,
           [appointmentId]
         );
         
+        console.log(`[Check-in] Appointment query result:`, appointment);
+        
         if (appointment && appointment.length > 0) {
           const app = appointment[0];
           const staffID = app.staffID;
+          
+          console.log(`[Check-in] Found appointment, staffID: ${staffID}`);
           
           // Check if the staff member is currently unavailable
           const staff = await executeQuery(
@@ -966,11 +1003,17 @@ app.post("/api/visitors/check-in", async (req, res) => {
             [staffID]
           );
           
+          console.log(`[Check-in] Staff availability check:`, staff);
+          
           if (staff && staff.length > 0 && staff[0].notAvailable === 1) {
+            console.log(`[Check-in] Staff ${staffID} is UNAVAILABLE, routing to waiting area...`);
+            
             const waitingRooms = await executeQuery(
               `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
               [WAITING_AREA_NAME]
             );
+
+            console.log(`[Check-in] Looking for waiting area, found:`, waitingRooms);
 
             if (!waitingRooms || waitingRooms.length === 0) {
               return res.status(409).json({
@@ -980,6 +1023,8 @@ app.post("/api/visitors/check-in", async (req, res) => {
             }
 
             const waitingRoom = waitingRooms[0];
+            console.log(`[Check-in] Waiting room:`, waitingRoom);
+            console.log(`[Check-in] Previous room ID:`, previousRoomID);
 
             let visitor = existingVisitor;
             if (!visitor)
@@ -989,12 +1034,16 @@ app.post("/api/visitors/check-in", async (req, res) => {
                 currentRoomID: waitingRoom.roomID,
               });
 
+            console.log(`[Check-in] Visitor updated, visitorID: ${visitor.visitorID}, currentRoomID: ${visitor.currentRoomID}`);
+
             if (previousRoomID && previousRoomID !== waitingRoom.roomID) {
-              await WardDAO.updateOccupancy(previousRoomID, false);
+              const decrementResult = await WardDAO.updateOccupancy(previousRoomID, false);
+              console.log(`[Check-in] Decremented previous room ${previousRoomID}:`, decrementResult);
             }
 
             if (!previousRoomID || previousRoomID !== waitingRoom.roomID) {
-              await WardDAO.updateOccupancy(waitingRoom.roomID, true);
+              const incrementResult = await WardDAO.updateOccupancy(waitingRoom.roomID, true);
+              console.log(`[Check-in] Incremented waiting room ${waitingRoom.roomID}:`, incrementResult);
             }
 
             const existingQueueEntry = await executeQuery(
@@ -1034,11 +1083,16 @@ app.post("/api/visitors/check-in", async (req, res) => {
         currentRoomID: roomId,
       });
 
+    console.log(`[Check-in] Visitor updated (normal), visitorID: ${visitor.visitorID}, currentRoomID: ${visitor.currentRoomID}`);
+    console.log(`[Check-in] Previous room ID:`, previousRoomID);
+
     if (previousRoomID && previousRoomID !== roomId) {
-      await WardDAO.updateOccupancy(previousRoomID, false);
+      const decrementResult = await WardDAO.updateOccupancy(previousRoomID, false);
+      console.log(`[Check-in] Decremented previous room ${previousRoomID}:`, decrementResult);
     }
 
-    await WardDAO.updateOccupancy(roomId, true);
+    const incrementResult = await WardDAO.updateOccupancy(roomId, true);
+    console.log(`[Check-in] Incremented target room ${roomId}:`, incrementResult);
     console.log(`Logging check-in: Visitor ${visitor.visitorID} (${name}) with appointmentID: ${appointmentId || 'NONE'}`);
     await VisitorDAO.logCheckIn({
       externalId,

@@ -139,7 +139,6 @@ export default function StaffManagement() {
       console.log("Staff name using: ",newStaffName);
       //const response = await axios.post(`${SERVER_URL}/api/addStaffSensor`, {staffName:newStaffName.trim()});
       //const staffID = response.data.staffID;
-      /// DEBUG
       setStaffID(5);
       console.log("Received Staff ID: ",staffID);
       setStaffIDModalVisible(true);

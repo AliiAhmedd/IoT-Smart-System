@@ -74,7 +74,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         id: v.visitorID?.toString() || v.id,
         name: v.name,
         phoneNumber: v.phoneNumber || "",
-        roomId: v.currentRoomID?.toString() || v.roomId,
+        roomId: Number(v.currentRoomID) || Number(v.roomId) || 0,
         appointmentId: v.appointmentId || v.appointmentID || undefined,
         checkInTime: new Date(),
       }));
@@ -83,7 +83,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         id: log.logID?.toString() || log.id,
         visitorName: log.visitorName,
         phoneNumber: log.phoneNumber || "",
-        roomId: log.roomID?.toString() || log.roomId,
+        roomId: Number(log.roomID) || Number(log.roomId) || 0,
         appointmentId: log.appointmentId || log.appointmentID || undefined,
         checkInTime: new Date(log.checkInTime),
         checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,

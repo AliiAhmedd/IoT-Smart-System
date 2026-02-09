@@ -32,24 +32,38 @@ export function WorkingHoursProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const { activeBranch } = useBranch();
 
-  const SERVER_URL = "http://172.20.10.2:3000"
-/*     Platform.OS === "android"
+  const SERVER_URL =
+    Platform.OS === "android"
       ? "http://10.0.2.2:3000"
-      : "http://localhost:3000"; */
+      : Platform.OS === "ios" || Platform.OS === "web"
+        ? "http://localhost:3000"
+        : "http://172.20.10.2:3000";
+
+  console.log(
+    "[WorkingHoursContext] SERVER_URL:",
+    SERVER_URL,
+    "Platform.OS:",
+    Platform.OS,
+  );
 
   const refreshWorkingHours = async () => {
     try {
       setIsLoading(true);
       setError(null);
 
-      const response = await axios.get(
-        `${SERVER_URL}/api/working-hours/today`
-      );
+      const url = `${SERVER_URL}/api/working-hours/today`;
+      console.log("[WorkingHoursContext] refreshWorkingHours GET:", url);
+      const response = await axios.get(url);
+      console.log("[WorkingHoursContext] refreshWorkingHours response:", response.data);
 
       setTodayWorkingHours(response.data || []);
     } catch (err: any) {
-      console.error("Error fetching today's working hours:", err);
-      setError(err.message || "Failed to fetch working hours");
+      console.error("[WorkingHoursContext] Error fetching today's working hours:", err?.message || err);
+      if (err?.response) {
+        console.error("[WorkingHoursContext] Response error:", err.response.data);
+        console.error("[WorkingHoursContext] Response status:", err.response.status);
+      }
+      setError(err?.message || "Failed to fetch working hours");
       setTodayWorkingHours([]);
     } finally {
       setIsLoading(false);

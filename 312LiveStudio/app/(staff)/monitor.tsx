@@ -5,13 +5,14 @@ import { useEmergency } from "@/contexts/EmergencyContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useSocket } from "@/contexts/SocketContext";
 import { useVisitors } from "@/contexts/VisitorContext";
-import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 export default function Monitor() {
-  const { activeVisitors, getVisitorsByRoom } = useVisitors();
+  const { activeVisitors, getVisitorsByRoom, loadData: loadVisitors } = useVisitors();
   const { signOut, role } = useAuth();
-  const { rooms, getRoomById, mapDetails } = useRooms();
+  const { rooms, getRoomById, mapDetails, loadRooms } = useRooms();
   const [staffRooms, setStaffRooms] = useState<
     Record<number, { roomID: number; roomName: string }>
   >({});
@@ -23,12 +24,30 @@ export default function Monitor() {
   >({});
   const { liveAlerts } = useSocket();
 
-  const SERVER_URL = "http://192.168.42.16:3000";
+  const SERVER_URL =
+    Platform.OS === "android"
+      ? "http://10.0.2.2:3000"
+      : Platform.OS === "ios" || Platform.OS === "web"
+        ? "http://localhost:3000"
+        : "http://172.20.10.2:3000";
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
   const globalAlerts = getGlobalEvents();
   const { staffLocations } = useSocket();
+
+  // Reload rooms and visitors on focus and periodically
+  useFocusEffect(
+    useCallback(() => {
+      loadRooms();
+      loadVisitors();
+      const interval = setInterval(() => {
+        loadRooms();
+        loadVisitors();
+      }, 5000);
+      return () => clearInterval(interval);
+    }, [activeBranch]),
+  );
 
   useEffect(() => {
     let isCancelled = false;

@@ -9,15 +9,19 @@ import React, {
 import { useBranch } from "./BranchContext";
 import { Platform } from "react-native";
 
-const SERVER_URL = "http://172.20.10.2:3000"
-/* const SERVER_URL =
+const SERVER_URL =
   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : Platform.OS === "ios" || Platform.OS === "web"
       ? "http://localhost:3000"
-      : "http://172.20.10.2:3000"; */
+      : "http://172.20.10.2:3000";
 
-console.log("AppointmentContext SERVER_URL:", SERVER_URL, "Platform.OS:", Platform.OS);
+console.log(
+  "[AppointmentContext] SERVER_URL:",
+  SERVER_URL,
+  "Platform.OS:",
+  Platform.OS,
+);
 
 export interface Appointment {
   id: string;
@@ -53,7 +57,7 @@ const AppointmentContext = createContext<AppointmentContextType | undefined>(und
 export function AppointmentProvider({ children }: { children: ReactNode }) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const { activeBranch } = useBranch();
-    useEffect(() => {
+  useEffect(() => {
     loadAppointments();
   }, [activeBranch]);
   const getAppointmentById = (appointmentId: string) => {
@@ -70,7 +74,7 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
     endTime: string,
   ) => {
     try {
-      await axios.post(`${SERVER_URL}/api/appointments`, {
+      const payload = {
         visitorIdOrName,
         staffIdOrName,
         title,
@@ -78,29 +82,48 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
         difficulty: difficultyLabel,
         startTime,
         endTime,
-      });
+      };
+      console.log("[AppointmentContext] addAppointment payload:", payload);
+      const response = await axios.post(
+        `${SERVER_URL}/api/appointments`,
+        payload,
+      );
+      console.log("[AppointmentContext] addAppointment response:", response.data);
       await loadAppointments();
-    } catch (error) {
-      console.error("Failed to add appointment:", error);
+    } catch (error: any) {
+      console.error("[AppointmentContext] Failed to add appointment:", error?.message || error);
+      if (error?.response) {
+        console.error("[AppointmentContext] Response error:", error.response.data);
+        console.error("[AppointmentContext] Response status:", error.response.status);
+      }
       throw error;
     }
   };
 
   const removeAppointment = async (appointmentId: string) => {
     try {
-      await axios.delete(`${SERVER_URL}/api/appointments/${appointmentId}`);
+      console.log("[AppointmentContext] removeAppointment:", appointmentId);
+      const response = await axios.delete(
+        `${SERVER_URL}/api/appointments/${appointmentId}`,
+      );
+      console.log("[AppointmentContext] removeAppointment response:", response.data);
       await loadAppointments();
-    } catch (error) {
-      console.error("Failed to remove appointment:", error);
+    } catch (error: any) {
+      console.error("[AppointmentContext] Failed to remove appointment:", error?.message || error);
+      if (error?.response) {
+        console.error("[AppointmentContext] Response error:", error.response.data);
+        console.error("[AppointmentContext] Response status:", error.response.status);
+      }
       throw error;
     }
   };
 
   const loadAppointments = async () => {
     try {
+      console.log("[AppointmentContext] loadAppointments from:", `${SERVER_URL}/api/appointments`);
       const response = await axios.get(`${SERVER_URL}/api/appointments`);
       const list = Array.isArray(response.data) ? response.data : [];
-      console.log("Loaded appointments from server:", list);
+      console.log("[AppointmentContext] Loaded appointments from server:", list);
       setAppointments(
         list.map((item) => ({
           id: String(item.appointmentID ?? item.id),
@@ -115,9 +138,13 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
           endTime: item.endTime ?? undefined,
         })),
       );
-      console.log("Mapped appointments:", list.length, "items");
-    } catch (error) {
-      console.error("Failed to load appointments:", error);
+      console.log("[AppointmentContext] Mapped appointments:", list.length, "items");
+    } catch (error: any) {
+      console.error("[AppointmentContext] Failed to load appointments:", error?.message || error);
+      if (error?.response) {
+        console.error("[AppointmentContext] Response error:", error.response.data);
+        console.error("[AppointmentContext] Response status:", error.response.status);
+      }
       setAppointments([]);
     }
   };

@@ -4,10 +4,11 @@ import { useBranch } from "@/contexts/BranchContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import Ionicons from "@expo/vector-icons/build/Ionicons";
-import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,8 +18,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Map() {
-  const { rooms,mapDetails } = useRooms();
-  const { activeVisitors, getVisitorsByRoom } = useVisitors();
+  const { rooms, mapDetails, loadRooms } = useRooms();
+  const { activeVisitors, getVisitorsByRoom, loadData: loadVisitors } = useVisitors();
   const [filteredRooms, setFilteredRooms] = useState(rooms);
   const { activeBranch } = useBranch();
   const [showHeatmap, setShowHeatmap] = useState(false);
@@ -29,7 +30,12 @@ export default function Map() {
     null,
   );
 
-  const SERVER_URL = "http://192.168.42.16:3000";
+  const SERVER_URL =
+    Platform.OS === "android"
+      ? "http://10.0.2.2:3000"
+      : Platform.OS === "ios" || Platform.OS === "web"
+        ? "http://localhost:3000"
+        : "http://172.20.10.2:3000";
   // const SERVER_URL = "http://127.0.0.1:3000";
   const [temperatureHistory, setTemperatureHistory] = useState<
     Array<{ roomID: number; roomName: string; readings: Array<{ temperature: number; createdAt: string | null; logID: number }> }>
@@ -44,6 +50,20 @@ export default function Map() {
     const size = Math.floor(mapContainerWidth / cols);
     return Math.max(24, Math.min(64, size));
   }, [mapContainerWidth, mapDetails.columns]);
+
+  // Reload rooms and visitors on focus and periodically
+  useFocusEffect(
+    useCallback(() => {
+      loadRooms();
+      loadVisitors();
+      const interval = setInterval(() => {
+        loadRooms();
+        loadVisitors();
+      }, 5000);
+      return () => clearInterval(interval);
+    }, [activeBranch]),
+  );
+
   useEffect(() => {
     setFilteredRooms(rooms);
   }, [rooms]);
@@ -230,7 +250,6 @@ export default function Map() {
       else if (ratio < 1) heatmapSummary.moreHalf += 1;
       else heatmapSummary.full += 1;
     }
-    //fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapSummary',message:'Heatmap summary',data:{totalCells,roomsCount:rooms.length,summary:heatmapSummary},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
 
   }, [showHeatmap, rooms, getVisitorsByRoom]);
 
@@ -256,9 +275,6 @@ export default function Map() {
       const room = rooms.find((r) => r.cells.includes(index));
       colors[index] = getHeatmapColor(room?.id);
     }
-    // #region agent log
-    //fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:heatmapColors',message:'Heatmap colors computed',data:{cells:Object.keys(colors).length,showHeatmap},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
-    // #endregion agent log
     return colors;
   }, [showHeatmap, rooms, getVisitorsByRoom]);
 
@@ -307,9 +323,6 @@ export default function Map() {
               ]}
               onPress={() => {
                 setShowHeatmap((prev) => !prev);
-                // #region agent log
-                fetch('http://127.0.0.1:7243/ingest/2048ce62-32fd-4474-b911-49bf71d2a9e3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'map.tsx:toggleHeatmap',message:'Heatmap toggled',data:{next:!showHeatmap},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H3'})}).catch(()=>{});
-                // #endregion agent log
               }}
             >
               <Text style={styles.heatmapToggleText}>
