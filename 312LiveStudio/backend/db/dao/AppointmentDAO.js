@@ -5,9 +5,13 @@ const StaffDAO = require("./StaffDAO");
 class AppointmentDAO {
   static async listAppointments() {
     return await executeQuery(
-      `SELECT appointmentID, visitorID, staffID, roomID, appointmentDate, duration, appointmentType, status
-       FROM appointments
-       ORDER BY appointmentDate DESC`, // this orders by most recent appointments first
+      `SELECT a.appointmentID, a.visitorID, a.staffID, a.roomID, a.appointmentDate, a.duration, a.appointmentType, a.status,
+              a.startTime, a.endTime,
+              v.name as visitorName, s.name as staffName
+       FROM appointments a
+       LEFT JOIN visitors v ON a.visitorID = v.visitorID
+       LEFT JOIN staff s ON a.staffID = s.staffID
+       ORDER BY a.appointmentDate DESC`, 
     );
   }
 
@@ -75,6 +79,7 @@ class AppointmentDAO {
     title,
     durationMinutes,
     startTime,
+    endTime,
   }) {
     const visitor = await this.findVisitor(visitorIdOrName);
     const staff = await this.findStaff(staffIdOrName);
@@ -82,10 +87,12 @@ class AppointmentDAO {
     const durationValue = Number(durationMinutes);
     const duration = Number.isFinite(durationValue) && durationValue > 0 ? durationValue : 30;
 
-    const parsed = Date.parse(startTime);
-    const appointmentDate = Number.isNaN(parsed)
-      ? new Date().toISOString()
-      : new Date(parsed).toISOString();
+    // Parse startTime - keep as-is (user input), don't convert to ISO
+    const startTimeValue = startTime && startTime.trim() ? startTime.trim() : null;
+    const endTimeValue = endTime && endTime.trim() ? endTime.trim() : null;
+
+    // appointmentDate is for backwards compatibility, use startTime as primary
+    const appointmentDate = startTimeValue || new Date().toISOString();
 
     // Validate and normalize appointmentType
     const validTypes = ['Low', 'Medium', 'High'];
@@ -113,21 +120,23 @@ class AppointmentDAO {
 
     const result = await executeStatement(
       `INSERT INTO appointments (
-        visitorID, staffID, roomID, appointmentDate, duration, appointmentType
-      ) VALUES (?, ?, ?, ?, ?, ?)`
+        visitorID, staffID, roomID, appointmentDate, startTime, endTime, duration, appointmentType
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       ,
       [
         visitor.visitorID,
         staff.staffID,
         null,
         appointmentDate,
+        startTimeValue,
+        endTimeValue,
         duration,
         appointmentType,
       ],
     );
 
     const created = await executeQuery(
-      `SELECT appointmentID, visitorID, staffID, roomID, appointmentDate, duration, appointmentType, status
+      `SELECT appointmentID, visitorID, staffID, roomID, appointmentDate, startTime, endTime, duration, appointmentType, status
        FROM appointments WHERE appointmentID = ?`,
       [result.lastInsertRowId],
     );

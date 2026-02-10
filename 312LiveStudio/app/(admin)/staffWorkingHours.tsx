@@ -103,10 +103,8 @@ export default function StaffWorkingHours() {
         title="Staff Work Monitoring"
         lines={[
           "This page displays staff working hours for today.",
-          "Hours worked: Total time from check-in to check-out for each visitor they treated",
-          "Difficulty breakdown: Number of appointments at each difficulty level",
           "Complexity is a measure of the overall challenge of the work done today by a staff member",
-          "It is computed by weighting the hours in each difficulty level and dividing them by the total number of hours.",
+          "It is computed by weighting the hours in each difficulty level and dividing them by the total number of hours a staff member has worked throughout a day.",
         ]}
       />
 
