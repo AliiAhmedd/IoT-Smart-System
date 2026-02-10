@@ -48,12 +48,14 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
   
-  const SERVER_URL =
+/*   const SERVER_URL =
     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://localhost:3000"
-        : "http://172.20.10.2:3000";
+        : "http://172.20.10.2:3000"; */
+const SERVER_IP  = process.env.SERVERIP;
+const SERVER_URL = `http://${SERVER_IP}`;
   //const SERVER_URL = 'http://127.0.0.1:3000';
   //const SERVER_URL = "http://172.20.10.2:3000";
 

@@ -18,6 +18,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 
 //const SERVER_URL = "http://172.20.10.2:3000";
 const SERVER_URL = "http://127.0.0.1:3000";
@@ -225,6 +226,12 @@ export default function StaffManagement() {
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
           <Text style={styles.title}>Human Resources</Text>
+          <Pressable
+            style={styles.monitoringBtn}
+            onPress={() => router.push("/(admin)/staffWorkingHours")}
+          >
+            <Text style={styles.addButtonText}>Monitoring</Text>
+          </Pressable>
           <Pressable
             style={styles.addButton}
             onPress={() => setModalVisible(true)}
@@ -487,6 +494,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#2069f1",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 8,
+  },
+  monitoringBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f12020",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
