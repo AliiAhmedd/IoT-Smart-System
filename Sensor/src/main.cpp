@@ -35,8 +35,11 @@ void loop() {
       // Scan closest router
       RouterInfo router = networkManager.scanClosestRouter();
 
+      SensorData r = readingsManager.read();
       // Send staff data
       networkManager.sendStaffData(menuManager.getStaffID(), router);
+      networkManager.sendStaffSensorInfo(
+          menuManager.getStaffID(), readingsManager.getBatteryLevel(), router);
 
       Serial.println("Staff data sent!");
       Serial.println("Closest router: " + router.ssid +
@@ -51,6 +54,8 @@ void loop() {
       // Send room data
       networkManager.sendRoomData(menuManager.getRoomNumber(), r.temperature,
                                   r.humidity, r.pressure, r.alarmTriggered);
+      networkManager.sendRoomSensorInfo(menuManager.getRoomNumber(),
+                                        readingsManager.getBatteryLevel());
     }
   }
 }
