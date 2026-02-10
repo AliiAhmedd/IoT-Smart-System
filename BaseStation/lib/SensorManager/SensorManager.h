@@ -5,6 +5,13 @@
 #include <ArduinoJson.h>
 #include <map>
 
+struct SensorInfo {
+  String type;
+  int battery;
+  String location;
+  unsigned long lastUpdate;
+};
+
 // Room-mode sensor info
 struct RoomSensorInfo {
   float temperature;
@@ -28,6 +35,7 @@ class SensorManager {
 private:
   std::map<String, RoomSensorInfo> roomSensors;   // keyed by sensor ID
   std::map<String, StaffSensorInfo> staffSensors; // keyed by sensor ID
+  std::map<String, SensorInfo> sensors;           // keyed by sensor ID
   unsigned long timeoutMs;
 
 public:
@@ -48,9 +56,14 @@ public:
     String mode = doc["mode"] | "unknown";
 
     unsigned long now = millis();
+    SensorInfo s;
+
+    s.battery = doc["battery"];
+    s.lastUpdate = now;
 
     if (mode == "roomMode") {
       RoomSensorInfo info;
+
       info.roomID = doc["roomID"];
       info.temperature = doc["temperature"];
       info.humidity = doc["humidity"];
@@ -58,6 +71,9 @@ public:
       info.location = doc["location"] | "unknown";
       info.alarm = doc["alarmTriggered"].as<int>() != 0;
       info.lastUpdate = now;
+
+      s.type = "Patient Sensor";
+      s.location = doc["roomID"] | "unknown";
 
       roomSensors[sensorID] = info;
       Serial.print("Updated room sensor: ");
@@ -71,12 +87,19 @@ public:
       info.rssi = doc["rssi"];
       info.lastUpdate = now;
 
+      s.type = "Staff Sensor: " + String(info.staffID);
+      // the router then will be converted into an actual location aka room in
+      // the app to know where the staff member is
+      s.location = doc["closestRouter"] | "unknown";
+
       staffSensors[sensorID] = info;
       Serial.print("Updated staff sensor: ");
       Serial.println(sensorID);
     } else {
       Serial.println("Unknown mode in JSON");
     }
+    sensors[sensorID] = s;
+    Serial.println("Sensor added to manager ", sensorID);
   }
 
   // Remove sensors that haven't updated within timeout
@@ -142,6 +165,20 @@ public:
       Serial.println(info.rssi);
       Serial.print(" Last Update: ");
       Serial.println(info.lastUpdate);
+    }
+
+    Serial.println("---- All Sensors ----");
+    for (const auto &pair : sensors) {
+      Serial.print("ID: ");
+      Serial.println(pair.first);
+      Serial.print(" Type: ");
+      Serial.println(pair.second.type);
+      Serial.print(" Battery: ");
+      Serial.println(pair.second.battery);
+      Serial.print(" Location: ");
+      Serial.println(pair.second.location);
+      Serial.print(" Last Update: ");
+      Serial.println(pair.second.lastUpdate);
     }
   }
 
