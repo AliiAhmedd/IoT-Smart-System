@@ -286,7 +286,7 @@ export default function AdminDashboard() {
         const data = await res.json();
         setSensors(data || []);
       } catch (err) {
-        console.error("Failed to fetch sensors:", err);
+        console.log("Failed to fetch sensors:", err);
       } finally {
         setSensorLoading(false);
       }
@@ -294,7 +294,7 @@ export default function AdminDashboard() {
 
     loadSensors();
 
-    const interval = setInterval(loadSensors, 5000); // refresh every 5s
+    const interval = setInterval(loadSensors, 20000); // refresh every 20s
     return () => clearInterval(interval);
   }, []);
 
