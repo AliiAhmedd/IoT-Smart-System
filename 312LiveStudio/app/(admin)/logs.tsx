@@ -11,29 +11,33 @@ export default function VisitorLogs() {
   const [filterRoom, setFilterRoom] = useState('');
 
   // Combine active visitors (as logs) with completed logs
-  const allLogs = [
+  const allLogs = visitorLogs;/* [
     ...activeVisitors.map((v: any) => ({
       id: v.id,
-      visitorName: v.name,
+      visitorName: v.name || "No Name Found",
       phoneNumber: v.phoneNumber,
       roomId: v.roomId,
       checkInTime: v.checkInTime,
       checkOutTime: null as Date | null,
       duration: undefined as number | undefined,
     })),
-    ...visitorLogs,
-  ];
+    
+  ]; */
+  // removed ...visitorLogs,
   //console.log("All Logs:", allLogs);
   // Filter logs
+  console.log("Filtering logs now:");
   const filteredLogs = allLogs.filter((log) => {
-    const matchesSearch =
-      log.visitorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.roomId.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRoom = !filterRoom || log.roomId === filterRoom;
+    const visitorName = (log.visitorName ?? "").toLowerCase();
+    const room = String(log.roomId ?? "").toLowerCase();
+    const query = searchQuery.toLowerCase();
+
+  const matchesSearch = visitorName.includes(query) || room.includes(query);
+
+    const matchesRoom = !filterRoom || String(log.roomId) === filterRoom;
     console.log("Filtering log:", log, "Matches Search:", matchesSearch, "Matches Room:", matchesRoom);
     return matchesSearch && matchesRoom;
   });
-
   // Get unique rooms for filter
   const uniqueRooms = Array.from(
     new Set([...activeVisitors.map((v: any) => v.roomId), ...visitorLogs.map((l: any) => l.roomId)])

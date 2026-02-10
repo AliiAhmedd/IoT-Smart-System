@@ -85,7 +85,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         payload,
       );
 
-      console.log("[RoomContext] loadRooms response:", response.data);
+      //console.log("[RoomContext] loadRooms response:", response.data);
       const wards = response.data.wards || [];
       const mappedRooms = wards.map((ward: any) => {
         return {
@@ -153,6 +153,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       
       // Reload rooms from server after save (same as appointments do)
       await loadRooms();
+      console.log("Room Loaded");
     } catch (error: any) {
       console.log("[RoomContext] Server URL = ", SERVER_URL);
       console.error("[RoomContext] Error saving map:", error?.message || error);

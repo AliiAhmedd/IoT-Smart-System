@@ -10,7 +10,7 @@ export interface User {
 
 export interface Visitor {
   id: number;
-  name: string;
+  visitorName: string;
   phoneNumber: string;
   roomId: number;
   appointmentId?: string;

@@ -34,7 +34,7 @@ const WAITING_AREA_NAME = "Waiting Area";
 initializeDatabase().catch((error) => {
   console.error("Database initialization failed:", error);
 });
-console.log("🔥 WEB SERVER FILE LOADED");
+console.log("WEB SERVER FILE LOADED");
 
 //const hostname = "127.0.0.1";
 // going to test for mobile running on 0.0.0.0
@@ -960,6 +960,7 @@ app.get("/api/visitors/logs", async (req, res) => {
       LIMIT 100
       `,
     );
+    console.log("[Server /LOGS] res:",logs);
     return res.json(logs);
   } catch (error) {
     console.error("Error fetching visitor logs:", error);
@@ -1059,7 +1060,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
       appointmentId,
     } = req.body || {};
     console.log(
-      `[Check-in] START - name: ${name}, roomId: ${roomId}, appointmentId: ${appointmentId}`,
+      `[Check-in] START - name: ${name}, phone number: ${phoneNumber} roomId: ${roomId}, appointmentId: ${appointmentId}`,
     );
 
     if (!name || !roomId)
@@ -1199,13 +1200,17 @@ app.post("/api/visitors/check-in", async (req, res) => {
     }
 
     let visitor = existingVisitor;
-    if (!visitor)
+    if (!visitor) // if not a existing visitor
       visitor = await VisitorDAO.createVisitor({ name, currentRoomID: roomId });
     else
-      visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
-        currentRoomID: roomId,
-      });
+      {
+        visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
+          currentRoomID: roomId,
+        });
+      } // set to room id
 
+
+      // ACTUALLY CHECKIN PART
     console.log(
       `[Check-in] Visitor updated (normal), visitorID: ${visitor.visitorID}, currentRoomID: ${visitor.currentRoomID}`,
     );
@@ -1228,7 +1233,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
       incrementResult,
     );
     console.log(
-      `Logging check-in: Visitor ${visitor.visitorID} (${name}) with appointmentID: ${appointmentId || "NONE"}`,
+      `Logging check-in: Visitor ${visitor.visitorID} (${name}) phone num: ${phoneNumber} with appointmentID: ${appointmentId || "NONE"}`,
     );
     await VisitorDAO.logCheckIn({
       externalId,
@@ -1310,7 +1315,7 @@ app.post("/api/visitors/check-out", async (req, res) => {
 
     let visitor = null;
     if (name) visitor = await VisitorDAO.getVisitorByName(name);
-
+    console.log("Checking out visitor - ID:",visitor.visitorID);
     if (visitor) {
       const previousRoomID = visitor.currentRoomID;
       await VisitorDAO.checkOut(visitor.visitorID);

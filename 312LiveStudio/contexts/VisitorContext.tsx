@@ -75,30 +75,31 @@ const SERVER_URL = `http://${SERVER_IP}`;
 
       const activeData = activeResponse.data.map((v: any) => ({
         id: v.visitorID?.toString() || v.id,
-        name: v.name,
-        phoneNumber: v.phoneNumber || "",
+        name: v.name ,
+        phoneNumber: v.phoneNumber || "No Number Provided",
         roomId: Number(v.currentRoomID) || Number(v.roomId) || 0,
         appointmentId: v.appointmentId || v.appointmentID || undefined,
-        checkInTime: new Date(),
+        checkInTime: v.checkInTime ? new Date(v.checkInTime) : "N/A",
       }));
 
       const logsData = logsResponse.data.map((log: any) => ({
         id: log.logID?.toString() || log.id,
         visitorName: log.visitorName,
-        phoneNumber: log.phoneNumber || "",
+        phoneNumber: log.phoneNumber || "No Number Provided",
         roomId: Number(log.roomID) || Number(log.roomId) || 0,
         appointmentId: log.appointmentId || log.appointmentID || undefined,
         checkInTime: new Date(log.checkInTime),
         checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,
         duration: log.duration || 0,
       }));
-
-      setActiveVisitors(activeData);
+      // change from active to logs
       setVisitorLogs(logsData);
+      setActiveVisitors(logsData);
+
     } catch (error) {
       console.error("Error loading visitor data:", error);
-      setActiveVisitors([]);
-      setVisitorLogs([]);
+      //setActiveVisitors([]); Dont need to clear on error.
+      //setVisitorLogs([]);
     } finally {
       setIsLoading(false);
     }
@@ -129,6 +130,7 @@ const SERVER_URL = `http://${SERVER_IP}`;
     roomId: number,
     appointmentId?: string,
   ) => {
+    console.log("[CHECKIN] CALLED on visitor context with vals: ",name,"Number:",phoneNumber,"roomID:",roomId);
     const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     console.log('Checking in visitor:', {
       externalId,
@@ -138,7 +140,7 @@ const SERVER_URL = `http://${SERVER_IP}`;
       appointmentId,
     });
     try {
-      console.log("Sending check-in to server");
+      console.log("Sending check-in to server - num = ",phoneNumber);
       await axios.post(`${SERVER_URL}/api/visitors/check-in`, {
         id: externalId,
         name,
@@ -170,7 +172,7 @@ const clearLogs = async () => {
     try {
       await axios.post(`${SERVER_URL}/api/visitors/check-out`, {
         id: visitor.id,
-        name: visitor.name,
+        name: visitor.visitorName,
       });
       // Refresh data from backend
       await loadData();
@@ -181,7 +183,9 @@ const clearLogs = async () => {
   };
 
   const getActiveVisitors = () => {
-    return activeVisitors;
+    return visitorLogs.filter(
+      (log) => log.checkOutTime === null
+    );
   };
 
   const getVisitorLogs = () => {
@@ -191,7 +195,9 @@ const clearLogs = async () => {
   };
 
   const getVisitorsByRoom = (roomId: number) => {
-    return activeVisitors.filter((v) => v.roomId === roomId);
+    // switch from activeVisitors to visitor logs
+    const active = getActiveVisitors();
+    return active.filter((v) => v.roomId === roomId);
   };
 
   return (

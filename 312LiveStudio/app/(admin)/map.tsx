@@ -413,7 +413,7 @@ export default function Map() {
                     <View style={styles.visitorsList}>
                       {roomVisitors.map((visitor) => (
                         <Text key={visitor.id} style={styles.visitorName}>
-                          {visitor.name}
+                          {visitor.visitorName}
                         </Text>
                       ))}
                     </View>
