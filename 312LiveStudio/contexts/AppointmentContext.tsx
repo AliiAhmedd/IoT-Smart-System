@@ -9,13 +9,15 @@ import React, {
 import { useBranch } from "./BranchContext";
 import { Platform } from "react-native";
 
-const SERVER_URL =
+/* const SERVER_URL =
   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : Platform.OS === "ios" || Platform.OS === "web"
       ? "http://localhost:3000"
       : "http://172.20.10.2:3000";
-
+ */
+const SERVER_IP  = process.env.SERVERIP;
+const SERVER_URL = `http://${SERVER_IP}`;
 console.log(
   "[AppointmentContext] SERVER_URL:",
   SERVER_URL,

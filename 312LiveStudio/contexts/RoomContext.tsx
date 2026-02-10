@@ -10,14 +10,17 @@ import React, {
 import { Platform } from "react-native";
 import { useBranch } from "./BranchContext";
 
-const SERVER_URL =
+/* const SERVER_URL =
   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : Platform.OS === "ios"
       ? "http://localhost:3000"
       : Platform.OS === "web"
         ? "http://localhost:3000"
-        : "http://172.20.10.2:3000";
+        : "http://172.20.10.2:3000"; */
+//const SERVER_URL = "http://172.20.10.2:3000"; // work for DEMO
+const SERVER_IP  = process.env.SERVERIP;
+const SERVER_URL = `http://${SERVER_IP}`;
 
 export interface Room {
   id: number;
