@@ -89,10 +89,14 @@ function DualLineChart({
   series,
   width,
   height = 140,
+  minValue,
+  maxValue,
 }: {
   series: LineSeries[];
   width: number;
   height?: number;
+  minValue?: number;
+  maxValue?: number;
 }) {
   const visibleSeries = series.filter(
     (item) => item.visible && item.values.length > 0,
@@ -106,8 +110,8 @@ function DualLineChart({
   }
 
   const allValues = visibleSeries.flatMap((item) => item.values);
-  const minValue = Math.min(...allValues);
-  const maxValue = Math.max(...allValues);
+  const min = minValue ?? Math.min(...allValues);
+  const max = maxValue ?? Math.max(...allValues);
 
   return (
     <View style={[styles.lineChart, { width, height }]}>
@@ -116,8 +120,8 @@ function DualLineChart({
           item.values,
           width,
           height,
-          minValue,
-          maxValue,
+          min,
+          max,
         );
         return points.map((point, index) => {
           if (index === 0) return null;
@@ -252,6 +256,7 @@ export default function AdminDashboard() {
   const [timeRange, setTimeRange] = useState<"1d" | "7d" | "14d" | "1m">("14d");
   const [showTemperatureLine, setShowTemperatureLine] = useState(true);
   const [showOccupancyLine, setShowOccupancyLine] = useState(true);
+  const [temperatureUnit, setTemperatureUnit] = useState<"C" | "F">("C");
   const [chartWidth, setChartWidth] = useState(0);
   const [thresholds, setThresholds] = useState({
     occupancyPercent: 85,
@@ -388,6 +393,97 @@ export default function AdminDashboard() {
         : occupancySeries.labels;
     return pickAxisLabels(baseLabels);
   }, [showTemperatureLine, temperatureSeries.labels, occupancySeries.labels]);
+
+  const chartHeight = 220;
+  const convertTemperature = (value: number) =>
+    temperatureUnit === "F" ? value * 1.8 + 32 : value;
+  const chartSeries = useMemo(
+    () => [
+      {
+        id: "temperature",
+        label: "Temperature",
+        color: "#ef4444",
+        values: temperatureSeries.values.map(convertTemperature),
+        visible: showTemperatureLine,
+      },
+      {
+        id: "occupancy",
+        label: "Occupancy",
+        color: "#2069f1",
+        values: occupancySeries.values,
+        visible: showOccupancyLine,
+      },
+    ],
+    [
+      occupancySeries.values,
+      showOccupancyLine,
+      showTemperatureLine,
+      temperatureSeries.values,
+      temperatureUnit,
+    ],
+  );
+
+  const chartRange = useMemo(() => {
+    const visible = chartSeries.filter(
+      (item) => item.visible && item.values.length > 0,
+    );
+    if (visible.length === 0) return null;
+    const allValues = visible.flatMap((item) => item.values);
+    let min = Math.min(...allValues);
+    let max = Math.max(...allValues);
+    if (min === max) {
+      min -= 1;
+      max += 1;
+    }
+    return { min, max };
+  }, [chartSeries]);
+
+  const yAxisTitle = useMemo(() => {
+    if (showTemperatureLine && showOccupancyLine) {
+      return `Value (°${temperatureUnit} / visits)`;
+    }
+    if (showTemperatureLine) {
+      return `Temperature (°${temperatureUnit})`;
+    }
+    return "Visits";
+  }, [showTemperatureLine, showOccupancyLine, temperatureUnit]);
+
+  const yAxisTicks = useMemo(() => {
+    if (!chartRange) return [];
+    const tickCount = 5;
+    const span = chartRange.max - chartRange.min || 1;
+    const useDecimals = showTemperatureLine && !showOccupancyLine;
+    return Array.from({ length: tickCount }, (_, index) => {
+      const value =
+        chartRange.max - (index / (tickCount - 1)) * span;
+      return useDecimals ? value.toFixed(1) : Math.round(value).toString();
+    });
+  }, [chartRange, showTemperatureLine, showOccupancyLine]);
+
+  const timeRangeDescriptor = useMemo(() => {
+    switch (timeRange) {
+      case "1d":
+        return "per day";
+      case "7d":
+        return "per week";
+      case "14d":
+        return "per 14 days";
+      case "1m":
+        return "per month";
+      default:
+        return "";
+    }
+  }, [timeRange]);
+
+  const chartTitle = useMemo(() => {
+    if (showTemperatureLine && showOccupancyLine) {
+      return `Occupancy & Temperature Trends (${timeRangeDescriptor})`;
+    }
+    if (showTemperatureLine) {
+      return `Temperature Trends (${timeRangeDescriptor})`;
+    }
+    return `Occupancy Trends (${timeRangeDescriptor})`;
+  }, [showTemperatureLine, showOccupancyLine, timeRangeDescriptor]);
 
   const csvLabels = useMemo(() => {
     const baseLabels =
@@ -753,38 +849,79 @@ export default function AdminDashboard() {
             <Text style={styles.errorText}>{historicalError}</Text>
           ) : (
             <>
-              <View
-                style={styles.chartWrapper}
-                onLayout={(event: LayoutChangeEvent) => {
-                  setChartWidth(event.nativeEvent.layout.width);
-                }}
-              >
-                <DualLineChart
-                  width={chartWidth}
-                  series={[
-                    {
-                      id: "temperature",
-                      label: "Temperature",
-                      color: "#ef4444",
-                      values: temperatureSeries.values,
-                      visible: showTemperatureLine,
-                    },
-                    {
-                      id: "occupancy",
-                      label: "Occupancy",
-                      color: "#2069f1",
-                      values: occupancySeries.values,
-                      visible: showOccupancyLine,
-                    },
+              <Text style={styles.chartTitle}>{chartTitle}</Text>
+              <View style={styles.unitToggleRow}>
+                <Pressable
+                  style={[
+                    styles.unitToggleButton,
+                    temperatureUnit === "C" ? styles.unitToggleButtonActive : null,
                   ]}
-                />
-              </View>
-              <View style={styles.xAxisRow}>
-                {axisLabels.map((item) => (
-                  <Text key={`x-${item.index}`} style={styles.xAxisLabel}>
-                    {item.label}
+                  onPress={() => setTemperatureUnit("C")}
+                >
+                  <Text
+                    style={[
+                      styles.unitToggleText,
+                      temperatureUnit === "C" ? styles.unitToggleTextActive : null,
+                    ]}
+                  >
+                    °C
                   </Text>
-                ))}
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.unitToggleButton,
+                    temperatureUnit === "F" ? styles.unitToggleButtonActive : null,
+                  ]}
+                  onPress={() => setTemperatureUnit("F")}
+                >
+                  <Text
+                    style={[
+                      styles.unitToggleText,
+                      temperatureUnit === "F" ? styles.unitToggleTextActive : null,
+                    ]}
+                  >
+                    °F
+                  </Text>
+                </Pressable>
+              </View>
+              <View style={styles.chartBody}>
+                <Text style={styles.yAxisLabel}>{yAxisTitle}</Text>
+                <View
+                  style={[
+                    styles.yAxisTicks,
+                    { height: chartHeight },
+                  ]}
+                >
+                  {yAxisTicks.map((tick, index) => (
+                    <Text key={`y-${index}`} style={styles.yAxisTickLabel}>
+                      {tick}
+                    </Text>
+                  ))}
+                </View>
+                <View style={styles.chartContent}>
+                  <View
+                    style={styles.chartWrapper}
+                    onLayout={(event: LayoutChangeEvent) => {
+                      setChartWidth(event.nativeEvent.layout.width);
+                    }}
+                  >
+                    <DualLineChart
+                      width={chartWidth}
+                      height={chartHeight}
+                      minValue={chartRange?.min}
+                      maxValue={chartRange?.max}
+                      series={chartSeries}
+                    />
+                  </View>
+                  <View style={styles.xAxisRow}>
+                    {axisLabels.map((item) => (
+                      <Text key={`x-${item.index}`} style={styles.xAxisLabel}>
+                        {item.label}
+                      </Text>
+                    ))}
+                  </View>
+                  <Text style={styles.xAxisTitle}>Time</Text>
+                </View>
               </View>
               <View style={styles.legendRow}>
                 <View style={styles.legendItem}>
@@ -794,7 +931,9 @@ export default function AdminDashboard() {
                       { backgroundColor: "#ef4444" },
                     ]}
                   />
-                  <Text style={styles.legendLabel}>Temperature</Text>
+                  <Text style={styles.legendLabel}>
+                    Temperature (°{temperatureUnit})
+                  </Text>
                 </View>
                 <View style={styles.legendItem}>
                   <View
@@ -1101,6 +1240,59 @@ const styles = StyleSheet.create({
   chartWrapper: {
     width: "100%",
   },
+  chartTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#111827",
+    marginBottom: 8,
+  },
+  unitToggleRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+  },
+  unitToggleButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "#f1f5f9",
+  },
+  unitToggleButtonActive: {
+    backgroundColor: "#dbeafe",
+  },
+  unitToggleText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#64748b",
+  },
+  unitToggleTextActive: {
+    color: "#1d4ed8",
+  },
+  chartBody: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  chartContent: {
+    flex: 1,
+  },
+  yAxisLabel: {
+    fontSize: 10,
+    color: "#94a3b8",
+    marginRight: 4,
+    width: 80,
+    textAlign: "center",
+    flexShrink: 0,
+    transform: [{ rotate: "-90deg" }],
+  },
+  yAxisTicks: {
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    marginRight: 8,
+  },
+  yAxisTickLabel: {
+    fontSize: 10,
+    color: "#94a3b8",
+  },
   xAxisRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1109,6 +1301,12 @@ const styles = StyleSheet.create({
   xAxisLabel: {
     fontSize: 10,
     color: "#94a3b8",
+  },
+  xAxisTitle: {
+    fontSize: 11,
+    color: "#94a3b8",
+    textAlign: "center",
+    marginTop: 4,
   },
   lineChart: {
     position: "relative",

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 interface BranchContextType {
@@ -12,7 +13,6 @@ const SERVER_IP  = process.env.SERVERIP;
 const SERVER_URL = `http://${SERVER_IP}`;
 const BranchContext = createContext<BranchContextType | undefined>(undefined);
 
-const BRANCHES_KEY = '@branches';
 const ACTIVE_BRANCH_KEY = '@active_branch';
 const DEFAULT_BRANCH = 'Main';
 
@@ -27,12 +27,16 @@ export function BranchProvider({ children }: { children: ReactNode }) {
 
   const loadBranches = async () => {
     try {
-      console.log("Loading branches from storage");
-      const savedBranches = await AsyncStorage.getItem(BRANCHES_KEY);
-      const savedActive = await AsyncStorage.getItem(ACTIVE_BRANCH_KEY);
+      console.log("Loading branches from server");
+      const response = await axios.get(`${SERVER_URL}/api/branches`);
+      const serverBranches: string[] = Array.isArray(response.data?.branches)
+        ? response.data.branches
+        : [];
 
-      const parsedBranches: string[] = savedBranches ? JSON.parse(savedBranches) : [DEFAULT_BRANCH];
-      const uniqueBranches = Array.from(new Set(parsedBranches.map((b) => b.trim()).filter(Boolean)));
+      const savedActive = await AsyncStorage.getItem(ACTIVE_BRANCH_KEY);
+      const uniqueBranches = Array.from(
+        new Set(serverBranches.map((b) => String(b).trim()).filter(Boolean)),
+      );
 
       if (uniqueBranches.length === 0) {
         uniqueBranches.push(DEFAULT_BRANCH);
@@ -51,13 +55,6 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const persistBranches = async (nextBranches: string[], nextActive?: string) => {
-    await AsyncStorage.setItem(BRANCHES_KEY, JSON.stringify(nextBranches));
-    if (nextActive) {
-      await AsyncStorage.setItem(ACTIVE_BRANCH_KEY, nextActive);
-    }
-  };
-
   const addBranch = async (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) {
@@ -67,10 +64,18 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       return { success: false, error: 'Branch already exists' };
     }
 
-    const nextBranches = [...branches, trimmed];
-    setBranches(nextBranches);
-    await persistBranches(nextBranches);
-    return { success: true };
+    try {
+      await axios.post(`${SERVER_URL}/api/branches`, { name: trimmed });
+      const nextBranches = [...branches, trimmed];
+      setBranches(nextBranches);
+      return { success: true };
+    } catch (error: any) {
+      if (error?.response?.status === 409) {
+        return { success: false, error: 'Branch already exists' };
+      }
+      console.error('Error creating branch:', error);
+      return { success: false, error: 'Failed to create branch' };
+    }
   };
 
   const setActiveBranch = async (name: string) => {

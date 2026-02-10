@@ -20,6 +20,7 @@ const {
   AnalyticsDAO,
   SettingsDAO,
   WorkingHoursDAO,
+  BranchDAO,
 } = require("./db/dao");
 
 const sensorInfoStore = new Map();
@@ -395,6 +396,41 @@ app.post("/api/appointments", async (req, res) => {
   }
 });
 
+// Branches
+app.get("/api/branches", async (req, res) => {
+  try {
+    let branches = await BranchDAO.getAllBranches();
+    if (branches.length === 0) {
+      await BranchDAO.addBranch("Main");
+      branches = ["Main"];
+    }
+    res.json({ branches });
+  } catch (error) {
+    console.error("Error loading branches:", error);
+    res.status(500).json({ error: "Failed to load branches" });
+  }
+});
+
+app.post("/api/branches", async (req, res) => {
+  try {
+    const { name } = req.body || {};
+    const trimmed = typeof name === "string" ? name.trim() : "";
+    if (!trimmed) {
+      return res.status(400).json({ error: "Branch name is required" });
+    }
+
+    const result = await BranchDAO.addBranch(trimmed);
+    if (!result.changes) {
+      return res.status(409).json({ error: "Branch already exists" });
+    }
+
+    res.status(201).json({ name: trimmed });
+  } catch (error) {
+    console.error("Error creating branch:", error);
+    res.status(500).json({ error: "Failed to create branch" });
+  }
+});
+
 // Rooms & Map
 app.post("/api/saveMapLayout", async (req, res) => {
   try {
@@ -429,6 +465,8 @@ app.post("/api/saveMapLayout", async (req, res) => {
     if (!Array.isArray(rooms)) {
       return res.status(400).json({ error: "rooms must be an array" });
     }
+
+    await BranchDAO.addBranch(safeBranchName);
 
     const map = await MapDAO.createMap({
       mapName: mapName.trim(),
