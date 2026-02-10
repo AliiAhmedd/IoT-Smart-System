@@ -29,9 +29,11 @@ export interface Appointment {
   date: string;
   duration: string;
   staffId: string;
+  staffName?: string;
   roomId: string;
   difficulty: number;
   visitorId?: string;
+  visitorName?: string;
   startTime?: string;
   endTime?: string;
 }
@@ -131,9 +133,11 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
           date: item.appointmentDate ?? "",
           duration: String(item.duration ?? ""),
           staffId: String(item.staffID ?? item.staffId ?? ""),
+          staffName: item.staffName ?? item.staff ?? undefined,
           roomId: String(item.roomID ?? item.roomId ?? ""),
           difficulty: item.appointmentType ?? item.difficulty ?? "Low",
           visitorId: item.visitorID ? String(item.visitorID) : undefined,
+          visitorName: item.visitorName ?? item.visitor ?? undefined,
           startTime: item.startTime ?? undefined,
           endTime: item.endTime ?? undefined,
         })),
