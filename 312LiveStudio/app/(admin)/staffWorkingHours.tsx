@@ -22,10 +22,10 @@ export default function StaffWorkingHours() {
     refreshWorkingHours();
     const interval = setInterval(() => {
       refreshWorkingHours();
-    }, 10000);
+    }, 1000000);
 
     return () => clearInterval(interval);
-  }, [activeBranch, refreshWorkingHours]);
+  }, [activeBranch]); // removed on refresh working hours as constantly recall itself.
 
   //format today's date
   const today = new Date();

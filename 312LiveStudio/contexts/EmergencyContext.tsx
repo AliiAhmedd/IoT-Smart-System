@@ -2,7 +2,7 @@ import React, { createContext, ReactNode, useContext, useMemo, useState } from '
 
 export type EmergencyCategory = 'core' | 'medical' | 'security';
 export type EmergencyScope = 'branch' | 'global';
-const SERVER_IP  = process.env.SERVERIP;
+const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
 const SERVER_URL = `http://${SERVER_IP}`;
 export interface EmergencyEvent {
   id: string;

@@ -28,7 +28,7 @@ type StaffContextValue = {
 const StaffContext = createContext<StaffContextValue | null>(null);
 //const SERVER_URL = "http://172.20.10.2:3000";
 //const SERVER_URL = "http://127.0.0.1:3000";
-const SERVER_IP  = process.env.SERVERIP;
+const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
 const SERVER_URL = `http://${SERVER_IP}`;
 export function StaffProvider({ children }: { children: React.ReactNode }) {
   const [staff, setStaff] = useState<Staff[]>([]);

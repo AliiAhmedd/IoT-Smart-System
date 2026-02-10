@@ -8,7 +8,7 @@ interface BranchContextType {
   addBranch: (name: string) => Promise<{ success: boolean; error?: string }>;
   setActiveBranch: (name: string) => Promise<void>;
 }
-const SERVER_IP  = process.env.SERVERIP;
+const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
 const SERVER_URL = `http://${SERVER_IP}`;
 const BranchContext = createContext<BranchContextType | undefined>(undefined);
 

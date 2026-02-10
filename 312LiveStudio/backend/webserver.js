@@ -27,6 +27,7 @@ const WAITING_AREA_NAME = "Waiting Area";
 initializeDatabase().catch((error) => {
   console.error("Database initialization failed:", error);
 });
+console.log("🔥 WEB SERVER FILE LOADED");
 
 //const hostname = "127.0.0.1";
 // going to test for mobile running on 0.0.0.0
@@ -524,6 +525,7 @@ app.get("/api/roomTemperature/:roomID", async (req, res) => {
 app.get("/api/temperature/history", async (req, res) => {
   try {
     const branchName = req.query.branchName;
+    console.log("Branch Name temp history: ",branchName);
     if (!branchName) {
       return res.status(400).json({ error: "branchName is required" });
     }

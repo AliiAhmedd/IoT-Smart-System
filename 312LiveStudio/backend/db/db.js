@@ -6,6 +6,7 @@ const DB_KEY  = process.env.DB_KEY;
 if (!DB_KEY) throw new Error("DB_KEY not set");
 
 const DB = DB_PATH;//path.join(__dirname, 'hospital.db');
+console.log("[DB.js] DB Path Running: ",DB_PATH);
 let database = null;
 
 

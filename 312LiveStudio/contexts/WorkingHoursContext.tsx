@@ -38,9 +38,10 @@ export function WorkingHoursProvider({ children }: { children: ReactNode }) {
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://localhost:3000"
         : "http://172.20.10.2:3000"; */
-const SERVER_IP  = process.env.SERVERIP;
+//const SERVER_IP  = process.env.SERVERIP;
+const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
+console.log("Server IP: ",SERVER_IP);
 const SERVER_URL = `http://${SERVER_IP}`;
-//const SERVER_URL = "http://172.20.10.2:3000"; // work for DEMO
   console.log(
     "[WorkingHoursContext] SERVER_URL:",
     SERVER_URL,
