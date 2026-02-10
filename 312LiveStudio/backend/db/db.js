@@ -109,6 +109,8 @@ function getSchema() {
         staffID INTEGER NOT NULL,
         roomID INTEGER,
         appointmentDate DATETIME NOT NULL,
+        startTime TEXT,
+        endTime TEXT,
         duration INTEGER DEFAULT 30,
         appointmentType TEXT,
         status TEXT DEFAULT 'scheduled' CHECK(status IN ('scheduled', 'in-progress', 'completed', 'cancelled', 'no-show')),
@@ -180,6 +182,7 @@ async function initializeDatabase() {
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
     await ensureWorkingHoursSchema(db);
+    await ensureAppointmentsColumns(db);
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
 
@@ -251,6 +254,35 @@ async function ensureStaffColumns(db) {
   }
   if (!existing.has("notAvailable")) {
     await addColumn("notAvailable INTEGER DEFAULT 0");
+  }
+}
+
+async function ensureAppointmentsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(appointments)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (definition) => {
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE appointments ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  if (!existing.has("startTime")) {
+    await addColumn("startTime TEXT");
+  }
+  if (!existing.has("endTime")) {
+    await addColumn("endTime TEXT");
   }
 }
 

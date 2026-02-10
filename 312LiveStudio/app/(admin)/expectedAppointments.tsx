@@ -47,6 +47,15 @@ export default function ExpectedAppointments() {
 
   const difficulty = useMemo(() => deriveDifficulty(title), [title]);
 
+  //format today's date
+  const today = new Date();
+  const formattedDate = today.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
   const resetForm = () => {
     setVisitorIdOrName("");
     setStaffIdOrName("");
@@ -104,15 +113,19 @@ export default function ExpectedAppointments() {
       </View>
 
       <ScrollView style={styles.scrollView}>
+        <View style={styles.dateSection}>
+          <Text style={styles.dateText}>Date: {formattedDate}</Text>
+        </View>
+
         {appointments.length > 0 ? (
           appointments.map((appointment) => (
             <View key={appointment.id} style={styles.card}>
               <Text style={styles.cardTitle}>{appointment.name}</Text>
               <Text style={styles.cardDetail}>
-                Visitor ID: {appointment.visitorId}
+                Visitor: {appointment.visitorName || appointment.visitorId || "Unknown"}
               </Text>
               <Text style={styles.cardDetail}>
-                Staff ID: {appointment.staffId}
+                Staff: {appointment.staffName || appointment.staffId || "Unknown"}
               </Text>
               <Text style={styles.cardDetail}>
                 Duration: {appointment.duration} minutes
@@ -121,10 +134,7 @@ export default function ExpectedAppointments() {
                 Difficulty: {deriveDifficulty(appointment.name || "")}
               </Text>
               <Text style={styles.cardDetail}>
-                Start: {formatDateTime(appointment.startTime || appointment.date)}
-              </Text>
-              <Text style={styles.cardDetail}>
-                End: {appointment.endTime || computeEndTime(appointment.startTime || appointment.date, appointment.duration)}
+                Start Time: {formatDateTime(appointment.startTime || appointment.date)}
               </Text>
               <Pressable
                 style={styles.removeButton}
@@ -248,13 +258,24 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    padding: 16,
+  },
+  dateSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: "#e3f2fd",
+    marginBottom: 10,
+  },
+  dateText: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#1976d2",
   },
   card: {
     backgroundColor: "#fff",
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
+    marginHorizontal: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -289,6 +310,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: "#999",
     marginTop: 40,
+    marginHorizontal: 16,
     fontStyle: "italic",
   },
   modalOverlay: {
