@@ -1,4 +1,5 @@
 #pragma once
+#include "BatteryReading.h"
 #include "ClimateReading.h"
 #include <Arduino.h>
 #include <WiFi.h>
@@ -26,9 +27,11 @@ public:
   ReadingsManager();
   void setup();
   SensorData read(); // unified method to get all sensor info
+  float getBatteryLevel();
 
 private:
   ClimateReading climate;
+  BatteryReading battery;
   int getRSSI();         // helper to get Wi-Fi signal
   String getClosestAP(); // helper to detect strongest AP
 };

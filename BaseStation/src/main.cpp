@@ -5,7 +5,7 @@
 
 const char *ssid = "BasestationAP";
 const char *password = "12345678";
-const char *frontendHost = "192.168.42.16";
+const char *frontendHost = "192.168.42.17";
 
 bool OFFLINE = false;
 
@@ -36,14 +36,20 @@ void handleSensorEndpoint() {
   sensorManager.handleSensorData(jsonData);
   sensorManager.printSensors();
 
-  Serial.println(alarm == 0 ? "Alarm cleared" : "Alarm triggered");
+  if (mode == "roomMode") {
+    Serial.println(alarm ? "Alarm triggered" : "Alarm cleared");
+  }
 
   if (!OFFLINE) {
 
     HTTPClient http;
     String url = "";
 
-    if (mode == "roomMode") {
+    if (mode == "sensorInfo") {
+
+      url = "http://" + String(frontendHost) + ":3000/api/sensorInfo";
+
+    } else if (mode == "roomMode") {
 
       if (alarm) {
         Serial.println("Alarm triggered");
@@ -58,6 +64,7 @@ void handleSensorEndpoint() {
       url = "http://" + String(frontendHost) + ":3000/api/roomEntered";
 
     } else {
+
       Serial.println("Unknown mode, skipping forwarding");
       server.send(400, "text/plain", "Unknown mode");
       return;
@@ -65,9 +72,12 @@ void handleSensorEndpoint() {
 
     http.begin(url);
     http.addHeader("Content-Type", "application/json");
+
     int responseCode = http.POST(jsonData);
+
     Serial.print("Forward Response: ");
     Serial.println(responseCode);
+
     http.end();
   }
 
@@ -88,4 +98,7 @@ void setup() {
   server.begin();
 }
 
-void loop() { server.handleClient(); }
+void loop() {
+  server.handleClient();
+  sensorManager.cleanupSensors();
+}
