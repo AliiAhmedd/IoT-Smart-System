@@ -69,6 +69,7 @@ async function getClosestStaffToAlarm(roomID) {
   if (!map) return [];
   const cols = map.columns;
 
+  // the RoomDAO is not defined
   const alarmRoom = await RoomDAO.getRoomById(roomID);
   if (!alarmRoom) return [];
 
