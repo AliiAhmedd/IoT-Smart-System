@@ -9,6 +9,7 @@ const LocationDAO = require('./LocationDAO');
 const AnalyticsDAO = require('./AnalyticsDAO');
 const SettingsDAO = require('./SettingsDAO');
 const WorkingHoursDAO = require('./WorkingHoursDAO');
+const BranchDAO = require('./BranchDAO');
 
 module.exports = {
   MapDAO,
@@ -21,5 +22,6 @@ module.exports = {
   AnalyticsDAO,
   SettingsDAO,
   WorkingHoursDAO,
-  SettingsDAO
+  SettingsDAO,
+  BranchDAO
 };

@@ -76,7 +76,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     try {
       const payload = {
         mapID: mapID || 0,
-        branchName: activeBranch,
+        branchName: normalizedBranch,
       };
       console.log("[RoomContext] loadRooms request:", payload);
 

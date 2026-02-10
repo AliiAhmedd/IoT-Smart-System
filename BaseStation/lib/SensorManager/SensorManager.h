@@ -5,6 +5,13 @@
 #include <ArduinoJson.h>
 #include <map>
 
+struct SensorInfo {
+  String type;
+  int battery;
+  String location;
+  unsigned long lastUpdate;
+};
+
 // Room-mode sensor info
 struct RoomSensorInfo {
   float temperature;
@@ -28,6 +35,7 @@ class SensorManager {
 private:
   std::map<String, RoomSensorInfo> roomSensors;   // keyed by sensor ID
   std::map<String, StaffSensorInfo> staffSensors; // keyed by sensor ID
+  std::map<String, SensorInfo> sensors;           // keyed by sensor ID
   unsigned long timeoutMs;
 
 public:
@@ -49,8 +57,25 @@ public:
 
     unsigned long now = millis();
 
+    if (mode == "sensorInfo") {
+
+      SensorInfo s;
+
+      s.type = doc["sensorCategory"] | "unknown";
+      s.battery = doc["battery"] | 0;
+      s.location = doc["location"] | "unknown";
+      s.lastUpdate = now;
+
+      sensors[sensorID] = s;
+
+      Serial.print("Updated generic sensor: ");
+      Serial.println(sensorID);
+      return;
+    }
+
     if (mode == "roomMode") {
       RoomSensorInfo info;
+
       info.roomID = doc["roomID"];
       info.temperature = doc["temperature"];
       info.humidity = doc["humidity"];
@@ -142,6 +167,20 @@ public:
       Serial.println(info.rssi);
       Serial.print(" Last Update: ");
       Serial.println(info.lastUpdate);
+    }
+
+    Serial.println("---- All Sensors ----");
+    for (const auto &pair : sensors) {
+      Serial.print("ID: ");
+      Serial.println(pair.first);
+      Serial.print(" Type: ");
+      Serial.println(pair.second.type);
+      Serial.print(" Battery: ");
+      Serial.println(pair.second.battery);
+      Serial.print(" Location: ");
+      Serial.println(pair.second.location);
+      Serial.print(" Last Update: ");
+      Serial.println(pair.second.lastUpdate);
     }
   }
 
