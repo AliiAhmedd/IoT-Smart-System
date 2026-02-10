@@ -43,6 +43,7 @@ void handleSensorEndpoint() {
     HTTPClient http;
     String url = "";
 
+    url = "http://" + String(frontendHost) + ":3000/api/sensorInfo";
     if (mode == "roomMode") {
 
       if (alarm) {
