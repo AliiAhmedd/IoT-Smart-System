@@ -56,10 +56,22 @@ public:
     String mode = doc["mode"] | "unknown";
 
     unsigned long now = millis();
-    SensorInfo s;
 
-    s.battery = doc["battery"];
-    s.lastUpdate = now;
+    if (mode == "sensorInfo") {
+
+      SensorInfo s;
+
+      s.type = doc["sensorCategory"] | "unknown";
+      s.battery = doc["battery"] | 0;
+      s.location = doc["location"] | "unknown";
+      s.lastUpdate = now;
+
+      sensors[sensorID] = s;
+
+      Serial.print("Updated generic sensor: ");
+      Serial.println(sensorID);
+      return;
+    }
 
     if (mode == "roomMode") {
       RoomSensorInfo info;
@@ -71,9 +83,6 @@ public:
       info.location = doc["location"] | "unknown";
       info.alarm = doc["alarmTriggered"].as<int>() != 0;
       info.lastUpdate = now;
-
-      s.type = "Patient Sensor";
-      s.location = doc["roomID"] | "unknown";
 
       roomSensors[sensorID] = info;
       Serial.print("Updated room sensor: ");
@@ -87,19 +96,12 @@ public:
       info.rssi = doc["rssi"];
       info.lastUpdate = now;
 
-      s.type = "Staff Sensor: " + String(info.staffID);
-      // the router then will be converted into an actual location aka room in
-      // the app to know where the staff member is
-      s.location = doc["closestRouter"] | "unknown";
-
       staffSensors[sensorID] = info;
       Serial.print("Updated staff sensor: ");
       Serial.println(sensorID);
     } else {
       Serial.println("Unknown mode in JSON");
     }
-    sensors[sensorID] = s;
-    Serial.println("Sensor added to manager ", sensorID);
   }
 
   // Remove sensors that haven't updated within timeout
