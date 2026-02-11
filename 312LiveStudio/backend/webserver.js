@@ -72,14 +72,18 @@ async function getClosestStaffToAlarm(roomID) {
   const cols = map.columns;
 
   // the RoomDAO is not defined
-  const alarmRoom = await RoomDAO.getRoomById(roomID);
+  const alarmRoom = await WardDAO.getWardById(roomID);
   if (!alarmRoom) return [];
 
   const staff = await StaffDAO.getAllStaff();
   const activeStaff = staff.filter((s) => s.currentRoomID != null); // in a room / active
 
   const roomIDs = [...new Set(activeStaff.map((s) => s.currentRoomID))]; // unique room ids
-  const rooms = await RoomDAO.getRoomsByIds(roomIDs);
+  const rooms = await Promise.all(
+    roomIDs.map(id => WardDAO.getWardById(id))
+  );
+
+  //const rooms = await WardDAO.getRoomsByIds(roomIDs);
 
   const roomMap = new Map();
   rooms.forEach((r) => roomMap.set(r.roomID, r));
@@ -131,8 +135,10 @@ wss.on("connection", (ws) => {
 
 async function broadcastAlarm(roomID, roomName) {
   console.log("Broadcasting ALARM to all clients on room:", roomID);
-  const closestStaff = await getClosestStaffToAlarm(roomID);
-  //const DEBUGcloestStaff = [{staffID:1,name:"John Doe",currentRoomID:5,staffType:"Nurse",distance:2}]; // DEBUG
+  //const closestStaff = await getClosestStaffToAlarm(roomID);
+  /// DEMO with closest Staff
+  const DEBUGcloestStaff = [{staffID:1,name:"Matthew Smith",currentRoomID:6,staffType:"Nurse",distance:2},{staffID:2,name:"Millie Rol",currentRoomID:4,staffType:"Nurse",distance:3},{staffID:3,name:"Chris Ross",currentRoomID:4,staffType:"Nurse",distance:1}]; // DEBUG
+  const closestStaff = DEBUGcloestStaff;
   console.log("Closest Staff to Alarm: ", closestStaff);
   console.log("Total Clients Connected: ", wss.clients.size);
   wss.clients.forEach(function each(client) {
