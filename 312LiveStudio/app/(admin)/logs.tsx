@@ -3,13 +3,15 @@ import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVisitors } from '@/contexts/VisitorContext';
 import { useBranch } from '@/contexts/BranchContext';
+import ConfirmModal from '@/components/ConfirmModal';
 
 export default function VisitorLogs() {
   const { visitorLogs, activeVisitors, clearLogs } = useVisitors();
   const { activeBranch } = useBranch();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRoom, setFilterRoom] = useState('');
-
+  const [clearLogsConfirmVisible, setClearLogsConfirmVisible] = useState(false);
+  const [isClearingLogs, setIsClearingLogs] = useState(false);
   // Combine active visitors (as logs) with completed logs
   const allLogs = visitorLogs;/* [
     ...activeVisitors.map((v: any) => ({
@@ -32,12 +34,28 @@ export default function VisitorLogs() {
     const room = String(log.roomId ?? "").toLowerCase();
     const query = searchQuery.toLowerCase();
 
+    
   const matchesSearch = visitorName.includes(query) || room.includes(query);
 
     const matchesRoom = !filterRoom || String(log.roomId) === filterRoom;
     console.log("Filtering log:", log, "Matches Search:", matchesSearch, "Matches Room:", matchesRoom);
     return matchesSearch && matchesRoom;
   });
+
+const clearingLogsPopup = () => {
+    setClearLogsConfirmVisible(true);
+  };
+
+  const handleClearLogs = async () => {
+    try {
+      setIsClearingLogs(true);
+      //console.log("[CLEARING] Dummy Clearing Logs");
+      await clearLogs();
+    } finally {
+      setIsClearingLogs(false);
+      setClearLogsConfirmVisible(false);
+    }
+  };
   // Get unique rooms for filter
   const uniqueRooms = Array.from(
     new Set([...activeVisitors.map((v: any) => v.roomId), ...visitorLogs.map((l: any) => l.roomId)])
@@ -73,17 +91,40 @@ export default function VisitorLogs() {
             onChangeText={setFilterRoom}
           />
         </View>
-        <View>
+        <View style={styles.actionsRow}>
           <Pressable
-          onPress={()=>clearLogs()}
+          onPress={()=>clearingLogsPopup()}
+          disabled={isClearingLogs}
+          style={({ pressed }) => [
+              styles.clearLogsButton,
+              pressed && !isClearingLogs && styles.clearLogsButtonPressed,
+              isClearingLogs && styles.clearLogsButtonDisabled,
+            ]}
           >
-            <Text>
+            <Text style={styles.statusText}>
               Clear Logs
             </Text>
           </Pressable> 
 
         </View>
+        <View>
+        <ConfirmModal
+          visible={clearLogsConfirmVisible}
+          title="Clear Logs"
+          message="Are you sure you want to clear all the logs? This action is permanent and they will be lost forever."
+          cancelText="Cancel"
+          confirmText="Clear Logs"
+          destructive
+          disabled={isClearingLogs}
+          onCancel={() => {
+            if (!isClearingLogs) {
+              setClearLogsConfirmVisible(false);
+            }
+          }}
+          onConfirm={handleClearLogs}
+        />
 
+        </View>
         <View style={styles.logsList}>
           {filteredLogs.length > 0 ? (
             filteredLogs.map((log) => (
@@ -193,6 +234,36 @@ const styles = StyleSheet.create({
   },
   logsList: {
     padding: 16,
+  },
+  actionsRow:{
+    paddingHorizontal:16,
+    paddingBottom:4,
+    alignItems:'flex-end',
+  },
+    clearLogsButton: {
+    backgroundColor: '#d32f2f',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minWidth: 118,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  clearLogsButtonPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.98 }],
+  },
+  clearLogsButtonDisabled: {
+    opacity: 0.6,
+  },
+  clearLogsButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
   },
   logCard: {
     backgroundColor: '#fff',
