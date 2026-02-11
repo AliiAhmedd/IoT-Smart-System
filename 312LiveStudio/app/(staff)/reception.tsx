@@ -38,8 +38,8 @@ export default function Reception() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roomId, setRoomId] = useState("");
   const [appointmentId, setAppointmentId] = useState("");
-  const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(
-    null,
+  const [selectedVisitorId, setSelectedVisitorId] = useState<number>(
+    0,
   );
   const [roomDropdownVisible, setRoomDropdownVisible] = useState(false);
   const [appointmentDropdownVisible, setAppointmentDropdownVisible] = useState(false);
@@ -139,13 +139,14 @@ export default function Reception() {
     }
 
     try {
-      await checkOut(parseInt(selectedVisitorId));
+      console.log("Check out ID:",selectedVisitorId);
+      await checkOut(selectedVisitorId);
       // Reload visitor data to update room occupancy
       await loadData();
       await refreshWorkingHours();
       await loadRooms();
       showAlert("Success", "Visitor checked out successfully");
-      setSelectedVisitorId(null);
+      setSelectedVisitorId(0);
     } catch (error) {
       showAlert("Error", "Failed to check out visitor");
     }
@@ -361,10 +362,10 @@ export default function Reception() {
         
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Check Out Visitor</Text>
-          {activeVisitors.length > 0 ? (
+          {getActiveVisitors().length > 0 ? (
             <>
               <ScrollView style={styles.visitorList}>
-                {activeVisitors.map((visitor) => (
+                {getActiveVisitors().map((visitor) => (
                   <Pressable
                     key={visitor.id}
                     style={[

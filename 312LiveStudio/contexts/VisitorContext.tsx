@@ -74,7 +74,7 @@ const SERVER_URL = `http://${SERVER_IP}`;
       ]);
 
       const activeData = activeResponse.data.map((v: any) => ({
-        id: v.visitorID?.toString() || v.id,
+        id: v.visitorID || v.id,
         name: v.name ,
         phoneNumber: v.phoneNumber || "No Number Provided",
         roomId: Number(v.currentRoomID) || Number(v.roomId) || 0,
@@ -83,7 +83,7 @@ const SERVER_URL = `http://${SERVER_IP}`;
       }));
 
       const logsData = logsResponse.data.map((log: any) => ({
-        id: log.logID?.toString() || log.id,
+        id: log.logID || log.id, // remove toString
         visitorName: log.visitorName,
         phoneNumber: log.phoneNumber || "No Number Provided",
         roomId: Number(log.roomID) || Number(log.roomId) || 0,
@@ -166,7 +166,10 @@ const clearLogs = async () => {
   }
 }
   const checkOut = async (visitorId: number) => {
+    
     const visitor = activeVisitors.find((v) => v.id === visitorId);
+    console.log("Active Visitors: ",activeVisitors);
+    console.log("Visitor:",visitor);
     if (!visitor) return;
 
     try {
@@ -174,6 +177,7 @@ const clearLogs = async () => {
         id: visitor.id,
         name: visitor.visitorName,
       });
+      console.log("[VIS Context] Checked Out - Post Completed");
       // Refresh data from backend
       await loadData();
     } catch (err) {

@@ -1309,13 +1309,17 @@ app.post("/api/visitors/check-in", async (req, res) => {
 
 app.post("/api/visitors/check-out", async (req, res) => {
   try {
-    const { id: externalId, name } = req.body || {};
-    if (!name && !externalId)
+    const { id, name } = req.body || {};
+    const externalId = id;
+    console.log("ID: ",id,"Name:",name)
+    if (!name && !id)
       return res.status(400).json({ error: "external id or name is required" });
 
     let visitor = null;
-    if (name) visitor = await VisitorDAO.getVisitorByName(name);
-    console.log("Checking out visitor - ID:",visitor.visitorID);
+    if (name){ visitor = await VisitorDAO.getVisitorByName(name);}
+
+    console.log("Checking out visitor - ID:",visitor.visitorID, "Name: ",visitor.name);
+
     if (visitor) {
       const previousRoomID = visitor.currentRoomID;
       await VisitorDAO.checkOut(visitor.visitorID);
@@ -1328,10 +1332,12 @@ app.post("/api/visitors/check-out", async (req, res) => {
         [visitor.visitorID],
       );
 
-      await VisitorDAO.logCheckOut({
-        externalId,
+      const res = await VisitorDAO.logCheckOut({
+        externalId:externalId,
         visitorID: visitor.visitorID,
       });
+      if(res){console.log("Checkout successful");}
+      
 
       // Log working hours if we have an appointment
       if (checkInLog && checkInLog.length > 0) {
@@ -1440,7 +1446,7 @@ app.post("/api/visitors/check-out", async (req, res) => {
         }
       }
     } else {
-      await VisitorDAO.logCheckOut({ externalId, visitorID: null });
+      await VisitorDAO.logCheckOut({ externalId:externalId, visitorID: externalId });
     }
 
     return res.json({ success: true });

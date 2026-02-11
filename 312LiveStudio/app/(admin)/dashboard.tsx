@@ -242,7 +242,7 @@ function downloadCsv(filename: string, csv: string) {
 
 export default function AdminDashboard() {
   const { user, signOut } = useAuth();
-  const { activeVisitors, visitorLogs } = useVisitors();
+  const { activeVisitors, visitorLogs,getActiveVisitors } = useVisitors();
   const { rooms } = useRooms();
   const { activeBranch, branches, setActiveBranch } = useBranch();
   const [occupancyTrends, setOccupancyTrends] = useState<{
@@ -277,7 +277,7 @@ export default function AdminDashboard() {
   const [sensorLoading, setSensorLoading] = useState(true);
 
   const totalRooms = rooms.length;
-  const activeRooms = new Set(activeVisitors.map((v) => v.roomId)).size;
+  const activeRooms = new Set(getActiveVisitors().map((v) => v.roomId)).size;
   const totalStaff = 5; // From user data
   useEffect(() => {
     const loadSensors = async () => {
@@ -629,7 +629,7 @@ export default function AdminDashboard() {
 
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{activeVisitors.length}</Text>
+            <Text style={styles.statValue}>{getActiveVisitors().length}</Text>
             <Text style={styles.statLabel}>Active Visitors</Text>
           </View>
 
@@ -681,8 +681,8 @@ export default function AdminDashboard() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Currently Active Visitors</Text>
-          {activeVisitors.length > 0 ? (
-            activeVisitors.map((visitor) => (
+          {getActiveVisitors().length > 0 ? (
+            getActiveVisitors().map((visitor) => (
               <View key={visitor.id} style={styles.visitorItem}>
                 <Text style={styles.visitorName}>{visitor.visitorName}</Text>
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>

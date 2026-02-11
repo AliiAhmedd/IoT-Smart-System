@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 export default function Monitor() {
-  const { activeVisitors, getVisitorsByRoom, loadData: loadVisitors } = useVisitors();
+  const { activeVisitors, getVisitorsByRoom,getActiveVisitors, loadData: loadVisitors } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, mapDetails, loadRooms } = useRooms();
   const [staffRooms, setStaffRooms] = useState<
@@ -295,8 +295,8 @@ export default function Monitor() {
         {/* Current Visitors List */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Current Visitors</Text>
-          {activeVisitors.length > 0 ? (
-            activeVisitors.map((visitor) => {
+          {getActiveVisitors().length > 0 ? (
+            getActiveVisitors().map((visitor) => {
               const room = getRoomById(visitor.roomId);
               return (
                 <View key={visitor.id} style={styles.visitorCard}>
