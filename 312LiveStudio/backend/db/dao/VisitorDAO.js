@@ -163,9 +163,10 @@ class VisitorDAO {
     await executeStatement(sql, []);
   }
   static async logCheckOut({ externalId, visitorID }) {
-    const whereClause = externalId ? 'externalId = ?' : 'visitorID = ?';
-    const idValue = externalId ? externalId : visitorID;
-
+    //const whereClause = externalId ? 'externalId = ?' : 'visitorID = ?';
+    const whereClause = 'visitorID = ?';
+    //const idValue = externalId ? externalId : visitorID;
+    const idValue = visitorID
     const openLog = await executeQuery(
       `SELECT logID, checkInTime FROM visitor_logs WHERE ${whereClause} AND checkOutTime IS NULL ORDER BY logID DESC LIMIT 1`,
       [idValue]
@@ -186,6 +187,7 @@ class VisitorDAO {
       WHERE logID = ?
     `;
     await executeStatement(sql, [checkOutTime.toISOString(), duration, logID]);
+    console.log("Logging Checkout :",externalId , "Visitor: ",visitorID);
     return true;
   }
 

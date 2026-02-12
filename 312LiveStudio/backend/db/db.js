@@ -6,6 +6,7 @@ const DB_KEY  = process.env.DB_KEY;
 if (!DB_KEY) throw new Error("DB_KEY not set");
 
 const DB = DB_PATH;//path.join(__dirname, 'hospital.db');
+console.log("[DB.js] DB Path Running: ",DB_PATH);
 let database = null;
 
 
@@ -42,6 +43,11 @@ function openDatabase() {
 
 function getSchema() {
   return `
+    CREATE TABLE IF NOT EXISTS branches (
+        branchID INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        createdAt DATETIME NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS maps (
         mapID INTEGER PRIMARY KEY AUTOINCREMENT,
         mapName TEXT NOT NULL,
@@ -446,6 +452,7 @@ async function resetDatabase() { // drops all tables and re-initializes the data
       DROP TABLE IF EXISTS staff;
       DROP TABLE IF EXISTS room;
       DROP TABLE IF EXISTS maps;
+      DROP TABLE IF EXISTS branches;
     `;
     
     const statements = dropStatements

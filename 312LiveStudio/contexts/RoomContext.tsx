@@ -10,14 +10,17 @@ import React, {
 import { Platform } from "react-native";
 import { useBranch } from "./BranchContext";
 
-const SERVER_URL =
+/* const SERVER_URL =
   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : Platform.OS === "ios"
       ? "http://localhost:3000"
       : Platform.OS === "web"
         ? "http://localhost:3000"
-        : "http://172.20.10.2:3000";
+        : "http://172.20.10.2:3000"; */
+//const SERVER_URL = "http://172.20.10.2:3000"; // work for DEMO
+const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
+const SERVER_URL = `http://${SERVER_IP}`;
 
 export interface Room {
   id: number;
@@ -73,7 +76,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     try {
       const payload = {
         mapID: mapID || 0,
-        branchName: activeBranch,
+        branchName: normalizedBranch,
       };
       console.log("[RoomContext] loadRooms request:", payload);
 
@@ -82,7 +85,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         payload,
       );
 
-      console.log("[RoomContext] loadRooms response:", response.data);
+      //console.log("[RoomContext] loadRooms response:", response.data);
       const wards = response.data.wards || [];
       const mappedRooms = wards.map((ward: any) => {
         return {
@@ -150,6 +153,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       
       // Reload rooms from server after save (same as appointments do)
       await loadRooms();
+      console.log("Room Loaded");
     } catch (error: any) {
       console.log("[RoomContext] Server URL = ", SERVER_URL);
       console.error("[RoomContext] Error saving map:", error?.message || error);

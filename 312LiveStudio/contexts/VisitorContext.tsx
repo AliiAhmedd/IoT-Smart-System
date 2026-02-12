@@ -48,12 +48,15 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
   
-  const SERVER_URL =
+/*   const SERVER_URL =
     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://localhost:3000"
-        : "http://172.20.10.2:3000";
+        : "http://172.20.10.2:3000"; */
+//const SERVER_IP  = process.env.SERVERIP;
+const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
+const SERVER_URL = `http://${SERVER_IP}`;
   //const SERVER_URL = 'http://127.0.0.1:3000';
   //const SERVER_URL = "http://172.20.10.2:3000";
 
@@ -71,31 +74,32 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       ]);
 
       const activeData = activeResponse.data.map((v: any) => ({
-        id: v.visitorID?.toString() || v.id,
-        name: v.name,
-        phoneNumber: v.phoneNumber || "",
+        id: v.visitorID || v.id,
+        name: v.name ,
+        phoneNumber: v.phoneNumber || "No Number Provided",
         roomId: Number(v.currentRoomID) || Number(v.roomId) || 0,
         appointmentId: v.appointmentId || v.appointmentID || undefined,
-        checkInTime: new Date(),
+        checkInTime: v.checkInTime ? new Date(v.checkInTime) : "N/A",
       }));
 
       const logsData = logsResponse.data.map((log: any) => ({
-        id: log.logID?.toString() || log.id,
+        id: log.logID || log.id, // remove toString
         visitorName: log.visitorName,
-        phoneNumber: log.phoneNumber || "",
+        phoneNumber: log.phoneNumber || "No Number Provided",
         roomId: Number(log.roomID) || Number(log.roomId) || 0,
         appointmentId: log.appointmentId || log.appointmentID || undefined,
         checkInTime: new Date(log.checkInTime),
         checkOutTime: log.checkOutTime ? new Date(log.checkOutTime) : null,
         duration: log.duration || 0,
       }));
-
-      setActiveVisitors(activeData);
+      // change from active to logs
       setVisitorLogs(logsData);
+      setActiveVisitors(logsData);
+
     } catch (error) {
       console.error("Error loading visitor data:", error);
-      setActiveVisitors([]);
-      setVisitorLogs([]);
+      //setActiveVisitors([]); Dont need to clear on error.
+      //setVisitorLogs([]);
     } finally {
       setIsLoading(false);
     }
@@ -126,6 +130,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     roomId: number,
     appointmentId?: string,
   ) => {
+    console.log("[CHECKIN] CALLED on visitor context with vals: ",name,"Number:",phoneNumber,"roomID:",roomId);
     const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     console.log('Checking in visitor:', {
       externalId,
@@ -135,7 +140,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       appointmentId,
     });
     try {
-      console.log("Sending check-in to server");
+      console.log("Sending check-in to server - num = ",phoneNumber);
       await axios.post(`${SERVER_URL}/api/visitors/check-in`, {
         id: externalId,
         name,
@@ -161,14 +166,18 @@ const clearLogs = async () => {
   }
 }
   const checkOut = async (visitorId: number) => {
+    
     const visitor = activeVisitors.find((v) => v.id === visitorId);
+    console.log("Active Visitors: ",activeVisitors);
+    console.log("Visitor:",visitor);
     if (!visitor) return;
 
     try {
       await axios.post(`${SERVER_URL}/api/visitors/check-out`, {
         id: visitor.id,
-        name: visitor.name,
+        name: visitor.visitorName,
       });
+      console.log("[VIS Context] Checked Out - Post Completed");
       // Refresh data from backend
       await loadData();
     } catch (err) {
@@ -178,7 +187,9 @@ const clearLogs = async () => {
   };
 
   const getActiveVisitors = () => {
-    return activeVisitors;
+    return visitorLogs.filter(
+      (log) => log.checkOutTime === null
+    );
   };
 
   const getVisitorLogs = () => {
@@ -188,7 +199,9 @@ const clearLogs = async () => {
   };
 
   const getVisitorsByRoom = (roomId: number) => {
-    return activeVisitors.filter((v) => v.roomId === roomId);
+    // switch from activeVisitors to visitor logs
+    const active = getActiveVisitors();
+    return active.filter((v) => v.roomId === roomId);
   };
 
   return (
