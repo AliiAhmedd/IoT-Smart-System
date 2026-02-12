@@ -19,7 +19,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Map() {
   const { rooms, mapDetails, loadRooms } = useRooms();
-  const { activeVisitors, getVisitorsByRoom, loadData: loadVisitors } = useVisitors();
+  const {
+    activeVisitors,
+    getVisitorsByRoom,
+    loadData: loadVisitors,
+  } = useVisitors();
   const [filteredRooms, setFilteredRooms] = useState(rooms);
   const { activeBranch } = useBranch();
   const [showHeatmap, setShowHeatmap] = useState(false);
@@ -38,9 +42,19 @@ export default function Map() {
         : "http://172.20.10.2:3000";
   // const SERVER_URL = "http://127.0.0.1:3000";
   const [temperatureHistory, setTemperatureHistory] = useState<
-    Array<{ roomID: number; roomName: string; readings: Array<{ temperature: number; createdAt: string | null; logID: number }> }>
+    Array<{
+      roomID: number;
+      roomName: string;
+      readings: Array<{
+        temperature: number;
+        createdAt: string | null;
+        logID: number;
+      }>;
+    }>
   >([]);
-  const [averageBranchTemp, setAverageBranchTemp] = useState<number | null>(null);
+  const [averageBranchTemp, setAverageBranchTemp] = useState<number | null>(
+    null,
+  );
   const [temperatureLoading, setTemperatureLoading] = useState(false);
   const [temperatureError, setTemperatureError] = useState<string | null>(null);
 
@@ -123,7 +137,8 @@ export default function Map() {
         if (!isCancelled) {
           setTemperatureHistory(data.rooms || []);
           setAverageBranchTemp(
-            data.averageTemperature !== null && data.averageTemperature !== undefined
+            data.averageTemperature !== null &&
+              data.averageTemperature !== undefined
               ? Number(data.averageTemperature)
               : null,
           );
@@ -197,7 +212,11 @@ export default function Map() {
                 styles.lineSegment,
                 {
                   width: length,
-                  transform: [{ translateX: prev.x }, { translateY: prev.y }, { rotateZ: angle }],
+                  transform: [
+                    { translateX: prev.x },
+                    { translateY: prev.y },
+                    { rotateZ: angle },
+                  ],
                   backgroundColor: color,
                 },
               ]}
@@ -250,7 +269,6 @@ export default function Map() {
       else if (ratio < 1) heatmapSummary.moreHalf += 1;
       else heatmapSummary.full += 1;
     }
-
   }, [showHeatmap, rooms, getVisitorsByRoom]);
 
   const getHeatmapColor = (roomId?: number) => {
@@ -344,7 +362,11 @@ export default function Map() {
             rows={mapDetails.rows}
             cols={mapDetails.columns}
             cellSize={cellSize}
-            saved={showHeatmap ? new Set() : new Set(rooms.flatMap((room) => room.cells))}
+            saved={
+              showHeatmap
+                ? new Set()
+                : new Set(rooms.flatMap((room) => room.cells))
+            }
             //saved={new Set([0,1, 2,5, 6,7])}
             selected={new Set()}
             cellColors={heatmapCellColors}
@@ -470,18 +492,19 @@ export default function Map() {
             <Text style={styles.errorText}>{temperatureError}</Text>
           ) : temperatureHistory.length > 0 ? (
             temperatureHistory.map((room) => {
-              const values = room.readings.map((reading) => reading.temperature);
+              const values = room.readings.map(
+                (reading) => reading.temperature,
+              );
               return (
                 <View key={room.roomID} style={styles.tempCard}>
                   <Text style={styles.tempRoomName}>{room.roomName}</Text>
                   <LineChart data={values} />
                   <View style={styles.tempMetaRow}>
                     <Text style={styles.tempMeta}>
-                      Latest: {formatTemperature(values[values.length - 1] ?? null)}
+                      Latest:{" "}
+                      {formatTemperature(values[values.length - 1] ?? null)}
                     </Text>
-                    <Text style={styles.tempMeta}>
-                      Points: {values.length}
-                    </Text>
+                    <Text style={styles.tempMeta}>Points: {values.length}</Text>
                   </View>
                 </View>
               );
@@ -505,7 +528,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    flexWrap:'wrap',
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     padding: 20,
