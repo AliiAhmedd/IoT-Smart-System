@@ -62,6 +62,19 @@ function getSchema() {
         createdAt DATETIME,
         FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS pico_sensor_logs (
+        logID INTEGER PRIMARY KEY AUTOINCREMENT,
+        roomID INTEGER NOT NULL,
+        humidity REAL,
+        pressure REAL,
+        soundLevel INTEGER,
+        lightR INTEGER,
+        lightG INTEGER,
+        lightB INTEGER,
+        lightC INTEGER,
+        createdAt DATETIME NOT NULL,
+        FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS room (
         roomID INTEGER PRIMARY KEY AUTOINCREMENT,
         roomName TEXT NOT NULL,
@@ -187,6 +200,7 @@ async function initializeDatabase() {
     await ensureStaffColumns(db);
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
+    await ensurePicoSensorLogsColumns(db);
     await ensureWorkingHoursSchema(db);
     await ensureAppointmentsColumns(db);
     await ensureVisitorLogsColumns(db);
@@ -312,6 +326,38 @@ async function ensureTemperatureLogsColumns(db) {
       });
     });
   }
+}
+
+async function ensurePicoSensorLogsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(pico_sensor_logs)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (name, definition) => {
+    if (existing.has(name)) return;
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE pico_sensor_logs ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  await addColumn("humidity", "humidity REAL");
+  await addColumn("pressure", "pressure REAL");
+  await addColumn("soundLevel", "soundLevel INTEGER");
+  await addColumn("lightR", "lightR INTEGER");
+  await addColumn("lightG", "lightG INTEGER");
+  await addColumn("lightB", "lightB INTEGER");
+  await addColumn("lightC", "lightC INTEGER");
+  await addColumn("createdAt", "createdAt DATETIME");
 }
 
 async function ensureWorkingHoursSchema(db) {

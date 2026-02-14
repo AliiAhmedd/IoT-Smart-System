@@ -48,6 +48,16 @@ type OccupancyBucket = {
   timestamp: string;
   occupancy: number;
 };
+type PicoBucket = {
+  timestamp: string;
+  humidity: number | null;
+  pressure: number | null;
+  soundLevel: number | null;
+  lightR: number | null;
+  lightG: number | null;
+  lightB: number | null;
+  lightC: number | null;
+};
 
 const CHART_PADDING = 10;
 
@@ -61,7 +71,7 @@ type LineSeries = {
   id: string;
   label: string;
   color: string;
-  values: number[];
+  values: Array<number | null>;
   visible: boolean;
 };
 
@@ -234,17 +244,17 @@ function DualLineChart({
         return points.map((point, index) => {
           if (!point.isValid) return null;
           return (
-            <View
-              key={`${item.id}-point-${index}`}
-              style={[
-                styles.linePoint,
-                {
-                  backgroundColor: item.color,
-                  left: point.x - 3,
-                  top: point.y - 3,
-                },
-              ]}
-            />
+          <View
+            key={`${item.id}-point-${index}`}
+            style={[
+              styles.linePoint,
+              {
+                backgroundColor: item.color,
+                left: point.x - 3,
+                top: point.y - 3,
+              },
+            ]}
+          />
           );
         });
       })}
@@ -345,11 +355,16 @@ export default function AdminDashboard() {
   const [temperatureBuckets, setTemperatureBuckets] = useState<
     TemperatureBucket[]
   >([]);
+  const [picoBuckets, setPicoBuckets] = useState<PicoBucket[]>([]);
   const [selectedBranch, setSelectedBranch] = useState(activeBranch);
   const [selectedRoomId, setSelectedRoomId] = useState<"all" | string>("all");
   const [timeRange, setTimeRange] = useState<"1d" | "7d" | "14d" | "1m">("14d");
   const [showTemperatureLine, setShowTemperatureLine] = useState(true);
   const [showOccupancyLine, setShowOccupancyLine] = useState(true);
+  const [showSoundLine, setShowSoundLine] = useState(false);
+  const [showHumidityLine, setShowHumidityLine] = useState(false);
+  const [showPressureLine, setShowPressureLine] = useState(false);
+  const [showLightLine, setShowLightLine] = useState(false);
   const [temperatureUnit, setTemperatureUnit] = useState<"C" | "F">("C");
   const [chartWidth, setChartWidth] = useState(0);
   const [thresholds, setThresholds] = useState({
@@ -488,15 +503,71 @@ export default function AdminDashboard() {
         bucket.averageTemperature,
       ]),
     );
-    return {
+      return {
       labels: baseBuckets.map((bucket, index) =>
         formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
-      ),
+        ),
       values: baseBuckets.map(
         (bucket) => temperatureByTimestamp.get(bucket.timestamp) ?? null,
       ),
     };
   }, [baseBuckets, temperatureBuckets, timeRange]);
+
+  const soundSeries = useMemo(() => {
+    const soundByTimestamp = new Map(
+      picoBuckets.map((bucket) => [bucket.timestamp, bucket.soundLevel]),
+    );
+    return {
+      labels: baseBuckets.map((bucket, index) =>
+        formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
+      ),
+      values: baseBuckets.map(
+        (bucket) => soundByTimestamp.get(bucket.timestamp) ?? null,
+      ),
+    };
+  }, [baseBuckets, picoBuckets, timeRange]);
+
+  const humiditySeries = useMemo(() => {
+    const humidityByTimestamp = new Map(
+      picoBuckets.map((bucket) => [bucket.timestamp, bucket.humidity]),
+    );
+    return {
+      labels: baseBuckets.map((bucket, index) =>
+        formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
+      ),
+      values: baseBuckets.map(
+        (bucket) => humidityByTimestamp.get(bucket.timestamp) ?? null,
+      ),
+    };
+  }, [baseBuckets, picoBuckets, timeRange]);
+
+  const pressureSeries = useMemo(() => {
+    const pressureByTimestamp = new Map(
+      picoBuckets.map((bucket) => [bucket.timestamp, bucket.pressure]),
+    );
+    return {
+      labels: baseBuckets.map((bucket, index) =>
+        formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
+      ),
+      values: baseBuckets.map(
+        (bucket) => pressureByTimestamp.get(bucket.timestamp) ?? null,
+      ),
+    };
+  }, [baseBuckets, picoBuckets, timeRange]);
+
+  const lightSeries = useMemo(() => {
+    const lightByTimestamp = new Map(
+      picoBuckets.map((bucket) => [bucket.timestamp, bucket.lightC]),
+    );
+    return {
+      labels: baseBuckets.map((bucket, index) =>
+        formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
+      ),
+      values: baseBuckets.map(
+        (bucket) => lightByTimestamp.get(bucket.timestamp) ?? null,
+      ),
+    };
+  }, [baseBuckets, picoBuckets, timeRange]);
 
   const axisLabels = useMemo(() => {
     const baseLabels =
@@ -535,6 +606,34 @@ export default function AdminDashboard() {
         visible: showTemperatureLine,
       },
       {
+        id: "sound",
+        label: "Sound",
+        color: "#f59e0b",
+        values: soundSeries.values,
+        visible: showSoundLine,
+      },
+      {
+        id: "humidity",
+        label: "Humidity",
+        color: "#22c55e",
+        values: humiditySeries.values,
+        visible: showHumidityLine,
+      },
+      {
+        id: "pressure",
+        label: "Pressure",
+        color: "#6366f1",
+        values: pressureSeries.values,
+        visible: showPressureLine,
+      },
+      {
+        id: "light",
+        label: "Light",
+        color: "#f59e0b",
+        values: lightSeries.values,
+        visible: showLightLine,
+      },
+      {
         id: "occupancy",
         label: "Occupancy",
         color: "#2069f1",
@@ -548,6 +647,14 @@ export default function AdminDashboard() {
       showTemperatureLine,
       temperatureSeries.values,
       temperatureUnit,
+      showSoundLine,
+      soundSeries.values,
+      showHumidityLine,
+      humiditySeries.values,
+      showPressureLine,
+      pressureSeries.values,
+      showLightLine,
+      lightSeries.values,
     ],
   );
 
@@ -570,14 +677,42 @@ export default function AdminDashboard() {
   }, [chartSeries]);
 
   const yAxisTitle = useMemo(() => {
-    if (showTemperatureLine && showOccupancyLine) {
-      return `Value (°${temperatureUnit} / visits)`;
+    const enabled = [
+      showTemperatureLine,
+      showOccupancyLine,
+      showSoundLine,
+      showHumidityLine,
+      showPressureLine,
+      showLightLine,
+    ].filter(Boolean).length;
+    if (enabled > 1) {
+      return `Value (mixed)`;
     }
     if (showTemperatureLine) {
       return `Temperature (°${temperatureUnit})`;
     }
+    if (showHumidityLine) {
+      return "Humidity (%)";
+    }
+    if (showPressureLine) {
+      return "Pressure";
+    }
+    if (showSoundLine) {
+      return "Sound level";
+    }
+    if (showLightLine) {
+      return "Light level";
+    }
     return "Visits";
-  }, [showTemperatureLine, showOccupancyLine, temperatureUnit]);
+  }, [
+    showTemperatureLine,
+    showOccupancyLine,
+    showSoundLine,
+    showHumidityLine,
+    showPressureLine,
+    showLightLine,
+    temperatureUnit,
+  ]);
 
   const yAxisTicks = useMemo(() => {
     if (!chartRange) return [];
@@ -618,6 +753,41 @@ export default function AdminDashboard() {
     return `Occupancy Trends (${timeRangeDescriptor})`;
   }, [showTemperatureLine, showOccupancyLine, timeRangeDescriptor]);
 
+  const legendItems = useMemo(() => {
+    const items: Array<{ id: string; label: string; color: string }> = [];
+    if (showTemperatureLine) {
+      items.push({
+        id: "temperature",
+        label: `Temperature (°${temperatureUnit})`,
+        color: "#ef4444",
+      });
+    }
+    if (showOccupancyLine) {
+      items.push({ id: "occupancy", label: "Occupancy (visits)", color: "#2069f1" });
+    }
+    if (showSoundLine) {
+      items.push({ id: "sound", label: "Sound level", color: "#f59e0b" });
+    }
+    if (showHumidityLine) {
+      items.push({ id: "humidity", label: "Humidity (%)", color: "#22c55e" });
+    }
+    if (showPressureLine) {
+      items.push({ id: "pressure", label: "Pressure", color: "#6366f1" });
+    }
+    if (showLightLine) {
+      items.push({ id: "light", label: "Light", color: "#f59e0b" });
+    }
+    return items;
+  }, [
+    showTemperatureLine,
+    showOccupancyLine,
+    showSoundLine,
+    showHumidityLine,
+    showPressureLine,
+    showLightLine,
+    temperatureUnit,
+  ]);
+
   const csvLabels = useMemo(() => {
     return occupancySeries.labels.length > 0
       ? occupancySeries.labels
@@ -631,7 +801,7 @@ export default function AdminDashboard() {
       try {
         const roomParam =
           selectedRoomId !== "all" ? `&roomId=${selectedRoomId}` : "";
-        const [logsRes, temperatureRes] = await Promise.all([
+        const [logsRes, temperatureRes, picoRes] = await Promise.all([
           fetch(
             `${SERVER_URL}/api/visitors/logs?days=${parsedOccupancyDays}&limit=2000&branchName=${encodeURIComponent(
               selectedBranch,
@@ -642,11 +812,18 @@ export default function AdminDashboard() {
               selectedBranch,
             )}&days=${parsedOccupancyDays}&bucket=${bucketType}&range=${timeRange}${roomParam}`,
           ),
+          fetch(
+            `${SERVER_URL}/api/pico/history?branchName=${encodeURIComponent(
+              selectedBranch,
+            )}&days=${parsedOccupancyDays}&bucket=${bucketType}&range=${timeRange}${roomParam}`,
+          ),
         ]);
         const logsData = await logsRes.json();
         const temperatureData = await temperatureRes.json();
+        const picoData = await picoRes.json();
         setOccupancyLogs(logsData || []);
         setTemperatureBuckets(temperatureData.buckets || []);
+        setPicoBuckets(picoData.buckets || []);
       } catch (error) {
         console.error("Error loading historical analytics:", error);
         setHistoricalError("Failed to load historical analytics.");
@@ -1050,6 +1227,72 @@ export default function AdminDashboard() {
               </Text>
             </Pressable>
           </View>
+          <View style={styles.toggleRow}>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                showSoundLine ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() => setShowSoundLine((prev) => !prev)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  showSoundLine ? styles.toggleTextActive : null,
+                ]}
+              >
+                Sound
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                showHumidityLine ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() => setShowHumidityLine((prev) => !prev)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  showHumidityLine ? styles.toggleTextActive : null,
+                ]}
+              >
+                Humidity
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                showPressureLine ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() => setShowPressureLine((prev) => !prev)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  showPressureLine ? styles.toggleTextActive : null,
+                ]}
+              >
+                Pressure
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                showLightLine ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() => setShowLightLine((prev) => !prev)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  showLightLine ? styles.toggleTextActive : null,
+                ]}
+              >
+                Light
+              </Text>
+            </Pressable>
+          </View>
 
           <View style={styles.csvRow}>
             <Pressable
@@ -1163,26 +1406,17 @@ export default function AdminDashboard() {
                 </View>
               </View>
               <View style={styles.legendRow}>
-                <View style={styles.legendItem}>
-                  <View
-                    style={[
-                      styles.legendSwatch,
-                      { backgroundColor: "#ef4444" },
-                    ]}
-                  />
-                  <Text style={styles.legendLabel}>
-                    Temperature (°{temperatureUnit})
-                  </Text>
-                </View>
-                <View style={styles.legendItem}>
-                  <View
-                    style={[
-                      styles.legendSwatch,
-                      { backgroundColor: "#2069f1" },
-                    ]}
-                  />
-                  <Text style={styles.legendLabel}>Occupancy (visits)</Text>
-                </View>
+                {legendItems.map((item) => (
+                  <View key={item.id} style={styles.legendItem}>
+                    <View
+                      style={[
+                        styles.legendSwatch,
+                        { backgroundColor: item.color },
+                      ]}
+                    />
+                    <Text style={styles.legendLabel}>{item.label}</Text>
+                  </View>
+                ))}
               </View>
               <View style={styles.analyticsMetaRow}>
                 <Text style={styles.analyticsMeta}>

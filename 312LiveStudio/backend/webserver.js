@@ -21,6 +21,7 @@ const {
   SettingsDAO,
   WorkingHoursDAO,
   BranchDAO,
+    PicoSensorDAO,
 } = require("./db/dao");
 
 const sensorInfoStore = new Map();
@@ -830,6 +831,46 @@ app.get("/api/temperature/history", async (req, res) => {
   }
 });
 
+app.get("/api/pico/history", async (req, res) => {
+  try {
+    const branchNameRaw = req.query.branchName;
+    const branchName =
+      typeof branchNameRaw === "string" && branchNameRaw.trim()
+        ? branchNameRaw.trim()
+        : null;
+    if (!branchName) {
+      return res.status(400).json({ error: "branchName is required" });
+    }
+    const bucket = req.query.bucket;
+    const requestedDays = Number(req.query.days) || 14;
+    const range = req.query.range;
+    const roomIdRaw = req.query.roomId;
+    const parsedRoomId =
+      roomIdRaw !== undefined && roomIdRaw !== null && roomIdRaw !== ""
+        ? Number(roomIdRaw)
+        : null;
+    const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
+
+    if (bucket) {
+      const { days, bucket: bucketType, bucketCount, step, startIso } =
+        getBucketConfig(requestedDays, bucket, range);
+      const buckets = await PicoSensorDAO.getBucketedReadings({
+        startIso,
+        bucketCount,
+        step,
+        branchName,
+        roomId,
+      });
+      return res.json({ days, bucket: bucketType, buckets });
+    }
+
+    return res.status(400).json({ error: "bucket is required" });
+  } catch (error) {
+    console.error("Error fetching pico history:", error);
+    res.status(500).json({ error: "Failed to fetch pico history" });
+  }
+});
+
 app.post("/api/roomTemperature", async (req, res) => {
   try {
     const { roomID, temperature, humidity } = req.body;
@@ -846,6 +887,46 @@ app.post("/api/roomTemperature", async (req, res) => {
   } catch (err) {
     console.log("Error on Room Temperature", err);
     res.status(500).json({ error: "Failed to log room temperature" });
+  }
+});
+
+// Pico sensor readings (sound/light/humidity/pressure)
+app.post("/api/pico/readings", async (req, res) => {
+  try {
+    const {
+      roomID,
+      humidity,
+      pressure,
+      soundLevel,
+      lightR,
+      lightG,
+      lightB,
+      lightC,
+    } = req.body || {};
+
+    const parsedRoomID = Number(roomID);
+    if (!Number.isFinite(parsedRoomID)) {
+      return res.status(400).json({ error: "roomID is required" });
+    }
+
+    await PicoSensorDAO.logReading({
+      roomID: parsedRoomID,
+      humidity: Number.isFinite(Number(humidity)) ? Number(humidity) : null,
+      pressure: Number.isFinite(Number(pressure)) ? Number(pressure) : null,
+      soundLevel: Number.isFinite(Number(soundLevel))
+        ? Number(soundLevel)
+        : null,
+      lightR: Number.isFinite(Number(lightR)) ? Number(lightR) : null,
+      lightG: Number.isFinite(Number(lightG)) ? Number(lightG) : null,
+      lightB: Number.isFinite(Number(lightB)) ? Number(lightB) : null,
+      lightC: Number.isFinite(Number(lightC)) ? Number(lightC) : null,
+      createdAt: new Date().toISOString(),
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error logging pico reading:", err);
+    res.status(500).json({ error: "Failed to log pico reading" });
   }
 });
 
