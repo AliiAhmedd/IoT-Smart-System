@@ -28,6 +28,7 @@ type OccupancyBreach = {
 type SensorInfo = {
   id: string;
   sensorCategory: "room" | "staff";
+  staffID?: number;
   roomID?: number;
   battery: number;
   location: string;
@@ -116,13 +117,7 @@ function DualLineChart({
   return (
     <View style={[styles.lineChart, { width, height }]}>
       {visibleSeries.map((item) => {
-        const points = computePoints(
-          item.values,
-          width,
-          height,
-          min,
-          max,
-        );
+        const points = computePoints(item.values, width, height, min, max);
         return points.map((point, index) => {
           if (index === 0) return null;
           const prev = points[index - 1];
@@ -242,7 +237,7 @@ function downloadCsv(filename: string, csv: string) {
 
 export default function AdminDashboard() {
   const { user, signOut } = useAuth();
-  const { activeVisitors, visitorLogs,getActiveVisitors } = useVisitors();
+  const { activeVisitors, visitorLogs, getActiveVisitors } = useVisitors();
   const { rooms } = useRooms();
   const { activeBranch, branches, setActiveBranch } = useBranch();
   const [occupancyTrends, setOccupancyTrends] = useState<{
@@ -279,14 +274,20 @@ export default function AdminDashboard() {
   const totalRooms = rooms.length;
   const activeRooms = new Set(getActiveVisitors().map((v) => v.roomId)).size;
   const totalStaff = 5; // From user data
+  const SENSOR_DISCONNECT_SECONDS = 30;
+  const SENSOR_REMOVE_SECONDS = 60 * 1; // 5 minutes
+
   useEffect(() => {
     const loadSensors = async () => {
       try {
+        setSensorLoading(true);
+
         const res = await fetch(`${SERVER_URL}/api/sensorInfo`);
         const data = await res.json();
+
         setSensors(data || []);
       } catch (err) {
-        console.log("Failed to fetch sensors:", err);
+        console.error("Error loading sensors:", err);
       } finally {
         setSensorLoading(false);
       }
@@ -294,7 +295,8 @@ export default function AdminDashboard() {
 
     loadSensors();
 
-    const interval = setInterval(loadSensors, 20000); // refresh every 20s
+    const interval = setInterval(loadSensors, 10000); // refresh every 10s
+
     return () => clearInterval(interval);
   }, []);
 
@@ -454,8 +456,7 @@ export default function AdminDashboard() {
     const span = chartRange.max - chartRange.min || 1;
     const useDecimals = showTemperatureLine && !showOccupancyLine;
     return Array.from({ length: tickCount }, (_, index) => {
-      const value =
-        chartRange.max - (index / (tickCount - 1)) * span;
+      const value = chartRange.max - (index / (tickCount - 1)) * span;
       return useDecimals ? value.toFixed(1) : Math.round(value).toString();
     });
   }, [chartRange, showTemperatureLine, showOccupancyLine]);
@@ -611,6 +612,32 @@ export default function AdminDashboard() {
     );
   }
 
+  const getSensorStatus = (sensor: SensorInfo) => {
+    if (!sensor.lastSeen) {
+      return {
+        status: "Disconnected",
+        ageSeconds: Infinity,
+      };
+    }
+
+    const last = new Date(sensor.lastSeen).getTime();
+    const now = Date.now();
+
+    const ageSeconds = (now - last) / 1000;
+
+    if (ageSeconds > SENSOR_DISCONNECT_SECONDS) {
+      return {
+        status: "Disconnected",
+        ageSeconds,
+      };
+    }
+
+    return {
+      status: "Connected",
+      ageSeconds,
+    };
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
@@ -654,8 +681,69 @@ export default function AdminDashboard() {
 
           {sensorLoading ? (
             <Text style={styles.emptyText}>Loading sensors...</Text>
+          ) : sensors.filter((sensor) => {
+              if (!sensor.lastSeen) return false;
+
+              const ageSeconds =
+                (Date.now() - new Date(sensor.lastSeen).getTime()) / 1000;
+
+              return ageSeconds < SENSOR_REMOVE_SECONDS;
+            }).length === 0 ? (
+            <Text style={styles.emptyText}>No active sensors</Text>
           ) : (
-            <SensorsPanel sensors={sensors} />
+            sensors
+              .filter((sensor) => {
+                if (!sensor.lastSeen) return false;
+
+                const ageSeconds =
+                  (Date.now() - new Date(sensor.lastSeen).getTime()) / 1000;
+
+                return ageSeconds < SENSOR_REMOVE_SECONDS;
+              })
+              .map((sensor) => {
+                const { status } = getSensorStatus(sensor);
+
+                const lastSeenSeconds = sensor.lastSeen
+                  ? Math.floor(
+                      (Date.now() - new Date(sensor.lastSeen).getTime()) / 1000,
+                    )
+                  : null;
+
+                return (
+                  <View key={sensor.id} style={styles.sensorItem}>
+                    <View style={styles.sensorRow}>
+                      <Text style={styles.sensorRoom}>
+                        {sensor.sensorCategory === "room"
+                          ? `Room Sensor – ${sensor.roomID}`
+                          : `Staff Sensor - ${sensor.staffID}`}
+                      </Text>
+
+                      <Text
+                        style={[
+                          styles.sensorStatus,
+                          status === "Connected"
+                            ? styles.statusOnline
+                            : styles.statusOffline,
+                        ]}
+                      >
+                        {status}
+                      </Text>
+                    </View>
+
+                    <View style={styles.sensorMetaRow}>
+                      <Text style={styles.sensorMeta}>
+                        Battery: {sensor.battery ?? "—"}%
+                      </Text>
+
+                      {lastSeenSeconds !== null && (
+                        <Text style={styles.sensorMeta}>
+                          Last seen {lastSeenSeconds}s ago
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                );
+              })
           )}
         </View>
 
@@ -854,14 +942,18 @@ export default function AdminDashboard() {
                 <Pressable
                   style={[
                     styles.unitToggleButton,
-                    temperatureUnit === "C" ? styles.unitToggleButtonActive : null,
+                    temperatureUnit === "C"
+                      ? styles.unitToggleButtonActive
+                      : null,
                   ]}
                   onPress={() => setTemperatureUnit("C")}
                 >
                   <Text
                     style={[
                       styles.unitToggleText,
-                      temperatureUnit === "C" ? styles.unitToggleTextActive : null,
+                      temperatureUnit === "C"
+                        ? styles.unitToggleTextActive
+                        : null,
                     ]}
                   >
                     °C
@@ -870,14 +962,18 @@ export default function AdminDashboard() {
                 <Pressable
                   style={[
                     styles.unitToggleButton,
-                    temperatureUnit === "F" ? styles.unitToggleButtonActive : null,
+                    temperatureUnit === "F"
+                      ? styles.unitToggleButtonActive
+                      : null,
                   ]}
                   onPress={() => setTemperatureUnit("F")}
                 >
                   <Text
                     style={[
                       styles.unitToggleText,
-                      temperatureUnit === "F" ? styles.unitToggleTextActive : null,
+                      temperatureUnit === "F"
+                        ? styles.unitToggleTextActive
+                        : null,
                     ]}
                   >
                     °F
@@ -886,12 +982,7 @@ export default function AdminDashboard() {
               </View>
               <View style={styles.chartBody}>
                 <Text style={styles.yAxisLabel}>{yAxisTitle}</Text>
-                <View
-                  style={[
-                    styles.yAxisTicks,
-                    { height: chartHeight },
-                  ]}
-                >
+                <View style={[styles.yAxisTicks, { height: chartHeight }]}>
                   {yAxisTicks.map((tick, index) => (
                     <Text key={`y-${index}`} style={styles.yAxisTickLabel}>
                       {tick}
@@ -1425,6 +1516,49 @@ const styles = StyleSheet.create({
   },
 
   sensorSub: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 4,
+  },
+
+  sensorRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  sensorRoom: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#333",
+  },
+
+  sensorStatus: {
+    fontSize: 12,
+    fontWeight: "700",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+
+  statusOnline: {
+    backgroundColor: "#dcfce7",
+    color: "#15803d",
+  },
+
+  sensorMetaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 6,
+  },
+
+  statusOffline: {
+    backgroundColor: "#fee2e2",
+    color: "#b91c1c",
+  },
+
+  sensorMeta: {
     fontSize: 12,
     color: "#666",
     marginTop: 4,
