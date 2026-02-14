@@ -16,10 +16,12 @@ export interface Visitor {
   appointmentId?: string;
   checkInTime: Date;
   checkOutTime?: Date;
+  visitorId?: number;
 }
 
 export interface VisitorLog {
   id: number;
+  visitorId?: number;
   visitorName: string;
   phoneNumber: string;
   roomId: string;

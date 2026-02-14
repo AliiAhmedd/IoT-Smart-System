@@ -36,6 +36,47 @@ initializeDatabase().catch((error) => {
 });
 console.log("WEB SERVER FILE LOADED");
 
+function formatSqliteDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+function getBucketConfig(days, bucket, range) {
+  const safeDays = Math.min(Math.max(Number(days) || 1, 1), 90);
+  const bucketType = bucket === "hour" ? "hour" : "day";
+  const bucketCount = bucketType === "hour" ? safeDays * 24 : safeDays;
+  const step = bucketType === "hour" ? "+1 hour" : "+1 day";
+  const start = new Date();
+
+  if (bucketType === "hour") {
+    start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() - (bucketCount - 1));
+  } else if (range === "7d") {
+    const dayOfWeek = (start.getDay() + 6) % 7; // Monday=0
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - dayOfWeek);
+  } else if (range === "1m") {
+    start.setHours(0, 0, 0, 0);
+    start.setDate(1);
+  } else {
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (bucketCount - 1));
+  }
+
+  return {
+    days: safeDays,
+    bucket: bucketType,
+    bucketCount,
+    step,
+    startIso: formatSqliteDate(start),
+  };
+}
+
 //const hostname = "127.0.0.1";
 // going to test for mobile running on 0.0.0.0
 
@@ -653,9 +694,70 @@ app.get("/api/roomTemperature/:roomID", async (req, res) => {
 // Temperature history (per branch)
 app.get("/api/temperature/history", async (req, res) => {
   try {
-    const branchName = req.query.branchName;
+    const branchNameRaw = req.query.branchName;
+    const branchName =
+      typeof branchNameRaw === "string" && branchNameRaw.trim()
+        ? branchNameRaw.trim()
+        : null;
     if (!branchName) {
       return res.status(400).json({ error: "branchName is required" });
+    }
+    const bucket = req.query.bucket;
+    const requestedDays = Number(req.query.days) || 14;
+    const range = req.query.range;
+    const roomIdRaw = req.query.roomId;
+    const parsedRoomId =
+      roomIdRaw !== undefined && roomIdRaw !== null && roomIdRaw !== ""
+        ? Number(roomIdRaw)
+        : null;
+    const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
+
+    if (bucket) {
+      const { days, bucket: bucketType, bucketCount, step, startIso } =
+        getBucketConfig(requestedDays, bucket, range);
+      const buckets = await executeQuery(
+        `
+        WITH RECURSIVE buckets(ts, n) AS (
+          SELECT datetime(?) as ts, 1 as n
+          UNION ALL
+          SELECT datetime(ts, ?), n + 1 FROM buckets WHERE n < ?
+        )
+        SELECT
+          ts as timestamp,
+          AVG(
+            CASE
+              WHEN (? IS NULL OR LOWER(TRIM(m.branchName)) = LOWER(TRIM(?)))
+               AND (? IS NULL OR r.roomID = ?)
+              THEN t.temperature
+            END
+          ) as averageTemperature
+        FROM buckets
+        LEFT JOIN temperature_logs t
+          ON datetime(t.createdAt, 'localtime') >= ts
+         AND datetime(t.createdAt, 'localtime') < datetime(ts, ?)
+        LEFT JOIN room r ON t.roomID = r.roomID
+        LEFT JOIN maps m ON r.mapID = m.mapID
+        GROUP BY ts
+        ORDER BY ts ASC
+        `,
+        [
+          startIso,
+          step,
+          bucketCount,
+          branchName,
+          branchName,
+          roomId,
+          roomId,
+          step,
+        ],
+      );
+      return res.json({
+        branchName,
+        roomId,
+        days,
+        bucket: bucketType,
+        buckets,
+      });
     }
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 200);
     const rows = await executeQuery(
@@ -984,6 +1086,66 @@ app.post("/api/roomEntered", (req, res) => {
 
 app.get("/api/visitors/logs", async (req, res) => {
   try {
+    const daysRaw = req.query.days;
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 2000);
+    const roomIdRaw = req.query.roomId;
+    const branchNameRaw = req.query.branchName;
+    const branchName =
+      typeof branchNameRaw === "string" && branchNameRaw.trim()
+        ? branchNameRaw.trim()
+        : null;
+    const parsedRoomId =
+      roomIdRaw !== undefined && roomIdRaw !== null && roomIdRaw !== ""
+        ? Number(roomIdRaw)
+        : null;
+    const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
+
+    if (daysRaw !== undefined) {
+      const days = Math.min(Math.max(Number(daysRaw) || 14, 1), 90);
+      const rangeEnd = new Date();
+      const rangeStart = new Date(rangeEnd);
+      rangeStart.setDate(rangeStart.getDate() - days);
+      const rangeEndStr = rangeEnd.toISOString();
+      const rangeStartStr = rangeStart.toISOString();
+      const logs = await executeQuery(
+        `
+        SELECT
+          v.logID,
+          v.externalId,
+          v.visitorID,
+          COALESCE(v.visitorName, v.name) as visitorName,
+          v.phoneNumber,
+          v.roomID,
+          v.checkInTime,
+          v.checkOutTime,
+          v.duration
+        FROM visitor_logs v
+        LEFT JOIN room r ON v.roomID = r.roomID
+        LEFT JOIN maps m ON r.mapID = m.mapID
+        WHERE v.checkInTime IS NOT NULL
+          AND datetime(v.checkInTime) < datetime(?)
+          AND (v.checkOutTime IS NULL OR datetime(v.checkOutTime) >= datetime(?))
+          AND (? IS NULL OR LOWER(TRIM(m.branchName)) = LOWER(TRIM(?)))
+          AND (? IS NULL OR v.roomID = ?)
+        ORDER BY v.checkInTime DESC
+        LIMIT ?
+        `,
+        [
+          rangeEndStr,
+          rangeStartStr,
+          branchName,
+          branchName,
+          roomId,
+          roomId,
+          limit,
+        ],
+      );
+      console.log(
+        `[Server /LOGS] Returning ${logs.length} visitor logs (range)`,
+      );
+      return res.json(logs);
+    }
+
     const logs = await executeQuery(
       `
       SELECT
@@ -998,8 +1160,9 @@ app.get("/api/visitors/logs", async (req, res) => {
         duration
       FROM visitor_logs
       ORDER BY checkInTime DESC
-      LIMIT 100
+      LIMIT ?
       `,
+      [limit],
     );
     console.log(`[Server /LOGS] Returning ${logs.length} visitor logs`);
     return res.json(logs);
@@ -1037,9 +1200,37 @@ app.get("/api/analytics/visit-durations", async (req, res) => {
 
 app.get("/api/analytics/occupancy-trends", async (req, res) => {
   try {
-    const days = Math.min(Math.max(Number(req.query.days) || 14, 1), 90);
+    const requestedDays = Number(req.query.days) || 14;
+    const bucket = req.query.bucket;
+    const range = req.query.range;
+    const branchNameRaw = req.query.branchName;
+    const branchName =
+      typeof branchNameRaw === "string" && branchNameRaw.trim()
+        ? branchNameRaw.trim()
+        : null;
+    const roomIdRaw = req.query.roomId;
+    const parsedRoomId =
+      roomIdRaw !== undefined && roomIdRaw !== null && roomIdRaw !== ""
+        ? Number(roomIdRaw)
+        : null;
+    const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
+
+    if (bucket) {
+      const { days, bucket: bucketType, bucketCount, step, startIso } =
+        getBucketConfig(requestedDays, bucket, range);
+      const buckets = await AnalyticsDAO.getOccupancyBuckets({
+        startIso,
+        bucketCount,
+        step,
+        branchName,
+        roomId,
+      });
+      return res.json({ days, bucket: bucketType, buckets });
+    }
+
+    const days = Math.min(Math.max(requestedDays, 1), 90);
     const trends = await AnalyticsDAO.getOccupancyTrends(days);
-    res.json({ days, ...trends });
+    return res.json({ days, ...trends });
   } catch (error) {
     console.error("Error fetching occupancy trends:", error);
     res.status(500).json({ error: "Failed to fetch occupancy trends" });
@@ -1422,8 +1613,52 @@ app.post("/api/visitors/check-in", async (req, res) => {
 
 app.post("/api/visitors/check-out", async (req, res) => {
   try {
-    const { id, name } = req.body || {};
+    const { id, name, logId, visitorId } = req.body || {};
     const externalId = id;
+    const parsedLogId = Number(logId);
+    const parsedVisitorId = Number(visitorId);
+    if (Number.isFinite(parsedLogId) && parsedLogId > 0) {
+      const rows = await executeQuery(
+        `SELECT logID, visitorID, roomID, checkInTime, appointmentID
+         FROM visitor_logs
+         WHERE logID = ?
+         LIMIT 1`,
+        [parsedLogId],
+      );
+      if (!rows || rows.length === 0) {
+        return res.status(404).json({ error: "Log not found" });
+      }
+      const log = rows[0];
+      const checkInTime = log.checkInTime
+        ? new Date(log.checkInTime).getTime()
+        : null;
+      const checkOutTime = new Date();
+      const duration = checkInTime
+        ? Math.max(0, Math.round((checkOutTime.getTime() - checkInTime) / 1000))
+        : null;
+
+      await executeStatement(
+        `UPDATE visitor_logs
+         SET checkOutTime = ?, duration = ?
+         WHERE logID = ?`,
+        [checkOutTime.toISOString(), duration, log.logID],
+      );
+
+      if (Number.isFinite(log.visitorID)) {
+        await VisitorDAO.checkOut(log.visitorID);
+      }
+
+      if (log.roomID) {
+        const decrementResult = await WardDAO.updateOccupancy(log.roomID, false);
+        await broadcastRoomOccupancyUpdate(log.roomID);
+        console.log(
+          `[Check-out] Decremented occupancy for room ${log.roomID}:`,
+          decrementResult,
+        );
+      }
+
+      return res.json({ success: true });
+    }
     console.log("ID: ",id,"Name:",name)
     if (!name && !id)
       return res.status(400).json({ error: "external id or name is required" });

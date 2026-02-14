@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
 //const SERVER_URL = "http://172.20.10.2:3000";
-const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://172.20.10.4:3000";
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
 type Staff = {

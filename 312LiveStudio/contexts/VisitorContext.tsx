@@ -52,8 +52,8 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
       : Platform.OS === "ios" || Platform.OS === "web"
-        ? "http://localhost:3000"
-        : "http://172.20.10.2:3000";
+        ? "http://172.20.10.4:3000"
+        : "http://172.20.10.4:3000";
 
 
   const loadData = async () => {
@@ -79,6 +79,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
 
       const logsData = logsResponse.data.map((log: any) => ({
         id: log.logID || log.id, // remove toString
+        visitorId: log.visitorID ?? log.visitorId ?? undefined,
         visitorName: log.visitorName,
         phoneNumber: log.phoneNumber || "No Number Provided",
         roomId: Number(log.roomID) || Number(log.roomId) || 0,
@@ -164,7 +165,6 @@ const clearLogs = async () => {
   }
 }
   const checkOut = async (visitorId: number) => {
-    
     const visitor = activeVisitors.find((v) => v.id === visitorId);
     console.log("Active Visitors: ",activeVisitors);
     console.log("Visitor:",visitor);
@@ -172,7 +172,8 @@ const clearLogs = async () => {
 
     try {
       await axios.post(`${SERVER_URL}/api/visitors/check-out`, {
-        id: visitor.id,
+        logId: visitor.id,
+        visitorId: visitor.visitorId,
         name: visitor.visitorName,
       });
       console.log("[VIS Context] Checked Out - Post Completed");

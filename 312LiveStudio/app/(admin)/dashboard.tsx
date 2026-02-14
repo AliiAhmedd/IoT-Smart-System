@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const SERVER_URL =
-  Platform.OS === "web" ? "http://localhost:3000" : "http://172.20.10.2:3000";
+  Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
 
 type OccupancyBreach = {
   roomID: number;
@@ -40,21 +40,21 @@ type TemperatureBreach = {
   roomName: string;
   temperature: number;
 };
-type TemperatureReading = {
-  temperature: number;
-  createdAt: string | null;
-  logID: number;
+type TemperatureBucket = {
+  timestamp: string;
+  averageTemperature: number | null;
 };
-type TemperatureRoomHistory = {
-  roomID: number;
-  roomName: string;
-  readings: TemperatureReading[];
+type OccupancyBucket = {
+  timestamp: string;
+  occupancy: number;
 };
-type OccupancyDailyRow = {
-  day: string;
+
+const CHART_PADDING = 10;
+
+type VisitorLogRow = {
   roomID: number | null;
-  roomName: string | null;
-  visits: number;
+  checkInTime: string;
+  checkOutTime: string | null;
 };
 
 type LineSeries = {
@@ -66,24 +66,100 @@ type LineSeries = {
 };
 
 function computePoints(
-  values: number[],
+  values: Array<number | null>,
   width: number,
   height: number,
   minValue: number,
   maxValue: number,
 ) {
-  const padding = 10;
   if (values.length === 0) return [];
   const range = maxValue - minValue || 1;
   return values.map((value, index) => {
+    const isValid = Number.isFinite(value);
     const x =
       values.length === 1
         ? width / 2
-        : padding + (index / (values.length - 1)) * (width - padding * 2);
+        : CHART_PADDING +
+          (index / (values.length - 1)) * (width - CHART_PADDING * 2);
+    const safeValue = isValid ? (value as number) : minValue;
     const y =
-      height - padding - ((value - minValue) / range) * (height - padding * 2);
-    return { x, y };
+      height -
+      CHART_PADDING -
+      ((safeValue - minValue) / range) * (height - CHART_PADDING * 2);
+    return { x, y, isValid };
   });
+}
+
+function computeXAxisX(index: number, count: number, width: number) {
+  if (count <= 1) return width / 2;
+  return (
+    CHART_PADDING +
+    (index / (count - 1)) * (width - CHART_PADDING * 2)
+  );
+}
+
+function formatBucketTimestamp(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+function buildBucketStarts(timeRange: "1d" | "7d" | "14d" | "1m") {
+  const now = new Date();
+  const starts: Date[] = [];
+  let bucketType: "hour" | "day" = "day";
+
+  if (timeRange === "1d") {
+    bucketType = "hour";
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 24; i += 1) {
+      const entry = new Date(start);
+      entry.setHours(start.getHours() + i);
+      starts.push(entry);
+    }
+    return { bucketType, starts };
+  }
+
+  if (timeRange === "7d") {
+    const start = new Date(now);
+    const dayOfWeek = (start.getDay() + 6) % 7;
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - dayOfWeek);
+    for (let i = 0; i < 7; i += 1) {
+      const entry = new Date(start);
+      entry.setDate(start.getDate() + i);
+      starts.push(entry);
+    }
+    return { bucketType, starts };
+  }
+
+  if (timeRange === "1m") {
+    const start = new Date(now);
+    const daysInRange = start.getDate();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(1);
+    for (let i = 0; i < daysInRange; i += 1) {
+      const entry = new Date(start);
+      entry.setDate(start.getDate() + i);
+      starts.push(entry);
+    }
+    return { bucketType, starts };
+  }
+
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 13);
+  for (let i = 0; i < 14; i += 1) {
+    const entry = new Date(start);
+    entry.setDate(start.getDate() + i);
+    starts.push(entry);
+  }
+  return { bucketType, starts };
 }
 
 function DualLineChart({
@@ -121,6 +197,7 @@ function DualLineChart({
         return points.map((point, index) => {
           if (index === 0) return null;
           const prev = points[index - 1];
+          if (!point.isValid || !prev.isValid) return null;
           const dx = point.x - prev.x;
           const dy = point.y - prev.y;
           const length = Math.sqrt(dx * dx + dy * dy);
@@ -132,10 +209,12 @@ function DualLineChart({
                 styles.lineSegment,
                 {
                   width: length,
+                  left: prev.x,
+                  top: prev.y - 1,
                   transform: [
-                    { translateX: prev.x },
-                    { translateY: prev.y },
+                    { translateX: -length / 2 },
                     { rotateZ: angle },
+                    { translateX: length / 2 },
                   ],
                   backgroundColor: item.color,
                 },
@@ -152,33 +231,55 @@ function DualLineChart({
           minValue,
           maxValue,
         );
-        return points.map((point, index) => (
-          <View
-            key={`${item.id}-point-${index}`}
-            style={[
-              styles.linePoint,
-              {
-                backgroundColor: item.color,
-                left: point.x - 3,
-                top: point.y - 3,
-              },
-            ]}
-          />
-        ));
+        return points.map((point, index) => {
+          if (!point.isValid) return null;
+          return (
+            <View
+              key={`${item.id}-point-${index}`}
+              style={[
+                styles.linePoint,
+                {
+                  backgroundColor: item.color,
+                  left: point.x - 3,
+                  top: point.y - 3,
+                },
+              ]}
+            />
+          );
+        });
       })}
     </View>
   );
 }
 
-function formatDateTimeLabel(iso: string | null, fallback: string) {
+function formatXAxisLabel(
+  iso: string | null,
+  timeRange: "1d" | "7d" | "14d" | "1m",
+  index: number,
+  fallback: string,
+) {
   if (!iso) return fallback;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return fallback;
+
+  if (timeRange === "1d") {
+    return String(index);
+  }
+
+  if (timeRange === "7d") {
+    const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+    return weekday;
+  }
+
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${month}-${day} ${hours}:${minutes}`;
+
+  if (timeRange === "14d") {
+    return `${month}-${day}`;
+  }
+
+  const monthName = date.toLocaleDateString("en-US", { month: "short" });
+  return `${monthName} ${Number(day)}`;
 }
 
 function pickAxisLabels(labels: string[], maxLabels = 6) {
@@ -240,11 +341,9 @@ export default function AdminDashboard() {
   const { activeVisitors, visitorLogs, getActiveVisitors } = useVisitors();
   const { rooms } = useRooms();
   const { activeBranch, branches, setActiveBranch } = useBranch();
-  const [occupancyTrends, setOccupancyTrends] = useState<{
-    dailyRoomCounts: OccupancyDailyRow[];
-  }>({ dailyRoomCounts: [] });
-  const [temperatureHistory, setTemperatureHistory] = useState<
-    TemperatureRoomHistory[]
+  const [occupancyLogs, setOccupancyLogs] = useState<VisitorLogRow[]>([]);
+  const [temperatureBuckets, setTemperatureBuckets] = useState<
+    TemperatureBucket[]
   >([]);
   const [selectedBranch, setSelectedBranch] = useState(activeBranch);
   const [selectedRoomId, setSelectedRoomId] = useState<"all" | string>("all");
@@ -304,17 +403,22 @@ export default function AdminDashboard() {
     setSelectedBranch(activeBranch);
   }, [activeBranch]);
 
+  const today = new Date();
+  const monthDay = today.getDate();
   const timeRangeConfig = useMemo(
     () => ({
-      "1d": { days: 1, tempLimit: 24 },
-      "7d": { days: 7, tempLimit: 60 },
-      "14d": { days: 14, tempLimit: 120 },
-      "1m": { days: 30, tempLimit: 200 },
-    }),
-    [],
+      "1d": { days: 1, bucket: "hour" },
+      "7d": { days: 7, bucket: "day" },
+      "14d": { days: 14, bucket: "day" },
+      "1m": { days: monthDay, bucket: "day" },
+    } as const),
+    [monthDay],
   );
   const parsedOccupancyDays = timeRangeConfig[timeRange].days;
-  const parsedTemperatureLimit = timeRangeConfig[timeRange].tempLimit;
+  const { bucketType, starts: bucketStarts } = useMemo(
+    () => buildBucketStarts(timeRange),
+    [timeRange],
+  );
 
   const roomOptions = useMemo(() => {
     const base = [{ id: "all", name: "All rooms" }];
@@ -325,76 +429,96 @@ export default function AdminDashboard() {
     return base.concat(mapped);
   }, [rooms]);
 
+  const baseBuckets = useMemo(() => {
+    return bucketStarts.map((start) => ({
+      timestamp: formatBucketTimestamp(start),
+    }));
+  }, [bucketStarts]);
+
   const occupancySeries = useMemo(() => {
-    const dayMap: Record<string, number> = {};
-    const rows = occupancyTrends.dailyRoomCounts || [];
-    rows.forEach((row) => {
-      if (selectedRoomId !== "all" && String(row.roomID) !== selectedRoomId) {
-        return;
+    const allowedRoomIds =
+      selectedRoomId === "all"
+        ? new Set(rooms.map((room) => room.id))
+        : new Set([Number(selectedRoomId)]);
+    const now = new Date();
+    const values = bucketStarts.map((start) => {
+      const end = new Date(start);
+      if (bucketType === "hour") {
+        end.setHours(end.getHours() + 1);
+      } else {
+        end.setDate(end.getDate() + 1);
       }
-      dayMap[row.day] = (dayMap[row.day] || 0) + row.visits;
+
+      let count = 0;
+      occupancyLogs.forEach((log) => {
+        if (!allowedRoomIds.has(Number(log.roomID))) return;
+        const checkIn = log.checkInTime ? new Date(log.checkInTime) : null;
+        if (!checkIn || Number.isNaN(checkIn.getTime())) return;
+        const checkOut = log.checkOutTime
+          ? new Date(log.checkOutTime)
+          : now;
+        if (Number.isNaN(checkOut.getTime())) return;
+        if (checkIn < end && checkOut >= start) {
+          count += 1;
+        }
+      });
+      return count;
     });
-    const days = Object.keys(dayMap).sort();
-    const lastDays = days.slice(-parsedOccupancyDays);
+
     return {
-      labels: lastDays.map((day) => `${day.slice(5)} 00:00`),
-      values: lastDays.map((day) => dayMap[day]),
+      labels: baseBuckets.map((bucket, index) =>
+        formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
+      ),
+      values,
     };
-  }, [occupancyTrends.dailyRoomCounts, selectedRoomId, parsedOccupancyDays]);
+  }, [
+    bucketStarts,
+    bucketType,
+    occupancyLogs,
+    baseBuckets,
+    timeRange,
+    selectedRoomId,
+    rooms,
+  ]);
 
   const temperatureSeries = useMemo(() => {
-    if (temperatureHistory.length === 0) {
-      return { labels: [], values: [] };
-    }
-    if (selectedRoomId !== "all") {
-      const room = temperatureHistory.find(
-        (item) => String(item.roomID) === selectedRoomId,
-      );
-      if (!room) return { labels: [], values: [] };
-      const readings = [...room.readings].sort((a, b) => a.logID - b.logID);
-      const sliced = readings.slice(-parsedTemperatureLimit);
-      return {
-        labels: sliced.map((reading, index) =>
-          formatDateTimeLabel(reading.createdAt, `#${index + 1}`),
-        ),
-        values: sliced.map((reading) => reading.temperature),
-      };
-    }
-
-    const dayBuckets: Record<string, { total: number; count: number }> = {};
-    temperatureHistory.forEach((room) => {
-      room.readings.forEach((reading) => {
-        const dayKey = reading.createdAt
-          ? reading.createdAt.slice(0, 10)
-          : `log-${reading.logID}`;
-        if (!dayBuckets[dayKey]) {
-          dayBuckets[dayKey] = { total: 0, count: 0 };
-        }
-        dayBuckets[dayKey].total += reading.temperature;
-        dayBuckets[dayKey].count += 1;
-      });
-    });
-    const days = Object.keys(dayBuckets).sort();
-    const lastDays = days.slice(-parsedTemperatureLimit);
+    const temperatureByTimestamp = new Map(
+      temperatureBuckets.map((bucket) => [
+        bucket.timestamp,
+        bucket.averageTemperature,
+      ]),
+    );
     return {
-      labels: lastDays.map((day, index) =>
-        day.includes("-")
-          ? `${day.slice(5)} 00:00`
-          : formatDateTimeLabel(null, `#${index + 1}`),
+      labels: baseBuckets.map((bucket, index) =>
+        formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
       ),
-      values: lastDays.map(
-        (day) => dayBuckets[day].total / dayBuckets[day].count,
+      values: baseBuckets.map(
+        (bucket) => temperatureByTimestamp.get(bucket.timestamp) ?? null,
       ),
     };
-  }, [temperatureHistory, selectedRoomId, parsedTemperatureLimit]);
+  }, [baseBuckets, temperatureBuckets, timeRange]);
 
   const axisLabels = useMemo(() => {
     const baseLabels =
-      showTemperatureLine && temperatureSeries.labels.length > 0
-        ? temperatureSeries.labels
-        : occupancySeries.labels;
-    return pickAxisLabels(baseLabels);
-  }, [showTemperatureLine, temperatureSeries.labels, occupancySeries.labels]);
+      occupancySeries.labels.length > 0
+        ? occupancySeries.labels
+        : temperatureSeries.labels;
+    const useAllLabels = ["1d", "7d", "14d"].includes(timeRange);
+    const picked = pickAxisLabels(
+      baseLabels,
+      useAllLabels ? baseLabels.length : 6,
+    );
+    return picked.map((item) => ({
+      ...item,
+      x: computeXAxisX(item.index, baseLabels.length, chartWidth),
+    }));
+  }, [
+    showTemperatureLine,
+    temperatureSeries.labels,
+    occupancySeries.labels,
+    timeRange,
+    chartWidth,
+  ]);
 
   const chartHeight = 220;
   const convertTemperature = (value: number) =>
@@ -405,7 +529,9 @@ export default function AdminDashboard() {
         id: "temperature",
         label: "Temperature",
         color: "#ef4444",
-        values: temperatureSeries.values.map(convertTemperature),
+        values: temperatureSeries.values.map((value) =>
+          Number.isFinite(value) ? convertTemperature(value as number) : null,
+        ),
         visible: showTemperatureLine,
       },
       {
@@ -430,7 +556,10 @@ export default function AdminDashboard() {
       (item) => item.visible && item.values.length > 0,
     );
     if (visible.length === 0) return null;
-    const allValues = visible.flatMap((item) => item.values);
+    const allValues = visible
+      .flatMap((item) => item.values)
+      .filter((value) => Number.isFinite(value));
+    if (allValues.length === 0) return null;
     let min = Math.min(...allValues);
     let max = Math.max(...allValues);
     if (min === max) {
@@ -461,20 +590,23 @@ export default function AdminDashboard() {
     });
   }, [chartRange, showTemperatureLine, showOccupancyLine]);
 
-  const timeRangeDescriptor = useMemo(() => {
+  const xAxisLabelWidth = useMemo(() => {
     switch (timeRange) {
       case "1d":
-        return "per day";
+        return 18;
       case "7d":
-        return "per week";
+        return 70;
       case "14d":
-        return "per 14 days";
+        return 46;
       case "1m":
-        return "per month";
       default:
-        return "";
+        return 50;
     }
   }, [timeRange]);
+
+  const timeRangeDescriptor = useMemo(() => {
+    return bucketType === "hour" ? "per hour" : "per day";
+  }, [bucketType]);
 
   const chartTitle = useMemo(() => {
     if (showTemperatureLine && showOccupancyLine) {
@@ -487,11 +619,9 @@ export default function AdminDashboard() {
   }, [showTemperatureLine, showOccupancyLine, timeRangeDescriptor]);
 
   const csvLabels = useMemo(() => {
-    const baseLabels =
-      temperatureSeries.labels.length >= occupancySeries.labels.length
-        ? temperatureSeries.labels
-        : occupancySeries.labels;
-    return baseLabels;
+    return occupancySeries.labels.length > 0
+      ? occupancySeries.labels
+      : temperatureSeries.labels;
   }, [temperatureSeries.labels, occupancySeries.labels]);
 
   useEffect(() => {
@@ -499,22 +629,24 @@ export default function AdminDashboard() {
       setHistoricalLoading(true);
       setHistoricalError(null);
       try {
-        const [occupancyRes, temperatureRes] = await Promise.all([
+        const roomParam =
+          selectedRoomId !== "all" ? `&roomId=${selectedRoomId}` : "";
+        const [logsRes, temperatureRes] = await Promise.all([
           fetch(
-            `${SERVER_URL}/api/analytics/occupancy-trends?days=${parsedOccupancyDays}`,
+            `${SERVER_URL}/api/visitors/logs?days=${parsedOccupancyDays}&limit=2000&branchName=${encodeURIComponent(
+              selectedBranch,
+            )}${roomParam}`,
           ),
           fetch(
             `${SERVER_URL}/api/temperature/history?branchName=${encodeURIComponent(
               selectedBranch,
-            )}&limit=${parsedTemperatureLimit}`,
+            )}&days=${parsedOccupancyDays}&bucket=${bucketType}&range=${timeRange}${roomParam}`,
           ),
         ]);
-        const occupancyData = await occupancyRes.json();
+        const logsData = await logsRes.json();
         const temperatureData = await temperatureRes.json();
-        setOccupancyTrends({
-          dailyRoomCounts: occupancyData.dailyRoomCounts || [],
-        });
-        setTemperatureHistory(temperatureData.rooms || []);
+        setOccupancyLogs(logsData || []);
+        setTemperatureBuckets(temperatureData.buckets || []);
       } catch (error) {
         console.error("Error loading historical analytics:", error);
         setHistoricalError("Failed to load historical analytics.");
@@ -523,6 +655,19 @@ export default function AdminDashboard() {
       }
     };
 
+    loadHistoricalAnalytics();
+    const intervalId = setInterval(loadHistoricalAnalytics, 10000);
+    return () => clearInterval(intervalId);
+  }, [
+    selectedBranch,
+    parsedOccupancyDays,
+    bucketType,
+    timeRange,
+    activeVisitors.length,
+    selectedRoomId,
+  ]);
+
+  useEffect(() => {
     const loadThresholds = async () => {
       setThresholdError(null);
       try {
@@ -542,14 +687,8 @@ export default function AdminDashboard() {
       }
     };
 
-    loadHistoricalAnalytics();
     loadThresholds();
-  }, [
-    selectedBranch,
-    parsedOccupancyDays,
-    parsedTemperatureLimit,
-    activeVisitors.length,
-  ]);
+  }, []);
 
   const saveThresholds = async () => {
     const occupancy = Number(occupancyInput);
@@ -1006,7 +1145,16 @@ export default function AdminDashboard() {
                   </View>
                   <View style={styles.xAxisRow}>
                     {axisLabels.map((item) => (
-                      <Text key={`x-${item.index}`} style={styles.xAxisLabel}>
+                      <Text
+                        key={`x-${item.index}`}
+                        style={[
+                          styles.xAxisLabel,
+                          {
+                            width: xAxisLabelWidth,
+                            left: item.x - xAxisLabelWidth / 2,
+                          },
+                        ]}
+                      >
                         {item.label}
                       </Text>
                     ))}
@@ -1385,13 +1533,15 @@ const styles = StyleSheet.create({
     color: "#94a3b8",
   },
   xAxisRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    position: "relative",
+    height: 18,
     marginTop: 6,
   },
   xAxisLabel: {
     fontSize: 10,
     color: "#94a3b8",
+    position: "absolute",
+    textAlign: "center",
   },
   xAxisTitle: {
     fontSize: 11,

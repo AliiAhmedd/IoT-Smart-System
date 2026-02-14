@@ -1,6 +1,50 @@
 const { executeQuery } = require("../db");
 
 class AnalyticsDAO {
+  static async getOccupancyBuckets({
+    startIso,
+    bucketCount,
+    step,
+    branchName = null,
+    roomId = null,
+  }) {
+    return await executeQuery(
+      `
+      WITH RECURSIVE buckets(ts, n) AS (
+        SELECT datetime(?) as ts, 1 as n
+        UNION ALL
+        SELECT datetime(ts, ?), n + 1 FROM buckets WHERE n < ?
+      )
+      SELECT
+        ts as timestamp,
+        COUNT(
+          CASE
+            WHEN (? IS NULL OR LOWER(TRIM(m.branchName)) = LOWER(TRIM(?)))
+             AND (? IS NULL OR v.roomID = ?)
+            THEN v.logID
+          END
+        ) as occupancy
+      FROM buckets
+      LEFT JOIN visitor_logs v
+        ON datetime(v.checkInTime, 'localtime') < datetime(ts, ?)
+       AND (v.checkOutTime IS NULL OR datetime(v.checkOutTime, 'localtime') >= ts)
+      LEFT JOIN room r ON v.roomID = r.roomID
+      LEFT JOIN maps m ON r.mapID = m.mapID
+      GROUP BY ts
+      ORDER BY ts ASC
+      `,
+      [
+        startIso,
+        step,
+        bucketCount,
+        branchName,
+        branchName,
+        roomId,
+        roomId,
+        step,
+      ],
+    );
+  }
   static async getDailyVisitorCounts(days = 14) {
     const since = `-${days} days`;
     return await executeQuery(
