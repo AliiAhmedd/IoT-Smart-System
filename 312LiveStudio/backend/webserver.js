@@ -114,7 +114,9 @@ const port = 3000;
 const server = app.listen(port, hostname, () => {
   console.log(`Server running at http://${hostname}:${port}/`);
 });
-/// TESTING HTTPS
+
+// Export app for testing
+module.exports = app;
 /* const server = https.createServer(
   {
     key:fs.readFileSync("./certs/privkey.pem"),

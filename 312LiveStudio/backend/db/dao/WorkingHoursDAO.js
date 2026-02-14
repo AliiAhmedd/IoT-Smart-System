@@ -31,7 +31,7 @@ class WorkingHoursDAO {
         ]
       );
 
-      return { success: true, logID: result.lastID };
+      return { success: true, logID: result.lastInsertRowId };
     } catch (error) {
       console.error("Error logging working hours:", error);
       return { success: false, error: error.message };
