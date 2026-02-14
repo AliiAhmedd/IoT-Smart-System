@@ -10,17 +10,12 @@ import React, {
 import { Platform } from "react-native";
 import { useBranch } from "./BranchContext";
 
-/* const SERVER_URL =
+const SERVER_URL =
   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
-    : Platform.OS === "ios"
+    : Platform.OS === "ios" || Platform.OS === "web"
       ? "http://localhost:3000"
-      : Platform.OS === "web"
-        ? "http://localhost:3000"
-        : "http://172.20.10.2:3000"; */
-//const SERVER_URL = "http://172.20.10.2:3000"; // work for DEMO
-const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
-const SERVER_URL = `http://${SERVER_IP}`;
+      : "http://172.20.10.2:3000";
 
 export interface Room {
   id: number;
@@ -46,6 +41,7 @@ interface RoomContextType {
   ) => Promise<void>;
   removeRoom: (roomId: number) => Promise<void>;
   updateRoomCapacity: (roomId: number, maxCapacity: number) => Promise<void>;
+  updateRoomOccupancy: (roomId: number, currentOccupancy: number) => void;
   getRooms: () => Room[];
   loadRooms: (mapID?: number) => Promise<void>;
   saveMap: (layout: MapLayout) => Promise<void>;
@@ -130,9 +126,13 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   const saveMap = async (layout: MapLayout) => {
     try {
+      console.log("=== RoomContext.saveMap CALLED ===");
+      console.log("[RoomContext] SERVER_URL:", SERVER_URL);
+      console.log("[RoomContext] activeBranch:", activeBranch);
+      console.log("[RoomContext] Saving map layout to server:", layout);
+      
       await AsyncStorage.setItem(getRoomsKey(), JSON.stringify(layout.rooms));
       setRooms(layout.rooms);
-      console.log("[RoomContext] Saving map layout to server:", layout);
       setMapDetails({ rows: layout.rows, columns: layout.columns });
 
       const payload = {
@@ -143,7 +143,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         rooms: layout.rooms,
       };
 
-      console.log("[RoomContext] saveMap request payload:", payload);
+      console.log("[RoomContext] saveMap request payload:", JSON.stringify(payload, null, 2));
+      console.log("[RoomContext] Making POST request to:", SERVER_URL + "/api/saveMapLayout");
+      
       const response = await axios.post(
         SERVER_URL + "/api/saveMapLayout",
         payload,
@@ -153,15 +155,21 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       
       // Reload rooms from server after save (same as appointments do)
       await loadRooms();
-      console.log("Room Loaded");
+      console.log("[RoomContext] Rooms reloaded after save");
     } catch (error: any) {
-      console.log("[RoomContext] Server URL = ", SERVER_URL);
+      console.error("=== RoomContext.saveMap ERROR ===");
+      console.error("[RoomContext] Server URL = ", SERVER_URL);
       console.error("[RoomContext] Error saving map:", error?.message || error);
       if (error.response) {
         console.error("[RoomContext] Response error:", error.response.data);
         console.error("[RoomContext] Response status:", error.response.status);
       }
+      if (error.request) {
+        console.error("[RoomContext] Request was made but no response:", error.request);
       }
+      // Re-throw the error so the button handler can catch it
+      throw error;
+    }
   };
 
   const addRoom = async (
@@ -213,6 +221,17 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     return rooms.find((room) => room.id === roomId);
   };
 
+  const updateRoomOccupancy = (roomId: number, currentOccupancy: number) => {
+    console.log(`[RoomContext] Updating room ${roomId} occupancy to ${currentOccupancy}`);
+    console.log(`[RoomContext] Current rooms before update:`, rooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy })));
+    const updated = rooms.map((r) =>
+      r.id === roomId ? { ...r, currentOccupancy } : r,
+    );
+    console.log(`[RoomContext] Updated rooms:`, updated.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy })));
+    setRooms(updated);
+    console.log(`[RoomContext] Room state updated`);
+  };
+
   return (
     <RoomContext.Provider
       value={{
@@ -225,6 +244,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         getRoomById,
         saveMap,
         loadRooms,
+        updateRoomOccupancy,
       }}
     >
       {children}

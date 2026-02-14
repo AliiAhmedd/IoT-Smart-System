@@ -168,6 +168,44 @@ function broadcastStaffInOut(staffID, roomID, action) {
   });
 }
 
+async function broadcastRoomOccupancyUpdate(roomID) {
+  try {
+    console.log(`[BROADCAST] Starting occupancy broadcast for room ${roomID}`);
+    const roomInfo = await executeQuery(
+      `SELECT roomID, roomName, maxOccupancy, currentOccupancy FROM room WHERE roomID = ?`,
+      [roomID]
+    );
+    console.log(`[BROADCAST] Room info fetched:`, roomInfo);
+    
+    if (roomInfo && roomInfo.length > 0) {
+      const room = roomInfo[0];
+      console.log(`[BROADCAST] Broadcasting room occupancy update for room ${roomID}:`, room);
+      
+      const messageToSend = { 
+        type: "ROOM_OCCUPANCY_UPDATE", 
+        roomID: room.roomID,
+        roomName: room.roomName,
+        currentOccupancy: room.currentOccupancy,
+        maxOccupancy: room.maxOccupancy
+      };
+      console.log(`[BROADCAST] Message to send:`, JSON.stringify(messageToSend));
+      
+      let clientCount = 0;
+      wss.clients.forEach(function each(client) {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify(messageToSend));
+          clientCount++;
+        }
+      });
+      console.log(`[BROADCAST] Sent to ${clientCount} connected clients`);
+    } else {
+      console.log(`[BROADCAST] No room found with ID ${roomID}`);
+    }
+  } catch (error) {
+    console.error(`[BROADCAST] Error broadcasting room occupancy update for room ${roomID}:`, error);
+  }
+}
+
 wss.on("error", console.error);
 
 server.on("upgrade", (req, socket, head) => {
@@ -590,10 +628,6 @@ app.post("/api/sensorInfo", async (req, res) => {
 app.get("/api/sensorInfo", async (req, res) => {
   try {
     const all = Array.from(sensorInfoStore.values());
-
-    console.log("RETURNING SENSOR INFO:");
-    console.log(all);
-
     res.json(all);
   } catch (err) {
     console.error("get sensorInfo error:", err);
@@ -620,7 +654,6 @@ app.get("/api/roomTemperature/:roomID", async (req, res) => {
 app.get("/api/temperature/history", async (req, res) => {
   try {
     const branchName = req.query.branchName;
-    console.log("Branch Name temp history: ",branchName);
     if (!branchName) {
       return res.status(400).json({ error: "branchName is required" });
     }
@@ -968,7 +1001,7 @@ app.get("/api/visitors/logs", async (req, res) => {
       LIMIT 100
       `,
     );
-    console.log("[Server /LOGS] res:",logs);
+    console.log(`[Server /LOGS] Returning ${logs.length} visitor logs`);
     return res.json(logs);
   } catch (error) {
     console.error("Error fetching visitor logs:", error);
@@ -1158,6 +1191,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
                 previousRoomID,
                 false,
               );
+              await broadcastRoomOccupancyUpdate(previousRoomID);
               console.log(
                 `[Check-in] Decremented previous room ${previousRoomID}:`,
                 decrementResult,
@@ -1165,10 +1199,13 @@ app.post("/api/visitors/check-in", async (req, res) => {
             }
 
             if (!previousRoomID || previousRoomID !== waitingRoom.roomID) {
+              console.log(`[Check-in] About to increment waiting room ${waitingRoom.roomID}`);
               const incrementResult = await WardDAO.updateOccupancy(
                 waitingRoom.roomID,
                 true,
               );
+              console.log(`[Check-in] After increment, about to broadcast for room ${waitingRoom.roomID}`);
+              await broadcastRoomOccupancyUpdate(waitingRoom.roomID);
               console.log(
                 `[Check-in] Incremented waiting room ${waitingRoom.roomID}:`,
                 incrementResult,
@@ -1207,6 +1244,72 @@ app.post("/api/visitors/check-in", async (req, res) => {
       }
     }
 
+    // Check if the target room has available capacity
+    const roomInfo = await executeQuery(
+      `SELECT roomID, roomName, maxOccupancy, currentOccupancy FROM room WHERE roomID = ?`,
+      [roomId]
+    );
+
+    console.log(`[Check-in] Room info for roomId ${roomId}:`, roomInfo);
+
+    if (!roomInfo || roomInfo.length === 0) {
+      return res.status(400).json({ error: "Room not found" });
+    }
+
+    const room = roomInfo[0];
+    if (room.currentOccupancy >= room.maxOccupancy) {
+      console.log(
+        `[Check-in] Room ${roomId} is at capacity (${room.currentOccupancy}/${room.maxOccupancy}), routing to waiting area...`
+      );
+
+      const waitingRooms = await executeQuery(
+        `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
+        [WAITING_AREA_NAME]
+      );
+
+      if (!waitingRooms || waitingRooms.length === 0) {
+        return res.status(409).json({
+          error: "waiting_area_missing",
+          message: `Can't check-in visitor "${name}" - room is at capacity and waiting area not found.`
+        });
+      }
+
+      const waitingRoom = waitingRooms[0];
+      let visitor = existingVisitor;
+      if (!visitor)
+        visitor = await VisitorDAO.createVisitor({
+          name,
+          currentRoomID: waitingRoom.roomID
+        });
+      else
+        visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
+          currentRoomID: waitingRoom.roomID
+        });
+
+      if (previousRoomID && previousRoomID !== waitingRoom.roomID) {
+        await WardDAO.updateOccupancy(previousRoomID, false);
+        await broadcastRoomOccupancyUpdate(previousRoomID);
+      }
+
+      const incrementResult = await WardDAO.updateOccupancy(
+        waitingRoom.roomID,
+        true
+      );
+      await broadcastRoomOccupancyUpdate(waitingRoom.roomID);
+      console.log(
+        `[Check-in] Room full - sent to waiting area ${waitingRoom.roomID}:`,
+        incrementResult
+      );
+
+      return res.status(409).json({
+        error: "room_full",
+        message: `Can't check-in visitor "${name}" - ${room.roomName} is at capacity. Visitor has been sent to the Waiting Area.`,
+        waitingRoomId: waitingRoom.roomID,
+        waitingRoomName: waitingRoom.roomName,
+        queued: true
+      });
+    }
+
     let visitor = existingVisitor;
     if (!visitor) // if not a existing visitor
       visitor = await VisitorDAO.createVisitor({ name, currentRoomID: roomId });
@@ -1229,6 +1332,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
         previousRoomID,
         false,
       );
+      await broadcastRoomOccupancyUpdate(previousRoomID);
       console.log(
         `[Check-in] Decremented previous room ${previousRoomID}:`,
         decrementResult,
@@ -1236,6 +1340,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
     }
 
     const incrementResult = await WardDAO.updateOccupancy(roomId, true);
+    await broadcastRoomOccupancyUpdate(roomId);
     console.log(
       `[Check-in] Incremented target room ${roomId}:`,
       incrementResult,
@@ -1324,30 +1429,85 @@ app.post("/api/visitors/check-out", async (req, res) => {
       return res.status(400).json({ error: "external id or name is required" });
 
     let visitor = null;
-    if (name){ visitor = await VisitorDAO.getVisitorByName(name);}
+    let visitorFromLog = null;
+    
+    // First try to find visitor in active visitors table
+    if (name){ 
+      visitor = await VisitorDAO.getVisitorByName(name);
+    }
 
-    console.log("Checking out visitor - ID:",visitor.visitorID, "Name: ",visitor.name);
-
-    if (visitor) {
-      const previousRoomID = visitor.currentRoomID;
-      await VisitorDAO.checkOut(visitor.visitorID);
-
-      //gets the check-in log to retrieve appointment and check-in time
-      const checkInLog = await executeQuery(
-        `SELECT logID, appointmentID, checkInTime FROM visitor_logs 
-         WHERE visitorID = ? AND checkOutTime IS NULL 
+    // If not found in visitors table, look in visitor_logs for active check-in
+    if (!visitor && name) {
+      const logs = await executeQuery(
+        `SELECT visitorID, visitorName, roomID FROM visitor_logs 
+         WHERE visitorName = ? AND checkOutTime IS NULL 
          ORDER BY logID DESC LIMIT 1`,
-        [visitor.visitorID],
+        [name]
       );
-
-      const res = await VisitorDAO.logCheckOut({
-        externalId:externalId,
-        visitorID: visitor.visitorID,
-      });
-      if(res){console.log("Checkout successful");}
       
+      if (logs && logs.length > 0) {
+        visitorFromLog = logs[0];
+        console.log("Found visitor in logs:", visitorFromLog);
+      } else {
+        // Check if they were already checked out
+        const checkedOutLogs = await executeQuery(
+          `SELECT visitorID, visitorName, checkOutTime FROM visitor_logs 
+           WHERE visitorName = ? 
+           ORDER BY logID DESC LIMIT 1`,
+          [name]
+        );
+        
+        if (checkedOutLogs && checkedOutLogs.length > 0 && checkedOutLogs[0].checkOutTime) {
+          console.log(`Visitor ${name} was already checked out at ${checkedOutLogs[0].checkOutTime}`);
+          return res.status(400).json({ 
+            error: "Visitor already checked out",
+            message: `${name} was already checked out`
+          });
+        }
+      }
+    }
 
-      // Log working hours if we have an appointment
+    // If visitor not found in either table, return error
+    if (!visitor && !visitorFromLog) {
+      console.log(`Visitor not found in visitors or logs - ID: ${id}, Name: ${name}`);
+      return res.status(404).json({ error: "Visitor not found" });
+    }
+
+    // Use visitor from table if available, otherwise from log
+    const visitorID = visitor ? visitor.visitorID : visitorFromLog.visitorID;
+    const visitorName = visitor ? visitor.name : visitorFromLog.visitorName;
+    const previousRoomID = visitor ? visitor.currentRoomID : visitorFromLog.roomID;
+
+    console.log("Checking out visitor - ID:", visitorID, "Name:", visitorName);
+
+    // Only call checkOut on VisitorDAO if visitor exists in visitors table
+    if (visitor) {
+      await VisitorDAO.checkOut(visitorID);
+    }
+
+    //gets the check-in log to retrieve appointment and check-in time
+    const checkInLog = await executeQuery(
+      `SELECT logID, appointmentID, checkInTime FROM visitor_logs 
+       WHERE visitorID = ? AND checkOutTime IS NULL 
+       ORDER BY logID DESC LIMIT 1`,
+      [visitorID],
+    );
+
+    const checkOutResult = await VisitorDAO.logCheckOut({
+      externalId: externalId,
+      visitorID: visitorID,
+    });
+    
+    if(checkOutResult){console.log("Checkout successful");}
+    
+    // Decrement room occupancy if there was a previous room
+    if (previousRoomID) {
+      const decrementResult = await WardDAO.updateOccupancy(previousRoomID, false);
+      await broadcastRoomOccupancyUpdate(previousRoomID);
+      console.log(`Decremented occupancy for room ${previousRoomID}:`, decrementResult);
+    }
+
+    // Log working hours if we have an appointment
       if (checkInLog && checkInLog.length > 0) {
         const log = checkInLog[0];
         const appointmentID = log.appointmentID;
@@ -1441,7 +1601,7 @@ app.post("/api/visitors/check-out", async (req, res) => {
         }
       } else {
         console.log(
-          `Check-out: No check-in log found for visitor ${visitor.visitorID}`,
+          `Check-out: No check-in log found for visitor ${visitorID}`,
         );
       }
 
@@ -1453,9 +1613,6 @@ app.post("/api/visitors/check-out", async (req, res) => {
           );
         }
       }
-    } else {
-      await VisitorDAO.logCheckOut({ externalId:externalId, visitorID: externalId });
-    }
 
     return res.json({ success: true });
   } catch (error) {

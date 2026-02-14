@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useRooms } from "./RoomContext";
 
 const SocketContext = createContext<SocketContextValue | null>(null);
 type Alarm = {
@@ -56,6 +57,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
   const [staffLocations, setStaffLocations] = useState<
     Record<string, StaffLocation>
   >({});
+  const { updateRoomOccupancy } = useRooms();
 
   const acknowledgeAlarm = () => {
     setActiveAlarm(null);
@@ -66,20 +68,19 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
 
   const socketRef = useRef<any>(null);
   //const SERVER_IP = "192.168.42.16";
-  //const SERVER_IP = "172.20.10.2";
-const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
-  //const SERVER_URL = `http://${SERVER_IP}`;
+  const SERVER_IP = "172.20.10.2";
   //const SERVER_IP = "127.0.0.1";
   useEffect(() => {
-    const ws = new WebSocket(`ws://${SERVER_IP}/ws`);
+    console.log(`[SOCKET] Connecting to ws://${SERVER_IP}:3000/ws`);
+    const ws = new WebSocket(`ws://${SERVER_IP}:3000/ws`);
     socketRef.current = ws;
 
     ws.onopen = () => {
-      console.log("Connected to WS server");
+      console.log("[SOCKET] Connected to WS server");
     };
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      console.log("Received message:", data);
+      console.log("[SOCKET] Received message:", data);
       switch (data.type) {
         case "ALARM":
           console.log(`Alarm received: ${data.roomID}`);
@@ -117,6 +118,14 @@ const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
             }
             return updated;
           });
+          break;
+        case "ROOM_OCCUPANCY_UPDATE":
+          console.log("[SOCKET] Room occupancy update received:", data);
+          console.log(`[SOCKET] Room ${data.roomID} (${data.roomName}): ${data.currentOccupancy}/${data.maxOccupancy}`);
+          // Update occupancy in RoomContext
+          console.log(`[SOCKET] Calling updateRoomOccupancy(${data.roomID}, ${data.currentOccupancy})`);
+          updateRoomOccupancy(data.roomID, data.currentOccupancy);
+          console.log(`[SOCKET] updateRoomOccupancy called successfully`);
           break;
         default:
           console.warn("Unknown msg type received ", data);

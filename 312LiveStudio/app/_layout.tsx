@@ -47,27 +47,28 @@ export default function RootLayout() {
   } */
 
   return (
-    <SocketProvider>
-      <StaffProvider>
+    <StaffProvider>
       <AuthProvider>
         <BranchProvider>
           <EmergencyProvider>
             <RoomProvider>
-              <AppointmentProvider>
-                <VisitorProvider>
-                  <WorkingHoursProvider>
-                    <DebugStackMarker id="root-stack-1">
-                      <Stack screenOptions={{ headerShown: false }}>
-                        <Stack.Screen name="index" />
-                        <Stack.Screen name="(auth)/signin" />
-                        <Stack.Screen name="(admin)" />
-                        <Stack.Screen name="(staff)" />
-                        <Stack.Screen name="(tabs)" />
-                      </Stack>
-                    </DebugStackMarker>
-                  </WorkingHoursProvider>
-                </VisitorProvider>
-              </AppointmentProvider>
+              <SocketProvider>
+                <AppointmentProvider>
+                  <VisitorProvider>
+                    <WorkingHoursProvider>
+                      <DebugStackMarker id="root-stack-1">
+                        <Stack screenOptions={{ headerShown: false }}>
+                          <Stack.Screen name="index" />
+                          <Stack.Screen name="(auth)/signin" />
+                          <Stack.Screen name="(admin)" />
+                          <Stack.Screen name="(staff)" />
+                          <Stack.Screen name="(tabs)" />
+                        </Stack>
+                      </DebugStackMarker>
+                    </WorkingHoursProvider>
+                  </VisitorProvider>
+                </AppointmentProvider>
+              </SocketProvider>
 {/*               <VisitorProvider>
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="index" />
@@ -81,7 +82,6 @@ export default function RootLayout() {
           </EmergencyProvider>
         </BranchProvider>
       </AuthProvider>
-      </StaffProvider>
-    </SocketProvider>
+    </StaffProvider>
   );
 }

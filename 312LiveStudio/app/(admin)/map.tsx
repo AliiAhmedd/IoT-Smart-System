@@ -261,9 +261,9 @@ export default function Map() {
         heatmapSummary.nonRoom += 1;
         continue;
       }
-      const visitors = getVisitorsByRoom(room.id).length;
-      const ratio = room.maxCapacity ? visitors / room.maxCapacity : 0;
-      if (visitors === 0) heatmapSummary.empty += 1;
+      const currentOccupancy = room.currentOccupancy ?? 0;
+      const ratio = room.maxCapacity ? currentOccupancy / room.maxCapacity : 0;
+      if (currentOccupancy === 0) heatmapSummary.empty += 1;
       else if (ratio < 0.5) heatmapSummary.lessHalf += 1;
       else if (ratio === 0.5) heatmapSummary.half += 1;
       else if (ratio < 1) heatmapSummary.moreHalf += 1;
@@ -275,9 +275,9 @@ export default function Map() {
     if (!roomId) return "#3b82f6";
     const room = rooms.find((r) => r.id === roomId);
     if (!room) return "#3b82f6";
-    const visitors = getVisitorsByRoom(room.id).length;
-    if (visitors === 0) return "#4caf50";
-    const ratio = room.maxCapacity ? visitors / room.maxCapacity : 0;
+    const currentOccupancy = room.currentOccupancy ?? 0;
+    if (currentOccupancy === 0) return "#4caf50";
+    const ratio = room.maxCapacity ? currentOccupancy / room.maxCapacity : 0;
     if (ratio < 0.5) return "#facc15";
     if (ratio === 0.5) return "#fb923c";
     if (ratio < 1) return "#ef4444";
@@ -390,10 +390,12 @@ export default function Map() {
             </Text>
           </Pressable>
           <View style={styles.roomGrid}>
+            {console.log(`[Map] Rendering filtered rooms with ${filteredRooms.length} rooms:`, filteredRooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy, max: r.maxCapacity })))}
             {filteredRooms.map((room) => {
-              const roomVisitors = getVisitorsByRoom(room.id);
-              const isOccupied = roomVisitors.length > 0;
-              const isFull = roomVisitors.length >= room.maxCapacity;
+              const currentOccupancy = room.currentOccupancy ?? 0;
+              console.log(`[Map] Room ${room.id} (${room.name}): rendering with occupancy ${currentOccupancy}/${room.maxCapacity}`);
+              const isOccupied = currentOccupancy > 0;
+              const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
 
               return (
@@ -410,7 +412,7 @@ export default function Map() {
                 >
                   <Text style={styles.roomName}>{room.name}</Text>
                   <Text style={styles.roomCapacity}>
-                    {roomVisitors.length}/{room.maxCapacity}
+                    {currentOccupancy}/{room.maxCapacity}
                   </Text>
                   <Text
                     style={[
@@ -431,15 +433,6 @@ export default function Map() {
                       : "—"}
                   </Text>
                   <Text>Room ID: {room.id}</Text>
-                  {roomVisitors.length > 0 && (
-                    <View style={styles.visitorsList}>
-                      {roomVisitors.map((visitor) => (
-                        <Text key={visitor.id} style={styles.visitorName}>
-                          {visitor.visitorName}
-                        </Text>
-                      ))}
-                    </View>
-                  )}
                 </View>
               );
             })}
@@ -457,8 +450,8 @@ export default function Map() {
               <Text style={styles.statValue}>
                 {
                   rooms.filter((r) => {
-                    const visitors = getVisitorsByRoom(r.id);
-                    return visitors.length > 0;
+                    const currentOccupancy = r.currentOccupancy ?? 0;
+                    return currentOccupancy > 0;
                   }).length
                 }
               </Text>
@@ -468,8 +461,8 @@ export default function Map() {
               <Text style={styles.statValue}>
                 {
                   rooms.filter((r) => {
-                    const visitors = getVisitorsByRoom(r.id);
-                    return visitors.length < r.maxCapacity;
+                    const currentOccupancy = r.currentOccupancy ?? 0;
+                    return currentOccupancy < r.maxCapacity;
                   }).length
                 }
               </Text>

@@ -38,16 +38,12 @@ export function WorkingHoursProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const { activeBranch } = useBranch();
 
-  /*   const SERVER_URL =
+  const SERVER_URL =
     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://localhost:3000"
-        : "http://172.20.10.2:3000"; */
-  //const SERVER_IP  = process.env.SERVERIP;
-  const SERVER_IP = "172.20.10.2:3000"; // work for DEMO
-  console.log("Server IP: ", SERVER_IP);
-  const SERVER_URL = `http://${SERVER_IP}`;
+        : "http://172.20.10.2:3000";
   console.log(
     "[WorkingHoursContext] SERVER_URL:",
     SERVER_URL,

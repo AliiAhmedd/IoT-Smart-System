@@ -242,11 +242,13 @@ export default function Monitor() {
         {/* Room Status Grid */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Room Status</Text>
+          {console.log(`[Monitor] Rendering room grid with ${rooms.length} rooms:`, rooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy, max: r.maxCapacity })))}
           <View style={styles.roomGrid}>
             {rooms.map((room) => {
-              const roomVisitors = getVisitorsByRoom(room.id);
-              const isOccupied = roomVisitors.length > 0;
-              const isFull = roomVisitors.length >= room.maxCapacity;
+              const currentOccupancy = room.currentOccupancy ?? 0;
+              console.log(`[Monitor] Room ${room.id} (${room.name}): rendering with occupancy ${currentOccupancy}/${room.maxCapacity}`);
+              const isOccupied = currentOccupancy > 0;
+              const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
 
               return (
@@ -275,17 +277,8 @@ export default function Monitor() {
                     {isFull ? "Full" : isOccupied ? "Occupied" : "Available"}
                   </Text>
                   <Text style={styles.roomCapacity}>
-                    {roomVisitors.length}/{room.maxCapacity}
+                    {currentOccupancy}/{room.maxCapacity}
                   </Text>
-                  {roomVisitors.length > 0 && (
-                    <View style={styles.visitorsList}>
-                      {roomVisitors.map((visitor) => (
-                        <Text key={visitor.id} style={styles.visitorName}>
-                          {visitor.visitorName}
-                        </Text>
-                      ))}
-                    </View>
-                  )}
                 </View>
               );
             })}

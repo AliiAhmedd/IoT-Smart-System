@@ -5,7 +5,7 @@ import { useVisitors } from "@/contexts/VisitorContext";
 import { useAppointments } from "@/contexts/AppointmentContext";
 import { useWorkingHours } from "@/contexts/WorkingHoursContext";
 import axios from "axios";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Alert,
   FlatList,
@@ -28,7 +28,7 @@ const SERVER_URL =
       : "http://172.20.10.2:3000";
 
 export default function Reception() {
-  const { checkIn, checkOut, activeVisitors,visitorLogs,getActiveVisitors, loadData } = useVisitors();
+  const { checkIn, checkOut, activeVisitors, loadData } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, loadRooms } = useRooms();
   const { appointments, getAppointmentById } = useAppointments();
@@ -38,8 +38,8 @@ export default function Reception() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roomId, setRoomId] = useState("");
   const [appointmentId, setAppointmentId] = useState("");
-  const [selectedVisitorId, setSelectedVisitorId] = useState<number>(
-    0,
+  const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(
+    null,
   );
   const [roomDropdownVisible, setRoomDropdownVisible] = useState(false);
   const [appointmentDropdownVisible, setAppointmentDropdownVisible] = useState(false);
@@ -55,17 +55,15 @@ export default function Reception() {
   // Get available rooms (not at max capacity)
   const getAvailableRooms = () => {
     return rooms.filter((room) => {
-      const active = getActiveVisitors();
-      const roomVisitors = active.filter(
-        (v) => v.roomId === room.id || String(v.roomId) === room.name,
+      const roomVisitors = activeVisitors.filter(
+        (v) => v.roomId === room.id || v.roomId === room.name,
       );
       return roomVisitors.length < room.maxCapacity;
     });
   };
 
   const availableRooms = getAvailableRooms();
-  const activeV = getActiveVisitors();
-  const occupiedRooms = new Set(activeV.map((v) => v.roomId));
+  const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
 
   const handleCheckIn = async () => {
     if (!visitorName.toString().trim() || !phoneNumber.toString().trim() || !roomId.toString().trim()) {
@@ -88,8 +86,8 @@ export default function Reception() {
     }
 
     // Check if room is at max capacity
-    const roomVisitors = getActiveVisitors().filter(
-      (v) => v.roomId === selectedRoom.id || v.name === selectedRoom.name,
+    const roomVisitors = activeVisitors.filter(
+      (v) => v.roomId === selectedRoom.id || v.roomId === selectedRoom.name,
     );
     if (roomVisitors.length >= selectedRoom.maxCapacity) {
       showAlert(
@@ -100,9 +98,8 @@ export default function Reception() {
     }
 
     try {
-      console.log("[RECEPTION] check in vals - name,num,roomID,appointmentID: ",visitorName.trim(), phoneNumber.trim(), selectedRoom.id, appointmentId);
       await checkIn(visitorName.trim(), phoneNumber.trim(), selectedRoom.id, appointmentId || undefined);
-      //await loadData(); done on checkIn
+      await loadData();
       await refreshWorkingHours();
       await loadRooms();
       showAlert("Success", "Visitor checked in successfully");
@@ -111,11 +108,11 @@ export default function Reception() {
       setRoomId("");
       setAppointmentId("");
     } catch (error: any) {
-      // Check if the error is due to staff unavailability
+      //check if the error is due to staff unavailability
       if (error?.response?.data?.error === "staff_unavailable") {
         const fallbackMessage = `Can't check-in visitor, "${visitorName.trim()}" as their doctor is busy. Visitor has been sent to the Waiting Area.`;
         showAlert("Cannot Check-In", error?.response?.data?.message || fallbackMessage);
-        // Reload data to show visitor in Waiting Area and update occupancy
+        //reloads data to show visitor in Waiting Area and update occupancy
         await loadData();
         await refreshWorkingHours();
         await loadRooms();
@@ -139,14 +136,13 @@ export default function Reception() {
     }
 
     try {
-      console.log("Check out ID:",selectedVisitorId);
       await checkOut(selectedVisitorId);
       // Reload visitor data to update room occupancy
       await loadData();
       await refreshWorkingHours();
       await loadRooms();
       showAlert("Success", "Visitor checked out successfully");
-      setSelectedVisitorId(0);
+      setSelectedVisitorId(null);
     } catch (error) {
       showAlert("Error", "Failed to check out visitor");
     }
@@ -219,7 +215,7 @@ export default function Reception() {
           <Pressable style={styles.checkInButton} onPress={handleCheckIn}>
             <Text style={styles.buttonText}>Check In</Text>
           </Pressable>
-{/*           <Pressable
+          <Pressable
             style={styles.saveToServerButton}
             onPress={async () => {
               try {
@@ -255,7 +251,7 @@ export default function Reception() {
             <Text style={styles.saveToServerButtonText}>
               Save Visitors to Server
             </Text>
-          </Pressable> */}
+          </Pressable>
         </View>
 
         {/* Room Dropdown Modal */}
@@ -272,8 +268,8 @@ export default function Reception() {
                 data={availableRooms}
                 keyExtractor={(item) => item.id}
                 renderItem={({ item }) => {
-                  const roomVisitors = getActiveVisitors().filter(
-                    (v) => v.roomId === item.id || v.name === item.name,
+                  const roomVisitors = activeVisitors.filter(
+                    (v) => v.roomId === item.id || v.roomId === item.name,
                   );
                   const isFull = roomVisitors.length >= item.maxCapacity;
                   return (
@@ -359,13 +355,12 @@ export default function Reception() {
         </Modal>
 
         {/* Check Out Section */}
-        
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Check Out Visitor</Text>
-          {getActiveVisitors().length > 0 ? (
+          {activeVisitors.length > 0 ? (
             <>
               <ScrollView style={styles.visitorList}>
-                {getActiveVisitors().map((visitor) => (
+                {activeVisitors.map((visitor) => (
                   <Pressable
                     key={visitor.id}
                     style={[

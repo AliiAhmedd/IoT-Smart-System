@@ -44,6 +44,8 @@ export default function ExpectedAppointments() {
   const [durationMinutes, setDurationMinutes] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStaff, setFilterStaff] = useState("");
 
   const difficulty = useMemo(() => deriveDifficulty(title), [title]);
 
@@ -55,6 +57,36 @@ export default function ExpectedAppointments() {
     month: "long",
     day: "numeric",
   });
+
+  //filters appointments in real time, can filter appointments by visitor name, staff name/id, and appointment title
+  const filteredAppointments = appointments.filter((appointment) => {
+    const appointmentName = (appointment.name ?? "").toLowerCase();
+    const visitorName = (appointment.visitorName ?? "").toLowerCase();
+    const staffName = (appointment.staffName ?? "").toLowerCase();
+    const staffId = String(appointment.staffId ?? "").toLowerCase();
+    const query = searchQuery.toLowerCase();
+
+    const matchesSearch = 
+      appointmentName.includes(query) || 
+      visitorName.includes(query) || 
+      staffName.includes(query) ||
+      staffId.includes(query);
+
+    const matchesStaff = !filterStaff || 
+      staffName.includes(filterStaff.toLowerCase()) || 
+      String(appointment.staffId) === filterStaff;
+
+    return matchesSearch && matchesStaff;
+  });
+
+  //get unique staff for filter
+  const uniqueStaff = Array.from(
+    new Set(
+      appointments
+        .map((a) => a.staffName || String(a.staffId))
+        .filter(Boolean)
+    )
+  ).sort();
 
   const resetForm = () => {
     setVisitorIdOrName("");
@@ -112,13 +144,22 @@ export default function ExpectedAppointments() {
         </Pressable>
       </View>
 
+      <View style={styles.filters}>
+        <TextInput
+          style={styles.filterInput}
+          placeholder="Filter by staff name/ID..."
+          value={filterStaff}
+          onChangeText={setFilterStaff}
+        />
+      </View>
+
       <ScrollView style={styles.scrollView}>
         <View style={styles.dateSection}>
           <Text style={styles.dateText}>Date: {formattedDate}</Text>
         </View>
 
-        {appointments.length > 0 ? (
-          appointments.map((appointment) => (
+        {filteredAppointments.length > 0 ? (
+          filteredAppointments.map((appointment) => (
             <View key={appointment.id} style={styles.card}>
               <Text style={styles.cardTitle}>{appointment.name}</Text>
               <Text style={styles.cardDetail}>
@@ -381,5 +422,29 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: "#555",
     fontWeight: "600",
+  },
+  filters: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e0e0e0",
+    gap: 10,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 14,
+    backgroundColor: "#f9f9f9",
+  },
+  filterInput: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 14,
+    backgroundColor: "#f9f9f9",
   },
 });
