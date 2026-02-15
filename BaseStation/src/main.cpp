@@ -5,7 +5,7 @@
 
 const char *ssid = "BasestationAP";
 const char *password = "12345678";
-const char *frontendHost = "192.168.42.16";
+const char *frontendHost = "192.168.42.18";
 
 bool OFFLINE = false;
 

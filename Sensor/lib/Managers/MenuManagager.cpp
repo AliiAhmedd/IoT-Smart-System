@@ -48,7 +48,7 @@ void MenuManager::loop() {
         drawStaffSelect();
         break;
       case ROOM_NUMBER_SELECT:
-        roomNumber = (roomNumber + 1) % 100;
+        roomNumber = (roomNumber + 1) % 200;
         drawRoomSelect();
         break;
       }
