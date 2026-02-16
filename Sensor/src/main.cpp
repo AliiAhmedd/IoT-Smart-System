@@ -24,6 +24,9 @@ void loop() {
   // Update the menu
   menuManager.loop();
 
+  if (!menuManager.isLocked())
+    return;
+
   // Only send data every sendDelay milliseconds
   if (millis() - lastSendTime >= sendDelay) {
     lastSendTime = millis();

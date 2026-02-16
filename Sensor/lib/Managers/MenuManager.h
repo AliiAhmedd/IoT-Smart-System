@@ -54,8 +54,10 @@ private:
   const unsigned long alarmDuration = 20000; // 20 seconds
   const unsigned long toneInterval = 300;    // switch every 300 ms
   bool alarmActive = false;
-  unsigned long lastDebounceTime = 0;      // Timestamp of the last button press
-  const unsigned long debounceDelay = 150; // Minimum delay between presses (ms)
+  unsigned long lastRedDebounce = 0;
+  unsigned long lastBlackDebounce = 0;
+
+  const unsigned long debounceDelay = 250; // Minimum delay between presses (ms)
 
   // Button tracking
   bool redPressed = false;
