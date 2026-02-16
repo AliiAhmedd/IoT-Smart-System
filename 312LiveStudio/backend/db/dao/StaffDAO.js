@@ -36,16 +36,15 @@ class StaffDAO {
   }
   static async updateStaffType(staffID, staffType) {
     const sql = `UPDATE staff SET staffType = ? WHERE staffID = ?;`;
-    const changes = await executeQuery(sql,[staffType,staffID])
-    console.log("executeQuery result:", changes);
-/*     const changes = await new Promise((resolve, reject) => {
+
+    const changes = await new Promise((resolve, reject) => {
       db.run(sql, [staffType, staffID], function (err) {
         if (err) return reject(err);
         resolve(this.changes);
       });
-    }); */
+    });
 
-    return true;
+    return changes > 0;
   }
 
   static async createStaff(staffData) { // creates a new staff member in the db

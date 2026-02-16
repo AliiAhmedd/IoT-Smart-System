@@ -46,7 +46,7 @@ export default function SignIn() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.title}>Smart Hospital System</Text>
+        <Text style={styles.title}>Smart Zoo</Text>
         <Text style={styles.subtitle}>Sign in to continue</Text>
 
         <View style={styles.form}>
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 8,
-    color: '#2069f1',
+    color: '#16a34a',
   },
   subtitle: {
     fontSize: 16,
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f9f9f9',
   },
   button: {
-    backgroundColor: '#2069f1',
+    backgroundColor: '#16a34a',
     borderRadius: 8,
     padding: 16,
     alignItems: 'center',

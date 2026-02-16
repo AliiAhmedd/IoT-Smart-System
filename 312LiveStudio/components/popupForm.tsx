@@ -6,7 +6,7 @@ export default function popupForm() {
     const [maxOccupancy,setMaxOccupancy] = useState("");
   return (
     <View>
-      <Text>Enter Room Details:</Text>
+      <Text>Enter Cage Details:</Text>
       <View>
 
             

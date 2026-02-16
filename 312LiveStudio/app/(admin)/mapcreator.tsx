@@ -8,13 +8,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-/* const SERVER_URL =
-  Platform.OS === "web"
-    ? "http://localhost:3000"
-    : "http://192.168.0.42:3000"; // machine IP */
-//const SERVER_URL = "http://172.20.10.4:3000";
-
-const SERVER_URL = "http://172.20.10.2:3000";
+// /* const SERVER_URL =
+//   Platform.OS === "web"
+//     ? "http://localhost:3000"
+//     : "http://192.168.0.42:3000"; // machine IP */
+// const SERVER_URL = "http://127.0.0.1:3000";
+// //const SERVER_URL = "http://172.20.10.2:3000";
+const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
 export default function MapCreator() {
   const { rooms, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
@@ -25,6 +25,24 @@ export default function MapCreator() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
+  const [animalType, setAnimalType] = useState('');
+  const [animalCount, setAnimalCount] = useState('');
+  const [animalDescription, setAnimalDescription] = useState('');
+  const [showAnimalOptions, setShowAnimalOptions] = useState(false);
+  const [photoShootAvailable, setPhotoShootAvailable] = useState<boolean | null>(
+    null,
+  );
+  const [cageAnimalInfo, setCageAnimalInfo] = useState<
+    Record<
+      string,
+      {
+        animalType: string;
+        count: number;
+        description: string;
+        photoShootAvailable: boolean;
+      }
+    >
+  >({});
   const [showAddForm, setShowAddForm] = useState(false);
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [newBranchName, setNewBranchName] = useState('');
@@ -32,6 +50,27 @@ export default function MapCreator() {
   const [successPopup, setSuccessPopup] = useState(false);
   const [ShowError,setShowError] = useState(false);
   const [errorMsg,setErrorMsg] = useState('');
+
+  const animalOptions = [
+    'Lion',
+    'Tiger',
+    'Elephant',
+    'Giraffe',
+    'Zebra',
+    'Penguin',
+    'Gorilla',
+    'Panda',
+  ];
+
+  useEffect(() => {
+    if (photoShootAvailable === false) {
+      setMaxCapacity('0');
+      return;
+    }
+    if (photoShootAvailable === true && maxCapacity === '0') {
+      setMaxCapacity('');
+    }
+  }, [photoShootAvailable, maxCapacity]);
 
   const popupError = (message:string)=>{
     setErrorMsg(message);
@@ -66,6 +105,13 @@ export default function MapCreator() {
     try {
       const roomid =confirm.roomId;
       await removeRoom(roomid);
+      const cageKey = confirm.roomName.trim().toLowerCase();
+      setCageAnimalInfo((prev) => {
+        if (!prev[cageKey]) return prev;
+        const next = { ...prev };
+        delete next[cageKey];
+        return next;
+      });
       
     } finally {
       setRemoving(false);
@@ -98,8 +144,8 @@ export default function MapCreator() {
   }, [activeBranch]);
 
   const saveRoom = () => {
-    console.log('Saving Room');
-    console.log('Room Name:', roomName);
+    console.log('Saving Cage');
+    console.log('Cage Name:', roomName);
     console.log('Max Occupancy:', maxCapacity);
     console.log('Selected Cells:', Array.from(selected));
     setSaved((prev) => new Set([...prev, ...selected]));
@@ -120,36 +166,67 @@ export default function MapCreator() {
       setShowErrorOnRoom(true);
 
       //Alert.alert('Error', 'Please enter a room name');
-      popupError('Please enter a room name');
+      popupError('Please enter a cage name');
       return;
     }
 
-    const capacity = parseInt(maxCapacity);
-    if (isNaN(capacity) || capacity < 1) {
+    if (photoShootAvailable === null) {
+      popupError('Please select photo shoot availability');
+      return;
+    }
+
+    const capacity = photoShootAvailable ? parseInt(maxCapacity) : 0;
+    if (photoShootAvailable && (isNaN(capacity) || capacity < 1)) {
       //Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
       popupError('Please enter a valid capacity (minimum 1)');
+      return;
+    }
+
+    if (!animalType) {
+      popupError('Please select an animal type');
+      return;
+    }
+
+    const parsedAnimalCount = parseInt(animalCount);
+    if (isNaN(parsedAnimalCount) || parsedAnimalCount < 1) {
+      popupError('Please enter a valid animal quantity (minimum 1)');
       return;
     }
 
     // Check if room name already exists
     if (rooms.some((r) => r.name.toLowerCase() === roomName.trim().toLowerCase())) {
       //Alert.alert('Error', 'A room with this name already exists');
-      popupError('A room with this name already exists');
+      popupError('A cage with this name already exists');
       return;
     }
 
     try {
       await addRoom(roomName.trim(), capacity, Array.from(selected));
+      const cageKey = roomName.trim().toLowerCase();
+      setCageAnimalInfo((prev) => ({
+        ...prev,
+        [cageKey]: {
+          animalType,
+          count: parsedAnimalCount,
+          description: animalDescription.trim(),
+          photoShootAvailable,
+        },
+      }));
       setSaved((prev) => new Set([...prev, ...selected]));
       setSelected(new Set());
       setSuccessPopup(true);
       //Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
+      setAnimalType('');
+      setAnimalCount('');
+      setAnimalDescription('');
+      setPhotoShootAvailable(null);
+      setShowAnimalOptions(false);
       setShowAddForm(false);
     } catch (error) {
       //Alert.alert('Error', 'Failed to add room');
-      popupError('Failed to add room');
+      popupError('Failed to add cage');
     }
   };
 /* 
@@ -194,8 +271,8 @@ export default function MapCreator() {
 
     try {
       await updateRoomCapacity(editingRoomId, capacity);
-      Alert.alert('Success', 'Room capacity updated');
-      console.log('Updated Room Capacity:', editingRoomId, capacity);
+      Alert.alert('Success', 'Cage capacity updated');
+      console.log('Updated Cage Capacity:', editingRoomId, capacity);
       setEditingRoomId(null);
       setEditCapacity('');
     } catch (error) {
@@ -219,7 +296,7 @@ export default function MapCreator() {
     try {
       setSaved(new Set(rooms.flatMap((room) => room.cells)));
     } catch (error) {
-      popupError('Failed to refresh rooms');
+      popupError('Failed to refresh cages');
       console.error('Error refreshing rooms:', error);
     }
   };
@@ -229,7 +306,7 @@ export default function MapCreator() {
         visible={showHelp} 
         onClose={() => setShowHelp(false)} 
         title="Instructions" 
-        lines={["Select the map size","Select squares for the room, then press \"Add Room\"","Fill in details and press \"Save Room\""]}>
+        lines={["Select the map size","Select squares for the cage, then press \"Add Cage\"","Fill in details and press \"Save Cage\""]}>
       </HelpModal>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
@@ -238,7 +315,7 @@ export default function MapCreator() {
           </Pressable>
           <Text style={styles.title}>Map Creator</Text>
           <Pressable style={styles.addButton} onPress={() => setShowAddForm(!showAddForm)}>
-            <Text style={styles.addButtonText}>{showAddForm ? 'Cancel' : 'Add Room'}</Text>
+            <Text style={styles.addButtonText}>{showAddForm ? 'Cancel' : 'Add Cage'}</Text>
           </Pressable>
         </View>
 
@@ -253,22 +330,104 @@ export default function MapCreator() {
         {/* Add Room Form */}
         {showAddForm && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Add New Room</Text>
+            <Text style={styles.sectionTitle}>Add New Cage</Text>
             <TextInput
               style={styles.input}
-              placeholder="Room Name (e.g., Room 7)"
+              placeholder="Cage Name (e.g., Cage 7)"
               value={roomName}
               onChangeText={setRoomName}
             />
+            <Text style={styles.inputLabel}>Photo Shoot Available</Text>
+            <View style={styles.toggleRow}>
+              <Pressable
+                style={[
+                  styles.toggleOption,
+                  photoShootAvailable === true && styles.toggleOptionActive,
+                ]}
+                onPress={() => setPhotoShootAvailable(true)}
+              >
+                <Text
+                  style={[
+                    styles.toggleOptionText,
+                    photoShootAvailable === true && styles.toggleOptionTextActive,
+                  ]}
+                >
+                  Yes
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.toggleOption,
+                  photoShootAvailable === false && styles.toggleOptionActive,
+                ]}
+                onPress={() => setPhotoShootAvailable(false)}
+              >
+                <Text
+                  style={[
+                    styles.toggleOptionText,
+                    photoShootAvailable === false &&
+                      styles.toggleOptionTextActive,
+                  ]}
+                >
+                  No
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={styles.inputLabel}>Animal Type</Text>
+            <Pressable
+              style={styles.dropdown}
+              onPress={() => setShowAnimalOptions((prev) => !prev)}
+            >
+              <Text style={styles.dropdownText}>
+                {animalType || 'Select an animal'}
+              </Text>
+              <Text style={styles.dropdownArrow}>▼</Text>
+            </Pressable>
+            {showAnimalOptions ? (
+              <View style={styles.dropdownList}>
+                {animalOptions.map((option) => (
+                  <Pressable
+                    key={option}
+                    style={styles.dropdownItem}
+                    onPress={() => {
+                      setAnimalType(option);
+                      setShowAnimalOptions(false);
+                    }}
+                  >
+                    <Text style={styles.dropdownItemText}>{option}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             <TextInput
               style={styles.input}
+              placeholder="Animal Quantity"
+              value={animalCount}
+              onChangeText={setAnimalCount}
+              keyboardType="numeric"
+            />
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="Animal Species Description"
+              value={animalDescription}
+              onChangeText={setAnimalDescription}
+              multiline={true}
+              numberOfLines={3}
+              textAlignVertical="top"
+            />
+            <TextInput
+              style={[
+                styles.input,
+                photoShootAvailable !== true && styles.inputDisabled,
+              ]}
               placeholder="Max Capacity"
               value={maxCapacity}
               onChangeText={setMaxCapacity}
               keyboardType="numeric"
+              editable={photoShootAvailable === true}
             />
             <Pressable style={styles.saveButton} onPress={handleAddRoom}>
-              <Text style={styles.saveButtonText}>Save Room</Text>
+              <Text style={styles.saveButtonText}>Save Cage</Text>
             </Pressable>
           </View>
         )}
@@ -281,7 +440,7 @@ export default function MapCreator() {
           onPress={()=>{
             refreshRooms();
           }}>
-            <Text style={styles.helperText}><Ionicons name ="refresh-circle-outline"></Ionicons> Refresh Rooms</Text>
+            <Text style={styles.helperText}><Ionicons name ="refresh-circle-outline"></Ionicons> Refresh Cages</Text>
           </Pressable>
           <View style={styles.inputRow}>
             <TextInput
@@ -337,7 +496,7 @@ export default function MapCreator() {
             <ConfirmModal
               visible={true}
               title="Error"
-              message="Please enter a room name"
+              message="Please enter a cage name"
               confirmText="OK"
               onConfirm={() => {setShowErrorOnRoom(false);}}
               onCancel={()=>{setShowErrorOnRoom(false);}}
@@ -391,9 +550,9 @@ export default function MapCreator() {
             <Text style={styles.saveButtonText}>Save Map Layout to Server</Text>
           </Pressable>
         </View>
-        {/* Room List */}
+        {/* Cage List */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Current Rooms</Text>
+          <Text style={styles.sectionTitle}>Current Cages</Text>
           {rooms.length > 0 ? (
             rooms.map((room) => (
               <View key={room.id} style={styles.roomItem}>
@@ -424,7 +583,27 @@ export default function MapCreator() {
                   ) : (
                     <View>
                       <Text style={styles.roomItemCapacity}>Max Capacity: {room.maxCapacity}</Text>
-                      <Text>Room ID: {room.id}</Text>
+                      <Text>Cage ID: {room.id}</Text>
+                      {cageAnimalInfo[room.name.trim().toLowerCase()] ? (
+                        <>
+                          <Text>
+                            Animal: {cageAnimalInfo[room.name.trim().toLowerCase()].animalType} (
+                            {cageAnimalInfo[room.name.trim().toLowerCase()].count})
+                          </Text>
+                          <Text>
+                            Photo Shoot:{" "}
+                            {cageAnimalInfo[room.name.trim().toLowerCase()]
+                              .photoShootAvailable
+                              ? "Available"
+                              : "Not available"}
+                          </Text>
+                          {cageAnimalInfo[room.name.trim().toLowerCase()].description ? (
+                            <Text>
+                              Description: {cageAnimalInfo[room.name.trim().toLowerCase()].description}
+                            </Text>
+                          ) : null}
+                        </>
+                      ) : null}
                     </View>
                   )}
                 </View>
@@ -442,7 +621,7 @@ export default function MapCreator() {
                     >
                       <ConfirmModal
                         visible={!!confirm}
-                        title="Remove Room"
+                        title="Remove Cage"
                         message={confirm ? `Are you sure you want to remove ${confirm.roomName}?`:""}
                         confirmText="Remove"
                         cancelText="Cancel"
@@ -457,7 +636,7 @@ export default function MapCreator() {
               </View>
             ))
           ) : (
-            <Text style={styles.emptyText}>No rooms created yet</Text>
+            <Text style={styles.emptyText}>No cages created yet</Text>
           )}
         </View>
       </ScrollView>
@@ -531,7 +710,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: '#2069f1',
+    backgroundColor: '#16a34a',
   },
   saved: {
     backgroundColor: '#52ec5f',
@@ -554,7 +733,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   addButton: {
-    backgroundColor: '#2069f1',
+    backgroundColor: '#16a34a',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
@@ -593,6 +772,82 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: 12,
     backgroundColor: '#f9f9f9',
+  },
+  inputDisabled: {
+    backgroundColor: '#f3f4f6',
+    color: '#9ca3af',
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  toggleOption: {
+    flex: 1,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  toggleOptionActive: {
+    backgroundColor: '#dcfce7',
+    borderColor: '#16a34a',
+  },
+  toggleOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4b5563',
+  },
+  toggleOptionTextActive: {
+    color: '#15803d',
+  },
+  inputLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 6,
+  },
+  dropdown: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#f9f9f9',
+    marginBottom: 12,
+  },
+  dropdownText: {
+    fontSize: 16,
+    color: '#111827',
+  },
+  dropdownArrow: {
+    fontSize: 12,
+    color: '#6b7280',
+  },
+  dropdownList: {
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 8,
+    backgroundColor: '#fff',
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  dropdownItem: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    color: '#111827',
+  },
+  textArea: {
+    minHeight: 88,
   },
   inputRow: {
     flexDirection: 'row',
@@ -700,7 +955,7 @@ const styles = StyleSheet.create({
   editButton: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#2069f1',
+    backgroundColor: '#16a34a',
     borderRadius: 6,
   },
   editButtonText: {
@@ -786,7 +1041,7 @@ const styles = StyleSheet.create({
   closeButton: {
     marginTop: 16,
     padding: 12,
-    backgroundColor: '#2069f1',
+    backgroundColor: '#16a34a',
     borderRadius: 8,
     alignItems: 'center',
   },

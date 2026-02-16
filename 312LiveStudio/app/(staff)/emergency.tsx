@@ -29,7 +29,7 @@ export default function StaffEmergency() {
     action?: string
   ) => {
     if (!selectedRoom) {
-      Alert.alert('Select Room', 'Please select a room before activating this code.');
+      Alert.alert('Select Cage', 'Please select a cage before activating this code.');
       return;
     }
     addEvent({
@@ -73,7 +73,7 @@ export default function StaffEmergency() {
         <View style={styles.section}
         >
           <Text style={styles.sectionTitle}>Medical & Patient Safety Codes</Text>
-          <Text style={styles.helperText}>Select room for branch-only activation</Text>
+          <Text style={styles.helperText}>Select cage for branch-only activation</Text>
           <View style={styles.roomList}>
             {roomOptions.length > 0 ? (
               roomOptions.map((room) => (
@@ -96,7 +96,7 @@ export default function StaffEmergency() {
                 </Pressable>
               ))
             ) : (
-              <Text style={styles.emptyText}>No rooms configured for this branch</Text>
+              <Text style={styles.emptyText}>No cages configured for this branch</Text>
             )}
           </View>
 
@@ -222,8 +222,8 @@ const styles = StyleSheet.create({
     borderColor: '#ddd',
   },
   roomOptionSelected: {
-    backgroundColor: '#2069f1',
-    borderColor: '#2069f1',
+    backgroundColor: '#16a34a',
+    borderColor: '#16a34a',
   },
   roomOptionText: {
     fontSize: 12,

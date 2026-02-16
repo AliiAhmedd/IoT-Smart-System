@@ -11,7 +11,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 
-# Rebuild sqlite3 with SQLCipher
+# Rebuild sqlite3 against SQLCipher
 RUN npm rebuild sqlite3 --build-from-source \
     --sqlite_libname=sqlcipher \
     --sqlite=/usr

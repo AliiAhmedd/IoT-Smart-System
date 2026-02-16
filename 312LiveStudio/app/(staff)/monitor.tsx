@@ -24,13 +24,14 @@ export default function Monitor() {
   >({});
   const { liveAlerts } = useSocket();
 
-  const SERVER_URL = "http://172.20.10.2:3000";
-/*     Platform.OS === "android"
-      ? "http://10.0.2.2:3000"
-      : Platform.OS === "ios" || Platform.OS === "web"
-        ? "http://172.20.10.4:3000"
-        : "http://172.20.10.4:3000"; */
+  // const SERVER_URL =
+  //   Platform.OS === "android"
+  //     ? "http://10.0.2.2:3000"
+  //     : Platform.OS === "ios" || Platform.OS === "web"
+  //       ? "http://localhost:3000"
+  //       : "http://172.20.10.2:3000";
 
+  const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
   const globalAlerts = getGlobalEvents();
@@ -154,7 +155,7 @@ export default function Monitor() {
 
         {/* Read-only Map */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Hospital Map</Text>
+          <Text style={styles.sectionTitle}>Zoo Map</Text>
           {mapDetails.rows > 0 && mapDetails.columns > 0 ? (
             <View style={styles.mapContainer}>
               <GridMap
@@ -193,7 +194,7 @@ export default function Monitor() {
                         {alert.description}
                       </Text>
                       <Text style={styles.alertMeta}>
-                        Room: {alert.roomId || "N/A"} •{" "}
+                        Cage: {alert.roomId || "N/A"} •{" "}
                         {new Date(alert.timestamp).toLocaleString()}
                       </Text>
                     </View>
@@ -211,7 +212,7 @@ export default function Monitor() {
                         {alert.description}
                       </Text>
                       <Text style={styles.alertMeta}>
-                        Room: {alert.roomId || "N/A"} •{" "}
+                        Cage: {alert.roomId || "N/A"} •{" "}
                         {new Date(alert.timestamp).toLocaleString()}
                       </Text>
                     </View>
@@ -239,9 +240,9 @@ export default function Monitor() {
           )}
         </View>
 
-        {/* Room Status Grid */}
+        {/* Cage Status Grid */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Room Status</Text>
+          <Text style={styles.sectionTitle}>Cage Status</Text>
           {console.log(`[Monitor] Rendering room grid with ${rooms.length} rooms:`, rooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy, max: r.maxCapacity })))}
           <View style={styles.roomGrid}>
             {rooms.map((room) => {
@@ -250,7 +251,7 @@ export default function Monitor() {
               const isOccupied = currentOccupancy > 0;
               const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
-              const roomVisitors = activeVisitors.filter((visitor) => Number(visitor.roomId) === Number(room.id));
+
               return (
                 <View
                   key={room.id}
@@ -279,15 +280,6 @@ export default function Monitor() {
                   <Text style={styles.roomCapacity}>
                     {currentOccupancy}/{room.maxCapacity}
                   </Text>
-                  {roomVisitors.length > 0 && (
-                    <View style={styles.visitorsList}>
-                      {roomVisitors.map((visitor) => (
-                        <Text key={visitor.id} style={styles.visitorName}>
-                          {visitor.visitorName}
-                        </Text>
-                      ))}
-                    </View>
-                  )}
                 </View>
               );
             })}

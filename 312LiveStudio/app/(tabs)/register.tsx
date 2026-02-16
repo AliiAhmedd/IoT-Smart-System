@@ -4,7 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 export default function Register() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Register to Hospital Smart System</Text>
+      <Text style={styles.title}>Register to Smart Zoo System</Text>
       
       <View style={styles.mapBox}>
         <Text style={styles.mapPlaceholder}>Check In</Text>

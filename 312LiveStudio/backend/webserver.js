@@ -1031,7 +1031,7 @@ app.patch("/api/staff/:staffID/type", async (req, res) => {
   try {
     const staffID = Number(req.params.staffID);
     const { staffType } = req.body ?? {};
-    console.log("Type: ",staffType,"StaffID: ",staffID);
+
     if (!Number.isInteger(staffID) || staffID <= 0) {
       // check if ID valid
       return res.status(400).json({ error: "STAFF_ID_INVALID" });
@@ -1085,7 +1085,7 @@ app.post("/api/visitors/sync", async (req, res) => {
         });
       } else {
         await VisitorDAO.createVisitor({
-          name: visitor.name? visitor.name : "N/A",
+          name: visitor.name,
           currentRoomID: visitor.roomId,
         });
       }
@@ -1444,10 +1444,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
             console.log(`[Check-in] Previous room ID:`, previousRoomID);
 
             let visitor = existingVisitor;
-            const visName = name;
             if (!visitor)
               visitor = await VisitorDAO.createVisitor({
-                name:visName,
+                name,
                 currentRoomID: waitingRoom.roomID,
               });
             else
@@ -1472,17 +1471,19 @@ app.post("/api/visitors/check-in", async (req, res) => {
             }
 
             if (!previousRoomID || previousRoomID !== waitingRoom.roomID) {
-              console.log(`[Check-in] About to increment waiting room ${waitingRoom.roomID}`);
+              console.log(`[Check-in] previousRoomID: ${previousRoomID}, waitingRoom.roomID: ${waitingRoom.roomID}`);
               const incrementResult = await WardDAO.updateOccupancy(
                 waitingRoom.roomID,
                 true,
               );
-              console.log(`[Check-in] After increment, about to broadcast for room ${waitingRoom.roomID}`);
+              console.log(`[Check-in] Increment result:`, incrementResult);
               await broadcastRoomOccupancyUpdate(waitingRoom.roomID);
               console.log(
                 `[Check-in] Incremented waiting room ${waitingRoom.roomID}:`,
                 incrementResult,
               );
+            } else {
+              console.log(`[Check-in] NOT incrementing waiting room - previousRoomID (${previousRoomID}) equals waitingRoom.roomID (${waitingRoom.roomID})`);
             }
 
             const existingQueueEntry = await executeQuery(
@@ -1549,10 +1550,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
 
       const waitingRoom = waitingRooms[0];
       let visitor = existingVisitor;
-      const visName = name;
       if (!visitor)
         visitor = await VisitorDAO.createVisitor({
-          name:visName,
+          name,
           currentRoomID: waitingRoom.roomID
         });
       else
@@ -1585,9 +1585,8 @@ app.post("/api/visitors/check-in", async (req, res) => {
     }
 
     let visitor = existingVisitor;
-    const visName = name;
     if (!visitor) // if not a existing visitor
-      visitor = await VisitorDAO.createVisitor({ name:visName, currentRoomID: roomId });
+      visitor = await VisitorDAO.createVisitor({ name, currentRoomID: roomId });
     else
       {
         visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
@@ -1623,11 +1622,10 @@ app.post("/api/visitors/check-in", async (req, res) => {
     console.log(
       `Logging check-in: Visitor ${visitor.visitorID} (${name}) phone num: ${phoneNumber} with appointmentID: ${appointmentId || "NONE"}`,
     );
-    console.log("Testing VIS Name : ",visName);
     await VisitorDAO.logCheckIn({
       externalId,
       visitorID: visitor.visitorID,
-      name:visName,
+      name,
       phoneNumber,
       roomID: roomId,
       appointmentID: appointmentId,

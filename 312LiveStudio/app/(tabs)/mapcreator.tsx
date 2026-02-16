@@ -62,7 +62,7 @@ export default function mapCreator() {
       <View style={styles.header}>
         <Text style={styles.title}>Map Creator</Text>
         <Text style={styles.subtitle}>
-            Pick a map size, select cells for a room, then save it.
+            Pick a map size, select cells for a cage, then save it.
         </Text>
       </View>
       {/*Instructions*/}
@@ -71,10 +71,10 @@ export default function mapCreator() {
           <View style={styles.steps}>
             <Text style={styles.stepText}>1. Select the map size</Text>
             <Text style={styles.stepText}>
-              2. Select squares for the room, then press "Add Room"
+              2. Select squares for the cage, then press "Add Cage"
             </Text>
             <Text style={styles.stepText}>
-              3. Fill in details and press "Save Room"
+              3. Fill in details and press "Save Cage"
             </Text>
           </View>
         </View>
@@ -152,7 +152,7 @@ export default function mapCreator() {
           onPress={()=>setShowForm(true)}
         >
           <Text style={styles.primaryBtnText}>
-            Add Room
+            Add Cage
           </Text>
         </Pressable>      
       <Pressable
@@ -166,15 +166,15 @@ export default function mapCreator() {
       </View>
       {showForm && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Room Details</Text>
+          <Text style={styles.cardTitle}>Cage Details</Text>
           <View style={styles.formGroup}>
-          <Text style={styles.inputLabel}>Room Name:
+          <Text style={styles.inputLabel}>Cage Name:
             <TextInput
                 value={roomName}
                 accessible={true}
-                accessibilityLabel="Room Name Input"
+                accessibilityLabel="Cage Name Input"
                 onChangeText={(roomName)=>setRoomName(roomName)}
-                placeholder='e.g. Ward A'
+                placeholder='e.g. Cage A'
                 style={styles.input}
             ></TextInput>
         </Text>
@@ -184,7 +184,7 @@ export default function mapCreator() {
             <TextInput
                 value={maxOccupancy}
                 accessible={true}
-                accessibilityLabel="Room Max Occupancy Input"
+                accessibilityLabel="Cage Max Occupancy Input"
                 onChangeText={(maxOccupancy)=>setMaxOccupancy(maxOccupancy)}
                 placeholder='e.g. 4'
                 keyboardType="numeric"
@@ -197,7 +197,7 @@ export default function mapCreator() {
           onPress={saveRoom}
         >
           <Text style={styles.primaryBtnText}>
-            Save Room
+            Save Cage
           </Text>
         </Pressable>
         
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
   },
   saved: {
     backgroundColor: "#52ec5f",

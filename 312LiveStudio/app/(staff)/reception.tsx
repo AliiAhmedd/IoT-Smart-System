@@ -20,13 +20,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SERVER_URL = "http://172.20.10.2:3000";
-/*   Platform.OS === "android"
-    ? "http://10.0.2.2:3000"
-    : Platform.OS === "ios" || Platform.OS === "web"
-      ? "http://172.20.10.4:3000"
-      : "http://172.20.10.4:3000"; */
-
+// const SERVER_URL =
+//   Platform.OS === "android"
+//     ? "http://10.0.2.2:3000"
+//     : Platform.OS === "ios" || Platform.OS === "web"
+//       ? "http://localhost:3000"
+//       : "http://172.20.10.2:3000";
+const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors, loadData } = useVisitors();
   const { signOut, role } = useAuth();
@@ -67,13 +67,13 @@ export default function Reception() {
 
   const handleCheckIn = async () => {
     if (!visitorName.toString().trim() || !phoneNumber.toString().trim() || !roomId.toString().trim()) {
-      showAlert("Error", "Please enter visitor name, phone number, and select a room");
+      showAlert("Error", "Please enter visitor name, phone number, and select a cage");
       return;
     }
 
     const selectedRoom = getRoomById(roomId);
     if (!selectedRoom) {
-      showAlert("Error", "Invalid room selected");
+      showAlert("Error", "Invalid cage selected");
       return;
     }
 
@@ -85,14 +85,14 @@ export default function Reception() {
       }
     }
 
-    // Check if room is at max capacity
+    // Check if cage is at max capacity
     const roomVisitors = activeVisitors.filter(
       (v) => v.roomId === selectedRoom.id || v.roomId === selectedRoom.name,
     );
     if (roomVisitors.length >= selectedRoom.maxCapacity) {
       showAlert(
-        "Room Full",
-        `Room ${selectedRoom.name} is at maximum capacity (${selectedRoom.maxCapacity}). Please wait until someone checks out.`,
+        "Cage Full",
+        `Cage ${selectedRoom.name} is at maximum capacity (${selectedRoom.maxCapacity}). Please wait until someone checks out.`,
       );
       return;
     }
@@ -117,7 +117,7 @@ export default function Reception() {
         await refreshWorkingHours();
         await loadRooms();
       } else if (error?.response?.data?.error === "waiting_area_missing") {
-        showAlert("Cannot Check-In", error?.response?.data?.message || "Waiting Area room was not found.");
+        showAlert("Cannot Check-In", error?.response?.data?.message || "Waiting Area cage was not found.");
       } else {
         showAlert("Error", "Failed to check in visitor");
       }
@@ -196,7 +196,7 @@ export default function Reception() {
             <Text
               style={roomId ? styles.dropdownText : styles.dropdownPlaceholder}
             >
-              {roomId ? getRoomById(roomId)?.name || roomId : "Select Room"}
+              {roomId ? getRoomById(roomId)?.name || roomId : "Select Cage"}
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
@@ -254,7 +254,7 @@ export default function Reception() {
           </Pressable>
         </View>
 
-        {/* Room Dropdown Modal */}
+        {/* Cage Dropdown Modal */}
         <Modal
           visible={roomDropdownVisible}
           transparent={true}
@@ -263,7 +263,7 @@ export default function Reception() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Select Room</Text>
+              <Text style={styles.modalTitle}>Select Cage</Text>
               <FlatList
                 data={availableRooms}
                 keyExtractor={(item) => item.id}
@@ -329,16 +329,14 @@ export default function Reception() {
                     >
                       <View style={styles.appointmentContent}>
                         <Text style={styles.appointmentOptionText}>
-                          {item.name || 'No name'} ({item.difficulty})
+                          {item.name || 'No title'}
                         </Text>
                         <Text style={styles.appointmentMeta}>
-                          Staff: {item.staffId} | Duration: {item.duration} min
+                          Staff: {item.staffName || item.staffId}
                         </Text>
-                        {item.date && (
-                          <Text style={styles.appointmentDate}>
-                            Date: {new Date(item.date).toLocaleDateString()}
-                          </Text>
-                        )}
+                        <Text style={styles.appointmentMeta}>
+                          Visitor: {item.visitorName || item.visitorId}
+                        </Text>
                       </View>
                     </Pressable>
                   )}
@@ -376,7 +374,7 @@ export default function Reception() {
                         {visitor.phoneNumber}
                       </Text>
                       <Text style={styles.visitorRoom}>
-                        Room {visitor.roomId}
+                        Cage {visitor.roomId}
                       </Text>
                       <Text style={styles.visitorTime}>
                         Since {visitor.checkInTime.toLocaleTimeString()}
@@ -401,9 +399,9 @@ export default function Reception() {
           )}
         </View>
 
-        {/* Room Availability */}
+        {/* Cage Availability */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Room Availability</Text>
+          <Text style={styles.sectionTitle}>Cage Availability</Text>
           <View style={styles.roomStats}>
             <View style={styles.roomStat}>
               <Text style={styles.roomStatValue}>{occupiedRooms.size}</Text>
@@ -415,7 +413,7 @@ export default function Reception() {
             </View>
             <View style={styles.roomStat}>
               <Text style={styles.roomStatValue}>{rooms.length}</Text>
-              <Text style={styles.roomStatLabel}>Total Rooms</Text>
+              <Text style={styles.roomStatLabel}>Total Cages</Text>
             </View>
           </View>
         </View>
@@ -534,8 +532,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#f9f9f9",
   },
   visitorItemSelected: {
-    borderColor: "#2069f1",
-    backgroundColor: "#e3f2fd",
+    borderColor: "#16a34a",
+    backgroundColor: "#dcfce7",
   },
   visitorName: {
     fontSize: 16,
@@ -656,7 +654,7 @@ const styles = StyleSheet.create({
   closeButton: {
     marginTop: 16,
     padding: 12,
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
     borderRadius: 8,
     alignItems: "center",
   },
@@ -682,7 +680,7 @@ const styles = StyleSheet.create({
   roomStatValue: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#2069f1",
+    color: "#16a34a",
     marginBottom: 8,
   },
   roomStatLabel: {

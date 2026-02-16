@@ -34,13 +34,15 @@ export default function Map() {
     null,
   );
 
-  const SERVER_URL = "http://172.20.10.2:3000";
-/*     Platform.OS === "android"
-      ? "http://10.0.2.2:3000"
-      : Platform.OS === "ios" || Platform.OS === "web"
-        ? "http://172.20.10.4:3000"
-        : "http://172.20.10.4:3000"; */
-  // const SERVER_URL = "http://127.0.0.1:3000";
+  // const SERVER_URL =
+  //   Platform.OS === "android"
+  //     ? "http://10.0.2.2:3000"
+  //     : Platform.OS === "ios" || Platform.OS === "web"
+  //       ? "http://localhost:3000"
+  //       : "http://172.20.10.2:3000";
+  // // const SERVER_URL = "http://127.0.0.1:3000";
+  const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+
   const [temperatureHistory, setTemperatureHistory] = useState<
     Array<{
       roomID: number;
@@ -188,7 +190,7 @@ export default function Map() {
     data,
     width = 260,
     height = 90,
-    color = "#2069f1",
+    color = "#16a34a",
   }: {
     data: number[];
     width?: number;
@@ -296,6 +298,15 @@ export default function Map() {
     return colors;
   }, [showHeatmap, rooms, getVisitorsByRoom]);
 
+  const heatmapLegendItems = [
+    { label: "No cage", color: "#3b82f6" },
+    { label: "Empty (0)", color: "#4caf50" },
+    { label: "Less than half", color: "#facc15" },
+    { label: "Half (50%)", color: "#fb923c" },
+    { label: "More than half", color: "#ef4444" },
+    { label: "Full", color: "#7f1d1d" },
+  ];
+
   return (
     <SafeAreaView style={styles.container}>
       <HelpModal
@@ -303,7 +314,7 @@ export default function Map() {
         onClose={() => setShowHelp(false)}
         title="Instructions"
         lines={[
-          "To Filter: Press the room you want to view",
+          "To Filter: Press the cage you want to view",
           'To show all select empty cell or press the "Reset Filter" button',
         ]}
       ></HelpModal>
@@ -348,7 +359,7 @@ export default function Map() {
               </Text>
             </Pressable>
           </View>
-          <Text style={styles.title}>Room Map</Text>
+          <Text style={styles.title}>Smart Zoo</Text>
           <Text style={styles.subtitle}>{activeBranch}</Text>
         </View>
 
@@ -381,8 +392,23 @@ export default function Map() {
             }}
           />
         </View>
+        {showHeatmap ? (
+          <View style={styles.heatmapLegend}>
+            {heatmapLegendItems.map((item) => (
+              <View key={item.label} style={styles.heatmapLegendItem}>
+                <View
+                  style={[
+                    styles.heatmapLegendSwatch,
+                    { backgroundColor: item.color },
+                  ]}
+                />
+                <Text style={styles.heatmapLegendLabel}>{item.label}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Room Overview</Text>
+          <Text style={styles.sectionTitle}>Cage Overview</Text>
           <Pressable onPress={() => setFilteredRooms(rooms)}>
             <Text>
               <Ionicons name="refresh-circle-outline" style={styles.title} />{" "}
@@ -397,8 +423,7 @@ export default function Map() {
               const isOccupied = currentOccupancy > 0;
               const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
-              const roomVisitors = activeVisitors.filter((visitor) => Number(visitor.roomId) === Number(room.id));
-              
+
               return (
                 <View
                   key={room.id}
@@ -433,16 +458,7 @@ export default function Map() {
                       ? `${currentTemp.toFixed(1)}°C`
                       : "—"}
                   </Text>
-                  {roomVisitors.length > 0 && (
-                    <View style={styles.visitorsList}>
-                      {roomVisitors.map((visitor) => (
-                        <Text key={visitor.id} style={styles.visitorName}>
-                          {visitor.visitorName}
-                        </Text>
-                      ))}
-                    </View>
-                  )}
-                  <Text>Room ID: {room.id}</Text>
+                  <Text>Cage ID: {room.id}</Text>
                 </View>
               );
             })}
@@ -454,7 +470,7 @@ export default function Map() {
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{rooms.length}</Text>
-              <Text style={styles.statLabel}>Total Rooms</Text>
+              <Text style={styles.statLabel}>Total Cages</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>
@@ -551,30 +567,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
-    backgroundColor: "#eef2ff",
+    backgroundColor: "#dcfce7",
   },
   mapCreatorIcon: {
     fontSize: 14,
-    color: "#1d4ed8",
+    color: "#15803d",
   },
   mapCreatorText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#1d4ed8",
+    color: "#15803d",
   },
   heatmapToggle: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
-    backgroundColor: "#eef2ff",
+    backgroundColor: "#dcfce7",
   },
   heatmapToggleActive: {
-    backgroundColor: "#c7d2fe",
+    backgroundColor: "#bbf7d0",
   },
   heatmapToggleText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#1d4ed8",
+    color: "#15803d",
   },
   title: {
     fontSize: 24,
@@ -612,6 +628,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 16,
   },
+  heatmapLegend: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 12,
+    marginTop: 12,
+    marginHorizontal: 16,
+  },
+  heatmapLegendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+  },
+  heatmapLegendSwatch: {
+    width: 12,
+    height: 12,
+    borderRadius: 3,
+  },
+  heatmapLegendLabel: {
+    fontSize: 12,
+    color: "#374151",
+  },
   roomCard: {
     width: "30%",
     minWidth: 120,
@@ -641,7 +685,7 @@ const styles = StyleSheet.create({
   roomCapacity: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#2069f1",
+    color: "#16a34a",
     marginBottom: 4,
   },
   roomStatus: {
@@ -730,7 +774,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#2069f1",
+    color: "#16a34a",
     marginBottom: 8,
   },
   statLabel: {

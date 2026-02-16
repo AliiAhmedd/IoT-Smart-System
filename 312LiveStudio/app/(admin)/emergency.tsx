@@ -64,7 +64,7 @@ export default function AdminEmergency() {
                 <Text style={styles.alertDescription}>{alert.description}</Text>
                 <Text style={styles.alertMeta}>
                   {alert.scope === 'branch' ? `Branch: ${alert.branchName}` : 'All branches'}
-                  {alert.roomId ? ` • Room: ${alert.roomId}` : ''} •{' '}
+                  {alert.roomId ? ` • Cage: ${alert.roomId}` : ''} •{' '}
                   {new Date(alert.timestamp).toLocaleString()}
                 </Text>
               </View>
@@ -82,27 +82,12 @@ export default function AdminEmergency() {
                 <Text style={styles.historyCode}>{alert.code}</Text>
                 <Text style={styles.historyMeta}>
                   {alert.scope === 'branch' ? `Branch: ${alert.branchName}` : 'All branches'}
-                  {alert.roomId ? ` • Room: ${alert.roomId}` : ''} •{' '}
+                  {alert.roomId ? ` • Cage: ${alert.roomId}` : ''} •{' '}
                   {new Date(alert.timestamp).toLocaleString()}
                 </Text>
               </View>
             ))
           )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Medical & Patient Safety Codes</Text>
-          {MEDICAL_CODES.map((item) => (
-            <Pressable
-              key={item.code}
-              style={styles.emergencyButton}
-              onPress={() => triggerBranch(item.code, item.meaning, item.description, item.action)}
-            >
-              <Text style={styles.emergencyCode}>{item.code}</Text>
-              <Text style={styles.emergencyMeaning}>{item.meaning}</Text>
-              <Text style={styles.emergencyDescription}>{item.description}</Text>
-            </Pressable>
-          ))}
         </View>
 
         <View style={styles.section}>

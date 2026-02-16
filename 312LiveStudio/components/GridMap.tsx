@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   cellSelected: {
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
   },
   cellSaved:{
     backgroundColor: "#52ec5f",

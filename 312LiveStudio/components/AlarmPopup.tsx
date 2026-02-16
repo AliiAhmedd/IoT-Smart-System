@@ -2,7 +2,7 @@ import { useSocket } from "@/contexts/SocketContext";
 import { Modal, Pressable, Text, View } from "react-native";
 
 function AlarmPopup() {
-  const {activeAlarm,acknowledgeAlarm} = useSocket();
+  const { activeAlarm,acknowledgeAlarm} = useSocket();
 
   return (
     <Modal
@@ -30,11 +30,11 @@ function AlarmPopup() {
           }}
         >
           <Text style={{ fontSize: 18, fontWeight: "700", marginBottom: 8 }}>
-            Alarm Triggered in Room {activeAlarm?.roomName}
+            Alarm Triggered in Cage {activeAlarm?.roomName}
           </Text>
 
           <Text style={{ fontSize: 16, marginBottom: 16 }}>
-            Room: <Text style={{ fontWeight: "700" }}>{activeAlarm?.roomID}</Text>
+            Cage: <Text style={{ fontWeight: "700" }}>{activeAlarm?.roomID}</Text>
           </Text>
           <Text style={{ fontSize: 16, marginBottom: 16 }}>
             Closest Staff:

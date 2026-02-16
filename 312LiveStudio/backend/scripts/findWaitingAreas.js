@@ -26,15 +26,15 @@ async function removeAllWaitingAreasExceptLargest() {
       "SELECT roomID, roomName, currentOccupancy FROM room WHERE LOWER(roomName) LIKE '%waiting area%' ORDER BY roomID DESC"
     );
     
+    console.log(`[findWaitingAreas] Found ${rooms.length} waiting areas`);
+    
     if (rooms.length === 0) {
       console.log("No waiting areas found.");
-      process.exit(0);
       return;
     }
     
     if (rooms.length === 1) {
       console.log(`Only one waiting area exists (ID: ${rooms[0].roomID}). Nothing to delete.`);
-      process.exit(0);
       return;
     }
     
@@ -52,44 +52,62 @@ async function removeAllWaitingAreasExceptLargest() {
     console.log("\nMoving visitors to room " + largestRoomID + "...");
     for (const room of roomsToDelete) {
       if (room.currentOccupancy > 0) {
-        const result = await executeStatement(
-          "UPDATE visitors SET currentRoomID = ? WHERE currentRoomID = ?",
-          [largestRoomID, room.roomID]
-        );
-        console.log(`  Moved ${result?.changes || 0} visitors from room ${room.roomID} to room ${largestRoomID}`);
+        try {
+          const result = await executeStatement(
+            "UPDATE visitors SET currentRoomID = ? WHERE currentRoomID = ?",
+            [largestRoomID, room.roomID]
+          );
+          console.log(`  Moved ${result?.changes || 0} visitors from room ${room.roomID} to room ${largestRoomID}`);
+        } catch (err) {
+          console.error(`  Error moving visitors from room ${room.roomID}:`, err.message);
+        }
       }
     }
     
     // Update visitor logs
     console.log("\nUpdating visitor logs...");
     for (const room of roomsToDelete) {
-      const result = await executeStatement(
-        "UPDATE visitor_logs SET roomID = ? WHERE roomID = ?",
-        [largestRoomID, room.roomID]
-      );
-      if (result?.changes > 0) {
-        console.log(`  Updated ${result.changes} log entries from room ${room.roomID} to room ${largestRoomID}`);
+      try {
+        const result = await executeStatement(
+          "UPDATE visitor_logs SET roomID = ? WHERE roomID = ?",
+          [largestRoomID, room.roomID]
+        );
+        if (result?.changes > 0) {
+          console.log(`  Updated ${result.changes} log entries from room ${room.roomID} to room ${largestRoomID}`);
+        }
+      } catch (err) {
+        console.error(`  Error updating logs for room ${room.roomID}:`, err.message);
       }
     }
     
     // Delete each room except the largest
     console.log("\nDeleting rooms...");
     for (const room of roomsToDelete) {
-      await executeStatement("DELETE FROM room WHERE roomID = ?", [room.roomID]);
-      console.log(`  Deleted room ${room.roomID}`);
+      try {
+        await executeStatement("DELETE FROM room WHERE roomID = ?", [room.roomID]);
+        console.log(`  Deleted room ${room.roomID}`);
+      } catch (err) {
+        console.error(`  Error deleting room ${room.roomID}:`, err.message);
+      }
     }
     
     console.log(`\nSuccessfully consolidated to waiting area ${largestRoomID}!`);
-    process.exit(0);
   } catch (error) {
-    console.error("Error:", error);
-    process.exit(1);
+    console.error("Error in removeAllWaitingAreasExceptLargest:", error);
+    throw error;
   }
 }
 
 async function main() {
-  await findWaitingAreas();
-  await removeAllWaitingAreasExceptLargest();
+  try {
+    await findWaitingAreas();
+    await removeAllWaitingAreasExceptLargest();
+    console.log("\n✓ Script completed successfully");
+    process.exit(0);
+  } catch (error) {
+    console.error("\n✗ Script failed:", error.message);
+    process.exit(1);
+  }
 }
 
 main();

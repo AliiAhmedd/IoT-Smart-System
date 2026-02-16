@@ -20,8 +20,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
-const SERVER_URL = "http://172.20.10.2:3000";
-//const SERVER_URL = "http://172.20.10.4:3000";
+//const SERVER_URL = "http://172.20.10.2:3000";
+// const SERVER_URL = "http://127.0.0.1:3000";
+const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
 type Staff = {
@@ -94,7 +95,6 @@ export default function StaffManagement() {
       Alert.alert("Error", "Staff member with this email already exists");
       return;
     }
-    console.log("[STAFF] staff creating: ",newStaffName);
     const created = await createStaff({  // calls context.
       email:newStaffEmail.trim(),
       name:newStaffName.trim(),
@@ -183,18 +183,17 @@ export default function StaffManagement() {
     setRoleModalVisible(true);
   };
 
-  const assignBranch = (branchName: string) => {
-    console.log("Assign Branch called");
+/*   const assignBranch = (branchName: string) => {
     if (!selectedStaff) return;
-/*     setStaff((prev:Staff) =>
+    setStaff((prev) =>
       prev.map((member) =>
-        member.staffID === selectedStaff.staffID ? { ...member, branchName } : member,
+        member.id === selectedStaff.id ? { ...member, branchName } : member,
       ),
-    ); */
+    );
     setAssignModalVisible(false);
     setSelectedStaff(null);
     Alert.alert("Success", `Assigned to ${branchName}`);
-  }; 
+  }; */
 
   const assignRoleUI = async (role: StaffRole) => {
     if (!selectedStaff) return;
@@ -449,7 +448,6 @@ export default function StaffManagement() {
               onPress={() => assignRoleUI("reception")}
             >
               <Text style={styles.roleOptionText}>Reception</Text>
-              
             </Pressable>
             <Pressable
               style={styles.roleOption} 
@@ -496,7 +494,7 @@ const styles = StyleSheet.create({
   addButton: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
@@ -553,7 +551,7 @@ const styles = StyleSheet.create({
   },
   staffBranch: {
     fontSize: 12,
-    color: "#2069f1",
+    color: "#16a34a",
     marginTop: 6,
   },
   staffActions: {
@@ -647,6 +645,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   roleOption: {
+    flex: 1,
     paddingVertical: 10,
     borderWidth: 1,
     borderColor: "#ddd",
@@ -654,8 +653,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   roleOptionActive: {
-    backgroundColor: "#2069f1",
-    borderColor: "#2069f1",
+    backgroundColor: "#16a34a",
+    borderColor: "#16a34a",
   },
   roleOptionText: {
     fontSize: 14,
@@ -680,7 +679,7 @@ const styles = StyleSheet.create({
   modalCloseButton: {
     marginTop: 16,
     padding: 12,
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
     borderRadius: 8,
     alignItems: "center",
   },

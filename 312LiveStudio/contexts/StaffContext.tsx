@@ -27,7 +27,8 @@ type StaffContextValue = {
 
 const StaffContext = createContext<StaffContextValue | null>(null);
 
-const SERVER_URL = "http://172.20.10.2:3000";
+// const SERVER_URL = "http://172.20.10.2:3000";
+const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
 export function StaffProvider({ children }: { children: React.ReactNode }) {
   const [staff, setStaff] = useState<Staff[]>([]);
 
@@ -47,7 +48,6 @@ export function StaffProvider({ children }: { children: React.ReactNode }) {
   };
   const createStaff = async (input: CreateStaffInput) => {
       try {
-        console.log("[STAFFCTXT] Creating Staff")
       const res = await axios.post(`${SERVER_URL}/api/addStaff`, {
         email:input.email?.trim() ?? null,
         name:input.name.trim(),
@@ -85,10 +85,8 @@ export function StaffProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await axios.patch(`${SERVER_URL}/api/staff/${staffID}/type`, { staffType });
-      console.log("Complete patch");
     } catch (e) {
       setStaff(prev); // rollback
-      console.log("[ERROR] on updating staff role:",e)
       throw e;
     }
   };

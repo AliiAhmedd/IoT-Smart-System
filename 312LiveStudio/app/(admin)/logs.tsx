@@ -80,13 +80,13 @@ const clearingLogsPopup = () => {
         <View style={styles.filters}>
           <TextInput
             style={styles.searchInput}
-            placeholder="Search by name or room..."
+            placeholder="Search by name or cage..."
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
           <TextInput
             style={styles.filterInput}
-            placeholder="Filter by room ID..."
+            placeholder="Filter by cage ID..."
             value={filterRoom}
             onChangeText={setFilterRoom}
           />
@@ -150,7 +150,7 @@ const clearingLogsPopup = () => {
                   </View>
 
                   <View style={styles.logRow}>
-                    <Text style={styles.logLabel}>Room:</Text>
+                    <Text style={styles.logLabel}>Cage:</Text>
                     <Text style={styles.logValue}>{log.roomId}</Text>
                   </View>
 

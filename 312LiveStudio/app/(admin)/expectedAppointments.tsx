@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -303,13 +303,13 @@ const styles = StyleSheet.create({
   dateSection: {
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: "#e3f2fd",
+    backgroundColor: "#dcfce7",
     marginBottom: 10,
   },
   dateText: {
     fontSize: 18,
     fontWeight: "600",
-    color: "#1976d2",
+    color: "#15803d",
   },
   card: {
     backgroundColor: "#fff",

@@ -15,8 +15,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SERVER_URL = "http://172.20.10.2:3000"
-  //Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
+// const SERVER_URL =
+//   Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
+
+const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+
 
 type OccupancyBreach = {
   roomID: number;
@@ -636,7 +639,7 @@ export default function AdminDashboard() {
       {
         id: "occupancy",
         label: "Occupancy",
-        color: "#2069f1",
+        color: "#16a34a",
         values: occupancySeries.values,
         visible: showOccupancyLine,
       },
@@ -763,7 +766,7 @@ export default function AdminDashboard() {
       });
     }
     if (showOccupancyLine) {
-      items.push({ id: "occupancy", label: "Occupancy (visits)", color: "#2069f1" });
+      items.push({ id: "occupancy", label: "Occupancy (visits)", color: "#16a34a" });
     }
     if (showSoundLine) {
       items.push({ id: "sound", label: "Sound level", color: "#f59e0b" });
@@ -914,7 +917,7 @@ export default function AdminDashboard() {
             <View>
               <Text style={styles.sensorTitle}>
                 {sensor.sensorCategory === "room"
-                  ? `Room Sensor – ${sensor.roomID}`
+                  ? `Cage Sensor – ${sensor.roomID}`
                   : "Staff Sensor"}
               </Text>
 
@@ -978,7 +981,7 @@ export default function AdminDashboard() {
 
           <View style={styles.statCard}>
             <Text style={styles.statValue}>{activeRooms}</Text>
-            <Text style={styles.statLabel}>Occupied Rooms</Text>
+            <Text style={styles.statLabel}>Occupied Cages</Text>
           </View>
 
           <View style={styles.statCard}>
@@ -1030,7 +1033,7 @@ export default function AdminDashboard() {
                     <View style={styles.sensorRow}>
                       <Text style={styles.sensorRoom}>
                         {sensor.sensorCategory === "room"
-                          ? `Room Sensor – ${sensor.roomID}`
+                          ? `Cage Sensor – ${sensor.roomID}`
                           : `Staff Sensor - ${sensor.staffID}`}
                       </Text>
 
@@ -1070,7 +1073,7 @@ export default function AdminDashboard() {
               <View key={log.id} style={styles.activityItem}>
                 <Text style={styles.activityText}>
                   <Text style={styles.activityName}>{log.visitorName}</Text>{" "}
-                  checked {log.checkOutTime ? "out of" : "in to"} Room{" "}
+                  checked {log.checkOutTime ? "out of" : "in to"} Cage{" "}
                   {log.roomId}
                 </Text>
                 <Text style={styles.activityTime}>
@@ -1090,7 +1093,7 @@ export default function AdminDashboard() {
               <View key={visitor.id} style={styles.visitorItem}>
                 <Text style={styles.visitorName}>{visitor.visitorName}</Text>
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
-                <Text style={styles.visitorRoom}>Room {visitor.roomId}</Text>
+                <Text style={styles.visitorRoom}>Cage {visitor.roomId}</Text>
                 <Text style={styles.visitorTime}>
                   Since {visitor.checkInTime.toLocaleTimeString()}
                 </Text>
@@ -1135,7 +1138,7 @@ export default function AdminDashboard() {
           </View>
 
           <View style={styles.filterGroup}>
-            <Text style={styles.filterLabel}>Room</Text>
+            <Text style={styles.filterLabel}>Cage</Text>
             <View style={styles.chipRow}>
               {roomOptions.map((room) => (
                 <Pressable
@@ -1526,7 +1529,7 @@ const styles = StyleSheet.create({
   },
   branchText: {
     fontSize: 12,
-    color: "#2069f1",
+    color: "#16a34a",
     marginTop: 2,
   },
   signOutButton: {
@@ -1561,7 +1564,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#2069f1",
+    color: "#16a34a",
     marginBottom: 8,
   },
   statLabel: {
@@ -1654,18 +1657,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#eef2ff",
+    backgroundColor: "#dcfce7",
   },
   filterChipActive: {
-    backgroundColor: "#c7d2fe",
+    backgroundColor: "#bbf7d0",
   },
   filterChipText: {
     fontSize: 12,
-    color: "#1d4ed8",
+    color: "#15803d",
     fontWeight: "600",
   },
   filterChipTextActive: {
-    color: "#1e40af",
+    color: "#15803d",
   },
   toggleRow: {
     flexDirection: "row",
@@ -1680,7 +1683,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   toggleButtonActive: {
-    backgroundColor: "#dbeafe",
+    backgroundColor: "#bbf7d0",
   },
   toggleText: {
     fontSize: 12,
@@ -1688,7 +1691,7 @@ const styles = StyleSheet.create({
     color: "#64748b",
   },
   toggleTextActive: {
-    color: "#1d4ed8",
+    color: "#15803d",
   },
   csvRow: {
     marginBottom: 12,
@@ -1699,12 +1702,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: "#e0f2fe",
+    backgroundColor: "#dcfce7",
   },
   csvButtonText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#0369a1",
+    color: "#15803d",
   },
   csvHint: {
     fontSize: 11,
@@ -1731,7 +1734,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f1f5f9",
   },
   unitToggleButtonActive: {
-    backgroundColor: "#dbeafe",
+    backgroundColor: "#bbf7d0",
   },
   unitToggleText: {
     fontSize: 11,
@@ -1739,7 +1742,7 @@ const styles = StyleSheet.create({
     color: "#64748b",
   },
   unitToggleTextActive: {
-    color: "#1d4ed8",
+    color: "#15803d",
   },
   chartBody: {
     flexDirection: "row",
@@ -1868,14 +1871,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   saveButton: {
-    backgroundColor: "#2069f1",
+    backgroundColor: "#16a34a",
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: "center",
     marginTop: 8,
   },
   saveButtonDisabled: {
-    backgroundColor: "#8aaefb",
+    backgroundColor: "#86efac",
   },
   saveButtonText: {
     color: "#fff",
