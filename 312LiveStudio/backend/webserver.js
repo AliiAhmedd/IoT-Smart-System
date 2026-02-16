@@ -1031,7 +1031,7 @@ app.patch("/api/staff/:staffID/type", async (req, res) => {
   try {
     const staffID = Number(req.params.staffID);
     const { staffType } = req.body ?? {};
-
+    console.log("Type: ",staffType,"StaffID: ",staffID);
     if (!Number.isInteger(staffID) || staffID <= 0) {
       // check if ID valid
       return res.status(400).json({ error: "STAFF_ID_INVALID" });
@@ -1085,7 +1085,7 @@ app.post("/api/visitors/sync", async (req, res) => {
         });
       } else {
         await VisitorDAO.createVisitor({
-          name: visitor.name,
+          name: visitor.name? visitor.name : "N/A",
           currentRoomID: visitor.roomId,
         });
       }
@@ -1444,9 +1444,10 @@ app.post("/api/visitors/check-in", async (req, res) => {
             console.log(`[Check-in] Previous room ID:`, previousRoomID);
 
             let visitor = existingVisitor;
+            const visName = name;
             if (!visitor)
               visitor = await VisitorDAO.createVisitor({
-                name,
+                name:visName,
                 currentRoomID: waitingRoom.roomID,
               });
             else
@@ -1548,9 +1549,10 @@ app.post("/api/visitors/check-in", async (req, res) => {
 
       const waitingRoom = waitingRooms[0];
       let visitor = existingVisitor;
+      const visName = name;
       if (!visitor)
         visitor = await VisitorDAO.createVisitor({
-          name,
+          name:visName,
           currentRoomID: waitingRoom.roomID
         });
       else
@@ -1583,8 +1585,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
     }
 
     let visitor = existingVisitor;
+    const visName = name;
     if (!visitor) // if not a existing visitor
-      visitor = await VisitorDAO.createVisitor({ name, currentRoomID: roomId });
+      visitor = await VisitorDAO.createVisitor({ name:visName, currentRoomID: roomId });
     else
       {
         visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
@@ -1620,10 +1623,11 @@ app.post("/api/visitors/check-in", async (req, res) => {
     console.log(
       `Logging check-in: Visitor ${visitor.visitorID} (${name}) phone num: ${phoneNumber} with appointmentID: ${appointmentId || "NONE"}`,
     );
+    console.log("Testing VIS Name : ",visName);
     await VisitorDAO.logCheckIn({
       externalId,
       visitorID: visitor.visitorID,
-      name,
+      name:visName,
       phoneNumber,
       roomID: roomId,
       appointmentID: appointmentId,
