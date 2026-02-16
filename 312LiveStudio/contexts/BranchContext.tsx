@@ -11,12 +11,12 @@ interface BranchContextType {
   setActiveBranch: (name: string) => Promise<void>;
 }
 
-const SERVER_URL =
-  Platform.OS === "android"
+const SERVER_URL = "http://172.20.10.2:3000";
+/*   Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : Platform.OS === "ios" || Platform.OS === "web"
       ? "http://172.20.10.4:3000"
-      : "http://172.20.10.4:3000";
+      : "http://172.20.10.4:3000"; */
 
 const BranchContext = createContext<BranchContextType | undefined>(undefined);
 

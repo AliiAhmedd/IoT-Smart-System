@@ -197,6 +197,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f5f5",
   },
   header: {
+    flexWrap: 'wrap',
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",

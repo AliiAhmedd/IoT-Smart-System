@@ -15,8 +15,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SERVER_URL =
-  Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
+const SERVER_URL = "http://172.20.10.2:3000"
+  //Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
 
 type OccupancyBreach = {
   roomID: number;

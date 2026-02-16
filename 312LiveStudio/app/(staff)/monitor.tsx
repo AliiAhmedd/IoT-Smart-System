@@ -24,12 +24,12 @@ export default function Monitor() {
   >({});
   const { liveAlerts } = useSocket();
 
-  const SERVER_URL =
-    Platform.OS === "android"
+  const SERVER_URL = "http://172.20.10.2:3000";
+/*     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://172.20.10.4:3000"
-        : "http://172.20.10.4:3000";
+        : "http://172.20.10.4:3000"; */
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
@@ -250,7 +250,7 @@ export default function Monitor() {
               const isOccupied = currentOccupancy > 0;
               const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
-
+              const roomVisitors = activeVisitors.filter((visitor) => Number(visitor.roomId) === Number(room.id));
               return (
                 <View
                   key={room.id}
@@ -279,6 +279,15 @@ export default function Monitor() {
                   <Text style={styles.roomCapacity}>
                     {currentOccupancy}/{room.maxCapacity}
                   </Text>
+                  {roomVisitors.length > 0 && (
+                    <View style={styles.visitorsList}>
+                      {roomVisitors.map((visitor) => (
+                        <Text key={visitor.id} style={styles.visitorName}>
+                          {visitor.visitorName}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
                 </View>
               );
             })}

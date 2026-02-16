@@ -34,12 +34,12 @@ export default function Map() {
     null,
   );
 
-  const SERVER_URL =
-    Platform.OS === "android"
+  const SERVER_URL = "http://172.20.10.2:3000";
+/*     Platform.OS === "android"
       ? "http://10.0.2.2:3000"
       : Platform.OS === "ios" || Platform.OS === "web"
         ? "http://172.20.10.4:3000"
-        : "http://172.20.10.4:3000";
+        : "http://172.20.10.4:3000"; */
   // const SERVER_URL = "http://127.0.0.1:3000";
   const [temperatureHistory, setTemperatureHistory] = useState<
     Array<{
@@ -397,7 +397,8 @@ export default function Map() {
               const isOccupied = currentOccupancy > 0;
               const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
-
+              const roomVisitors = activeVisitors.filter((visitor) => Number(visitor.roomId) === Number(room.id));
+              
               return (
                 <View
                   key={room.id}
@@ -432,6 +433,15 @@ export default function Map() {
                       ? `${currentTemp.toFixed(1)}°C`
                       : "—"}
                   </Text>
+                  {roomVisitors.length > 0 && (
+                    <View style={styles.visitorsList}>
+                      {roomVisitors.map((visitor) => (
+                        <Text key={visitor.id} style={styles.visitorName}>
+                          {visitor.visitorName}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
                   <Text>Room ID: {room.id}</Text>
                 </View>
               );

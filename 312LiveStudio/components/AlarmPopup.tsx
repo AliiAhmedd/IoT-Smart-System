@@ -2,7 +2,7 @@ import { useSocket } from "@/contexts/SocketContext";
 import { Modal, Pressable, Text, View } from "react-native";
 
 function AlarmPopup() {
-  const { activeAlarm,acknowledgeAlarm} = useSocket();
+  const {activeAlarm,acknowledgeAlarm} = useSocket();
 
   return (
     <Modal
