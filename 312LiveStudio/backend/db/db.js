@@ -170,6 +170,14 @@ function getSchema() {
       FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
       FOREIGN KEY (appointmentID) REFERENCES appointments(appointmentID) ON DELETE SET NULL
     );
+
+    CREATE TABLE IF NOT EXISTS animal_types (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      minSafeTemperature REAL NOT NULL,
+      maxSafeTemperature REAL NOT NULL,
+      createdAt DATETIME NOT NULL
+    );
   `;
 }
 
