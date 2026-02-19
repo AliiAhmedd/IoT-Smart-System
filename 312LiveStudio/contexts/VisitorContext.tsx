@@ -2,6 +2,7 @@ import { useBranch } from "@/contexts/BranchContext";
 import { Visitor, VisitorLog } from "@/types/user";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import {SERVER_URL} from '@/data/config';
 import React, {
   createContext,
   ReactNode,
@@ -40,6 +41,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const { activeBranch } = useBranch();
 
+
   useEffect(() => {
     loadData();
   }, [activeBranch]);
@@ -48,14 +50,8 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     `${ACTIVE_VISITORS_KEY_PREFIX}_${activeBranch}`;
   const getVisitorLogsKey = () => `${VISITOR_LOGS_KEY_PREFIX}_${activeBranch}`;
   
-  // const SERVER_URL =
-  //   Platform.OS === "android"
-  //     ? "http://10.0.2.2:3000"
-  //     : Platform.OS === "ios" || Platform.OS === "web"
-  //       ? "http://localhost:3000"
-  //       : "http://172.20.10.2:3000";
 
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 
   const loadData = async () => {
     try {

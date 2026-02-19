@@ -1,5 +1,6 @@
 import GridMap from "@/components/GridMap";
 import HelpModal from "@/components/HelpModal";
+import {SERVER_URL} from '@/data/config';
 import { useBranch } from "@/contexts/BranchContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
@@ -34,14 +35,7 @@ export default function Map() {
     null,
   );
 
-  // const SERVER_URL =
-  //   Platform.OS === "android"
-  //     ? "http://10.0.2.2:3000"
-  //     : Platform.OS === "ios" || Platform.OS === "web"
-  //       ? "http://localhost:3000"
-  //       : "http://172.20.10.2:3000";
-  // // const SERVER_URL = "http://127.0.0.1:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 
   const [temperatureHistory, setTemperatureHistory] = useState<
     Array<{

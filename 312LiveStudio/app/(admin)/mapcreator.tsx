@@ -1,6 +1,7 @@
 import ConfirmModal from '@/components/ConfirmModal';
 import GridMap from '@/components/GridMap';
 import HelpModal from '@/components/HelpModal';
+import {SERVER_URL} from '@/data/config';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,13 +9,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-// /* const SERVER_URL =
-//   Platform.OS === "web"
-//     ? "http://localhost:3000"
-//     : "http://192.168.0.42:3000"; // machine IP */
-// const SERVER_URL = "http://127.0.0.1:3000";
-// //const SERVER_URL = "http://172.20.10.2:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 type AnimalType = {
   id: number;
   name: string;

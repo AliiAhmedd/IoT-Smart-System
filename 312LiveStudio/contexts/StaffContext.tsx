@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 import axios from "axios";
+import {SERVER_URL} from '@/data/config';
 
 type Staff = {
   staffID: number;
@@ -27,8 +28,7 @@ type StaffContextValue = {
 
 const StaffContext = createContext<StaffContextValue | null>(null);
 
-// const SERVER_URL = "http://172.20.10.2:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 export function StaffProvider({ children }: { children: React.ReactNode }) {
   const [staff, setStaff] = useState<Staff[]>([]);
 

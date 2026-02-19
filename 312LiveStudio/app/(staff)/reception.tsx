@@ -4,6 +4,7 @@ import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import { useAppointments } from "@/contexts/AppointmentContext";
 import { useWorkingHours } from "@/contexts/WorkingHoursContext";
+import {SERVER_URL} from '@/data/config';
 import axios from "axios";
 import React, { useState } from "react";
 import {
@@ -20,13 +21,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// const SERVER_URL =
-//   Platform.OS === "android"
-//     ? "http://10.0.2.2:3000"
-//     : Platform.OS === "ios" || Platform.OS === "web"
-//       ? "http://localhost:3000"
-//       : "http://172.20.10.2:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors, loadData } = useVisitors();
   const { signOut, role } = useAuth();

@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import {SERVER_URL} from '@/data/config';
 import React, {
   createContext,
   ReactNode,
@@ -10,14 +11,9 @@ import React, {
 import { Platform } from "react-native";
 import { useBranch } from "./BranchContext";
 
-// const SERVER_URL =
-//   Platform.OS === "android"
-//     ? "http://10.0.2.2:3000"
-//     : Platform.OS === "ios" || Platform.OS === "web"
-//       ? "http://localhost:3000"
-//       : "http://172.20.10.2:3000";
 
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
+
 export interface Room {
   id: number;
   name: string;

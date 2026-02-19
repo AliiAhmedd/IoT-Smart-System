@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import {SERVER_URL} from '@/data/config';
 
 interface BranchContextType {
   branches: string[];
@@ -11,13 +12,7 @@ interface BranchContextType {
   setActiveBranch: (name: string) => Promise<void>;
 }
 
-// const SERVER_URL =
-//   Platform.OS === "android"
-//     ? "http://10.0.2.2:3000"
-//     : Platform.OS === "ios" || Platform.OS === "web"
-//       ? "http://localhost:3000"
-//       : "http://172.20.10.2:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 const BranchContext = createContext<BranchContextType | undefined>(undefined);
 
 const ACTIVE_BRANCH_KEY = '@active_branch';

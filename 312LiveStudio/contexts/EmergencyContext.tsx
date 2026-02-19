@@ -1,10 +1,9 @@
 import React, { createContext, ReactNode, useContext, useMemo, useState } from 'react';
-
+import {SERVER_URL} from '@/data/config';
 export type EmergencyCategory = 'core' | 'medical' | 'security';
 export type EmergencyScope = 'branch' | 'global';
 
-// const SERVER_URL = "http://172.20.10.2:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 export interface EmergencyEvent {
   id: string;
   code: string;

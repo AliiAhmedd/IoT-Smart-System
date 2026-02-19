@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
+import {SERVER_URL} from '@/data/config';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -15,10 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// const SERVER_URL =
-//   Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
 
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
 
 
 type OccupancyBreach = {

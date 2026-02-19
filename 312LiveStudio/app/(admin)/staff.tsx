@@ -2,6 +2,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import HelpModal from "@/components/HelpModal";
 import { useBranch } from "@/contexts/BranchContext";
 import { USERS } from "@/data/users";
+import {SERVER_URL} from '@/data/config';
 import { User } from "@/types/user";
 import { Ionicons } from "@expo/vector-icons";
 import { useStaff } from "@/contexts/StaffContext";
@@ -20,9 +21,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
-//const SERVER_URL = "http://172.20.10.2:3000";
-// const SERVER_URL = "http://127.0.0.1:3000";
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
 type Staff = {

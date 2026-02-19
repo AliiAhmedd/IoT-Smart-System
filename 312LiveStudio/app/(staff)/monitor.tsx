@@ -2,6 +2,7 @@ import GridMap from "@/components/GridMap";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
 import { useEmergency } from "@/contexts/EmergencyContext";
+import {SERVER_URL} from '@/data/config';
 import { useRooms } from "@/contexts/RoomContext";
 import { useSocket } from "@/contexts/SocketContext";
 import { useVisitors } from "@/contexts/VisitorContext";
@@ -24,14 +25,7 @@ export default function Monitor() {
   >({});
   const { liveAlerts } = useSocket();
 
-  // const SERVER_URL =
-  //   Platform.OS === "android"
-  //     ? "http://10.0.2.2:3000"
-  //     : Platform.OS === "ios" || Platform.OS === "web"
-  //       ? "http://localhost:3000"
-  //       : "http://172.20.10.2:3000";
 
-const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
   const globalAlerts = getGlobalEvents();
