@@ -31,7 +31,7 @@ export default function Monitor() {
   //       ? "http://localhost:3000"
   //       : "http://172.20.10.2:3000";
 
-  const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
   const globalAlerts = getGlobalEvents();
@@ -251,6 +251,7 @@ export default function Monitor() {
               const isOccupied = currentOccupancy > 0;
               const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
+              const roomVisitors = activeVisitors.filter((visitor) => Number(visitor.roomId) === Number(room.id));
 
               return (
                 <View
@@ -280,6 +281,15 @@ export default function Monitor() {
                   <Text style={styles.roomCapacity}>
                     {currentOccupancy}/{room.maxCapacity}
                   </Text>
+                    {roomVisitors.length > 0 && (
+                    <View style={styles.visitorsList}>
+                      {roomVisitors.map((visitor) => (
+                        <Text key={visitor.id} style={styles.visitorName}>
+                          {visitor.visitorName}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
                 </View>
               );
             })}

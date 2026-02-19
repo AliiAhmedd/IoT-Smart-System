@@ -127,6 +127,23 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           updateRoomOccupancy(data.roomID, data.currentOccupancy);
           console.log(`[SOCKET] updateRoomOccupancy called successfully`);
           break;
+        case "TEMPERATURE_ALERT": {
+          const isBreach = data.status === "breach";
+          const alertTs = Date.now();
+          const alertItem: LiveAlert = {
+            id: `temp_${data.roomID}_${alertTs}`,
+            code: isBreach ? "Temperature Alert" : "Temperature Recovered",
+            meaning: isBreach
+              ? "Room temperature outside safe animal range"
+              : "Room temperature back in safe animal range",
+            description: `${data.roomName || "Room"} (${data.roomID}) - ${data.animalName || "Animal"}: ${data.temperature}C (safe ${data.minSafeTemperature}C to ${data.maxSafeTemperature}C)`,
+            roomId: String(data.roomID ?? ""),
+            timestamp: alertTs,
+            scope: "global",
+          };
+          setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
+          break;
+        }
         default:
           console.warn("Unknown msg type received ", data);
           break;

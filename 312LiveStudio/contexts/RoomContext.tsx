@@ -17,13 +17,14 @@ import { useBranch } from "./BranchContext";
 //       ? "http://localhost:3000"
 //       : "http://172.20.10.2:3000";
 
-const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
 export interface Room {
   id: number;
   name: string;
   maxCapacity: number;
   currentOccupancy?: number;
   cells: number[];
+  animalTypeId?: number | null;
 }
 
 type MapLayout = {
@@ -39,6 +40,7 @@ interface RoomContextType {
     name: string,
     maxCapacity: number,
     cells: number[],
+    animalTypeId?: number | null,
   ) => Promise<void>;
   removeRoom: (roomId: number) => Promise<void>;
   updateRoomCapacity: (roomId: number, maxCapacity: number) => Promise<void>;
@@ -91,6 +93,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
           maxCapacity: ward.capacity.max,
           currentOccupancy: ward.capacity.current || 0,
           cells: ward.position ?? 0,
+          animalTypeId:
+            ward.animalTypeId !== undefined && ward.animalTypeId !== null
+              ? Number(ward.animalTypeId)
+              : null,
         };
       });
       console.log("[RoomContext] Mapped Rooms on Load:", mappedRooms);
@@ -177,12 +183,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     name: string,
     maxCapacity: number,
     cells: number[],
+    animalTypeId: number | null = null,
   ) => {
     const newRoom: Room = {
       id:0,
       name,
       maxCapacity,
       cells: cells,
+      animalTypeId,
     };
     const updated = [...rooms, newRoom];
     await saveRooms(updated);

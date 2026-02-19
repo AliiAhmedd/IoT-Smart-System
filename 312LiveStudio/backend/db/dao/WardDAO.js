@@ -28,6 +28,7 @@ class WardDAO {
       position,
       currentOccupancy = 0,
       numberOfNurses = 0,
+      animalTypeId = null,
       //currentOccupancy = 0,
       //numberOfNurses = 0,
       //nurseNames = null,
@@ -38,13 +39,13 @@ class WardDAO {
     const sql =`
       INSERT INTO room (
         roomName, maxOccupancy,
-        mapID, position,currentOccupancy,numberOfNurses
+        mapID, position,currentOccupancy,numberOfNurses,animalTypeId
       )
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
     console.log('Creating ward with data:', wardData);
     const result = await executeStatement(sql, [
-      roomName, maxOccupancy, mapID, position, currentOccupancy, numberOfNurses
+      roomName, maxOccupancy, mapID, position, currentOccupancy, numberOfNurses, animalTypeId
     ]);
 
     return await this.getWardById(result.lastInsertRowId);
@@ -66,7 +67,7 @@ class WardDAO {
     }
   static async updateWard(roomID, updates) {
     const allowedFields = [
-      'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses'
+      'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses', 'animalTypeId'
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));

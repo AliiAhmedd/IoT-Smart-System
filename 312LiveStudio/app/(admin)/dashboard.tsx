@@ -18,7 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // const SERVER_URL =
 //   Platform.OS === "web" ? "http://172.20.10.4:3000" : "http://172.20.10.4:3000";
 
-const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
 
 
 type OccupancyBreach = {
@@ -42,6 +42,13 @@ type TemperatureBreach = {
   roomID: number;
   roomName: string;
   temperature: number;
+};
+type AnimalType = {
+  id: number;
+  name: string;
+  minSafeTemperature: number;
+  maxSafeTemperature: number;
+  createdAt?: string;
 };
 type TemperatureBucket = {
   timestamp: string;
@@ -384,6 +391,13 @@ export default function AdminDashboard() {
   const [historicalError, setHistoricalError] = useState<string | null>(null);
   const [savingThresholds, setSavingThresholds] = useState(false);
   const [thresholdError, setThresholdError] = useState<string | null>(null);
+  const [animalTypes, setAnimalTypes] = useState<AnimalType[]>([]);
+  const [animalNameInput, setAnimalNameInput] = useState("");
+  const [animalMinTempInput, setAnimalMinTempInput] = useState("");
+  const [animalMaxTempInput, setAnimalMaxTempInput] = useState("");
+  const [animalTypeError, setAnimalTypeError] = useState<string | null>(null);
+  const [animalTypeLoading, setAnimalTypeLoading] = useState(false);
+  const [animalTypeSaving, setAnimalTypeSaving] = useState(false);
 
   const [sensors, setSensors] = useState<SensorInfo[]>([]);
   const [sensorLoading, setSensorLoading] = useState(true);
@@ -869,6 +883,70 @@ export default function AdminDashboard() {
 
     loadThresholds();
   }, []);
+
+  const loadAnimalTypes = async () => {
+    try {
+      setAnimalTypeLoading(true);
+      setAnimalTypeError(null);
+      const res = await fetch(`${SERVER_URL}/api/animal-types`);
+      const data = await res.json();
+      setAnimalTypes(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Error loading animal types:", error);
+      setAnimalTypeError("Failed to load animal types.");
+    } finally {
+      setAnimalTypeLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAnimalTypes();
+  }, []);
+
+  const createAnimalType = async () => {
+    const trimmedName = animalNameInput.trim();
+    const min = Number(animalMinTempInput);
+    const max = Number(animalMaxTempInput);
+
+    if (!trimmedName || !Number.isFinite(min) || !Number.isFinite(max)) {
+      setAnimalTypeError("Name, min temp, and max temp are required.");
+      return;
+    }
+
+    if (min > max) {
+      setAnimalTypeError("Min safe temp cannot be greater than max safe temp.");
+      return;
+    }
+
+    try {
+      setAnimalTypeSaving(true);
+      setAnimalTypeError(null);
+      const res = await fetch(`${SERVER_URL}/api/animal-types`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmedName,
+          minSafeTemperature: min,
+          maxSafeTemperature: max,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAnimalTypeError(data?.error || "Failed to create animal type.");
+        return;
+      }
+
+      setAnimalNameInput("");
+      setAnimalMinTempInput("");
+      setAnimalMaxTempInput("");
+      await loadAnimalTypes();
+    } catch (error) {
+      console.error("Error creating animal type:", error);
+      setAnimalTypeError("Failed to create animal type.");
+    } finally {
+      setAnimalTypeSaving(false);
+    }
+  };
 
   const saveThresholds = async () => {
     const occupancy = Number(occupancyInput);
@@ -1430,6 +1508,70 @@ export default function AdminDashboard() {
                 </Text>
               </View>
             </>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Animal Type Settings</Text>
+          <View style={styles.inputRow}>
+            <Text style={styles.inputLabel}>Animal Name/Type</Text>
+            <TextInput
+              style={styles.inputField}
+              value={animalNameInput}
+              onChangeText={setAnimalNameInput}
+              placeholder="Elephant"
+            />
+          </View>
+          <View style={styles.inputRow}>
+            <Text style={styles.inputLabel}>Min Safe Temperature (°C)</Text>
+            <TextInput
+              style={styles.inputField}
+              value={animalMinTempInput}
+              onChangeText={setAnimalMinTempInput}
+              keyboardType="numeric"
+              placeholder="18"
+            />
+          </View>
+          <View style={styles.inputRow}>
+            <Text style={styles.inputLabel}>Max Safe Temperature (°C)</Text>
+            <TextInput
+              style={styles.inputField}
+              value={animalMaxTempInput}
+              onChangeText={setAnimalMaxTempInput}
+              keyboardType="numeric"
+              placeholder="27"
+            />
+          </View>
+          {animalTypeError ? (
+            <Text style={styles.errorText}>{animalTypeError}</Text>
+          ) : null}
+          <Pressable
+            style={[
+              styles.saveButton,
+              animalTypeSaving ? styles.saveButtonDisabled : null,
+            ]}
+            onPress={createAnimalType}
+            disabled={animalTypeSaving}
+          >
+            <Text style={styles.saveButtonText}>
+              {animalTypeSaving ? "Saving..." : "Create Animal Type"}
+            </Text>
+          </Pressable>
+
+          {animalTypeLoading ? (
+            <Text style={styles.emptyText}>Loading animal types...</Text>
+          ) : animalTypes.length === 0 ? (
+            <Text style={styles.emptyText}>No animal types configured yet.</Text>
+          ) : (
+            <View style={styles.alertBanner}>
+              <Text style={styles.alertTitle}>Configured Animal Types</Text>
+              {animalTypes.map((animal) => (
+                <Text key={`animal-${animal.id}`} style={styles.alertItem}>
+                  {animal.name}: {animal.minSafeTemperature}Â°C to{" "}
+                  {animal.maxSafeTemperature}Â°C
+                </Text>
+              ))}
+            </View>
           )}
         </View>
 

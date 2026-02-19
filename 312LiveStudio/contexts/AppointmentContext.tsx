@@ -16,7 +16,7 @@ import { Platform } from "react-native";
 //       ? "http://localhost:3000"
 //       : "http://172.20.10.2:3000";
 
-const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
 console.log(
   "[AppointmentContext] SERVER_URL:",
   SERVER_URL,

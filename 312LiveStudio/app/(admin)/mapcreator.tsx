@@ -14,7 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 //     : "http://192.168.0.42:3000"; // machine IP */
 // const SERVER_URL = "http://127.0.0.1:3000";
 // //const SERVER_URL = "http://172.20.10.2:3000";
-const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
+type AnimalType = {
+  id: number;
+  name: string;
+  minSafeTemperature: number;
+  maxSafeTemperature: number;
+};
+
 export default function MapCreator() {
   const { rooms, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
@@ -25,21 +32,22 @@ export default function MapCreator() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
-  const [animalType, setAnimalType] = useState('');
+  const [animalType, setAnimalType] = useState<AnimalType | null>(null);
   const [animalCount, setAnimalCount] = useState('');
-  const [animalDescription, setAnimalDescription] = useState('');
+  //const [animalDescription, setAnimalDescription] = useState('');
   const [showAnimalOptions, setShowAnimalOptions] = useState(false);
-  const [photoShootAvailable, setPhotoShootAvailable] = useState<boolean | null>(
+  const [animalTypes, setAnimalTypes] = useState<AnimalType[]>([]);
+/*   const [photoShootAvailable, setPhotoShootAvailable] = useState<boolean | null>(
     null,
-  );
+  ); */
   const [cageAnimalInfo, setCageAnimalInfo] = useState<
     Record<
       string,
       {
         animalType: string;
         count: number;
-        description: string;
-        photoShootAvailable: boolean;
+        //description: string;
+        //photoShootAvailable: boolean;
       }
     >
   >({});
@@ -51,18 +59,22 @@ export default function MapCreator() {
   const [ShowError,setShowError] = useState(false);
   const [errorMsg,setErrorMsg] = useState('');
 
-  const animalOptions = [
-    'Lion',
-    'Tiger',
-    'Elephant',
-    'Giraffe',
-    'Zebra',
-    'Penguin',
-    'Gorilla',
-    'Panda',
-  ];
-
   useEffect(() => {
+    const loadAnimalTypes = async () => {
+      try {
+        const response = await fetch(`${SERVER_URL}/api/animal-types`);
+        const data = await response.json();
+        setAnimalTypes(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error('Failed to load animal types:', error);
+        setAnimalTypes([]);
+      }
+    };
+
+    loadAnimalTypes();
+  }, []);
+
+/*   useEffect(() => {
     if (photoShootAvailable === false) {
       setMaxCapacity('0');
       return;
@@ -70,7 +82,7 @@ export default function MapCreator() {
     if (photoShootAvailable === true && maxCapacity === '0') {
       setMaxCapacity('');
     }
-  }, [photoShootAvailable, maxCapacity]);
+  }, [photoShootAvailable, maxCapacity]); */
 
   const popupError = (message:string)=>{
     setErrorMsg(message);
@@ -85,6 +97,7 @@ export default function MapCreator() {
     name: string;
     maxCapacity: number;
     cells: number[];
+    animalTypeId?: number | null;
   };
   type MapLayout = {
     rows: number;
@@ -170,17 +183,17 @@ export default function MapCreator() {
       return;
     }
 
-    if (photoShootAvailable === null) {
+/*     if (photoShootAvailable === null) {
       popupError('Please select photo shoot availability');
       return;
-    }
+    } */
 
-    const capacity = photoShootAvailable ? parseInt(maxCapacity) : 0;
+/*     const capacity = photoShootAvailable ? parseInt(maxCapacity) : 0;
     if (photoShootAvailable && (isNaN(capacity) || capacity < 1)) {
       //Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
       popupError('Please enter a valid capacity (minimum 1)');
       return;
-    }
+    } */
 
     if (!animalType) {
       popupError('Please select an animal type');
@@ -199,17 +212,22 @@ export default function MapCreator() {
       popupError('A cage with this name already exists');
       return;
     }
-
+    const capacity = parseInt(maxCapacity);
     try {
-      await addRoom(roomName.trim(), capacity, Array.from(selected));
+      await addRoom(
+        roomName.trim(),
+        capacity,
+        Array.from(selected),
+        animalType.id,
+      );
       const cageKey = roomName.trim().toLowerCase();
       setCageAnimalInfo((prev) => ({
         ...prev,
         [cageKey]: {
-          animalType,
+          animalType: animalType.name,
           count: parsedAnimalCount,
-          description: animalDescription.trim(),
-          photoShootAvailable,
+          //description: animalDescription.trim(),
+          
         },
       }));
       setSaved((prev) => new Set([...prev, ...selected]));
@@ -218,10 +236,10 @@ export default function MapCreator() {
       //Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
-      setAnimalType('');
+      setAnimalType(null);
       setAnimalCount('');
-      setAnimalDescription('');
-      setPhotoShootAvailable(null);
+      //setAnimalDescription('');
+      //setPhotoShootAvailable(null);
       setShowAnimalOptions(false);
       setShowAddForm(false);
     } catch (error) {
@@ -337,8 +355,7 @@ export default function MapCreator() {
               value={roomName}
               onChangeText={setRoomName}
             />
-            <Text style={styles.inputLabel}>Photo Shoot Available</Text>
-            <View style={styles.toggleRow}>
+            {/* <View style={styles.toggleRow}>
               <Pressable
                 style={[
                   styles.toggleOption,
@@ -372,29 +389,29 @@ export default function MapCreator() {
                   No
                 </Text>
               </Pressable>
-            </View>
+            </View> */}
             <Text style={styles.inputLabel}>Animal Type</Text>
             <Pressable
               style={styles.dropdown}
               onPress={() => setShowAnimalOptions((prev) => !prev)}
             >
               <Text style={styles.dropdownText}>
-                {animalType || 'Select an animal'}
+                {animalType?.name || 'Select an animal'}
               </Text>
               <Text style={styles.dropdownArrow}>▼</Text>
             </Pressable>
             {showAnimalOptions ? (
               <View style={styles.dropdownList}>
-                {animalOptions.map((option) => (
+                {animalTypes.map((option) => (
                   <Pressable
-                    key={option}
+                    key={option.id}
                     style={styles.dropdownItem}
                     onPress={() => {
                       setAnimalType(option);
                       setShowAnimalOptions(false);
                     }}
                   >
-                    <Text style={styles.dropdownItemText}>{option}</Text>
+                    <Text style={styles.dropdownItemText}>{option.name}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -406,25 +423,15 @@ export default function MapCreator() {
               onChangeText={setAnimalCount}
               keyboardType="numeric"
             />
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              placeholder="Animal Species Description"
-              value={animalDescription}
-              onChangeText={setAnimalDescription}
-              multiline={true}
-              numberOfLines={3}
-              textAlignVertical="top"
-            />
+
             <TextInput
               style={[
                 styles.input,
-                photoShootAvailable !== true && styles.inputDisabled,
               ]}
               placeholder="Max Capacity"
               value={maxCapacity}
               onChangeText={setMaxCapacity}
               keyboardType="numeric"
-              editable={photoShootAvailable === true}
             />
             <Pressable style={styles.saveButton} onPress={handleAddRoom}>
               <Text style={styles.saveButtonText}>Save Cage</Text>
@@ -539,6 +546,7 @@ export default function MapCreator() {
                     name: room.name,
                     maxCapacity: room.maxCapacity,
                     cells: room.cells,
+                    animalTypeId: room.animalTypeId ?? null,
                   };
                 }),
               };
@@ -590,18 +598,18 @@ export default function MapCreator() {
                             Animal: {cageAnimalInfo[room.name.trim().toLowerCase()].animalType} (
                             {cageAnimalInfo[room.name.trim().toLowerCase()].count})
                           </Text>
-                          <Text>
+{/*                           <Text>
                             Photo Shoot:{" "}
                             {cageAnimalInfo[room.name.trim().toLowerCase()]
                               .photoShootAvailable
                               ? "Available"
                               : "Not available"}
-                          </Text>
-                          {cageAnimalInfo[room.name.trim().toLowerCase()].description ? (
+                          </Text> */}
+{/*                           {cageAnimalInfo[room.name.trim().toLowerCase()].description ? (
                             <Text>
                               Description: {cageAnimalInfo[room.name.trim().toLowerCase()].description}
                             </Text>
-                          ) : null}
+                          ) : null} */}
                         </>
                       ) : null}
                     </View>
@@ -710,7 +718,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: '#16a34a',
+    backgroundColor: '#0000ff',
   },
   saved: {
     backgroundColor: '#52ec5f',

@@ -22,7 +22,7 @@ import { router } from "expo-router";
 
 //const SERVER_URL = "http://172.20.10.2:3000";
 // const SERVER_URL = "http://127.0.0.1:3000";
-const SERVER_URL = "http://192.168.42.18:3000"; // machine IP
+const SERVER_URL = "http://10.32.39.100:3000"; // machine IP
 type StaffMember = User & { branchName?: string | null };
 type StaffRole = "reception" | "monitor";
 type Staff = {
@@ -117,6 +117,7 @@ export default function StaffManagement() {
     setModalVisible(false);
     setStaffIDModalVisible(true);
     setStaffID(id);
+    console.log("[STAFF.tsx]Setting Staff ID to :",id);
     Alert.alert("Success", "Staff member added successfully");
   };
   const sendStaffToServer = async (email:string,name:string,role:string)=>{
@@ -141,7 +142,7 @@ export default function StaffManagement() {
       console.log("Staff name using: ",newStaffName);
       //const response = await axios.post(`${SERVER_URL}/api/addStaffSensor`, {staffName:newStaffName.trim()});
       //const staffID = response.data.staffID;
-      setStaffID(5);
+      //setStaffID(5);
       console.log("Received Staff ID: ",staffID);
       setStaffIDModalVisible(true);
 

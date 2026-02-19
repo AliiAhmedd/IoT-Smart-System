@@ -21,10 +21,12 @@ const {
   SettingsDAO,
   WorkingHoursDAO,
   BranchDAO,
-    PicoSensorDAO,
+  PicoSensorDAO,
+  AnimalTypeDAO,
 } = require("./db/dao");
 
 const sensorInfoStore = new Map();
+const temperatureAlertState = new Map();
 
 const app = express();
 app.use(cors());
@@ -207,6 +209,70 @@ function broadcastStaffInOut(staffID, roomID, action) {
         JSON.stringify({ type: "STAFF_IN_OUT", staffID, roomID, action }),
       );
     }
+  });
+}
+
+function broadcastTemperatureAlert(payload) {
+  wss.clients.forEach(function each(client) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(JSON.stringify(payload));
+    }
+  });
+}
+
+async function getRoomAnimalRange(roomID) {
+  return await AnimalTypeDAO.getAnimalRangeForRoom(roomID);
+}
+
+async function checkAndBroadcastTemperatureAlert(roomID, temperature) {
+  const room = await getRoomAnimalRange(roomID);
+  if (!room || !room.animalTypeId) return;
+
+  const min = Number(room.minSafeTemperature);
+  const max = Number(room.maxSafeTemperature);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return;
+
+  const numericTemp = Number(temperature);
+  if (!Number.isFinite(numericTemp)) return;
+
+  const breached = numericTemp < min || numericTemp > max;
+  const previousState = temperatureAlertState.get(roomID);
+
+  if (!previousState) {
+    temperatureAlertState.set(roomID, {
+      breached,
+      lastTemp: numericTemp,
+      lastTransitionAt: new Date().toISOString(),
+    });
+
+    if (!breached) return;
+  } else {
+    if (previousState.breached === breached) {
+      temperatureAlertState.set(roomID, {
+        ...previousState,
+        lastTemp: numericTemp,
+      });
+      return;
+    }
+
+    temperatureAlertState.set(roomID, {
+      breached,
+      lastTemp: numericTemp,
+      lastTransitionAt: new Date().toISOString(),
+    });
+  }
+
+  broadcastTemperatureAlert({
+    type: "TEMPERATURE_ALERT",
+    status: breached ? "breach" : "recovered",
+    roomID: Number(room.roomID),
+    roomName: room.roomName,
+    animalTypeId: Number(room.animalTypeId),
+    animalName: room.animalName,
+    temperature: numericTemp,
+    minSafeTemperature: min,
+    maxSafeTemperature: max,
+    timestamp: new Date().toISOString(),
   });
 }
 
@@ -520,6 +586,53 @@ app.post("/api/branches", async (req, res) => {
   }
 });
 
+// Animal types
+app.get("/api/animal-types", async (req, res) => {
+  try {
+    const animalTypes = await AnimalTypeDAO.listAnimalTypes();
+    res.json(animalTypes);
+  } catch (error) {
+    console.error("Error loading animal types:", error);
+    res.status(500).json({ error: "Failed to load animal types" });
+  }
+});
+
+app.post("/api/animal-types", async (req, res) => {
+  try {
+    const { name, minSafeTemperature, maxSafeTemperature } = req.body || {};
+    const trimmedName = typeof name === "string" ? name.trim() : "";
+    const min = Number(minSafeTemperature);
+    const max = Number(maxSafeTemperature);
+
+    if (!trimmedName || !Number.isFinite(min) || !Number.isFinite(max)) {
+      return res.status(400).json({
+        error: "name, minSafeTemperature and maxSafeTemperature are required",
+      });
+    }
+
+    if (min > max) {
+      return res.status(400).json({
+        error: "minSafeTemperature cannot be greater than maxSafeTemperature",
+      });
+    }
+
+    const created = await AnimalTypeDAO.createAnimalType({
+      name: trimmedName,
+      minSafeTemperature: min,
+      maxSafeTemperature: max,
+    });
+
+    return res.status(201).json(created);
+  } catch (error) {
+    if (String(error?.message || "").toLowerCase().includes("unique")) {
+      return res.status(409).json({ error: "Animal type already exists" });
+    }
+
+    console.error("Error creating animal type:", error);
+    return res.status(500).json({ error: "Failed to create animal type" });
+  }
+});
+
 // Rooms & Map
 app.post("/api/saveMapLayout", async (req, res) => {
   try {
@@ -574,6 +687,10 @@ app.post("/api/saveMapLayout", async (req, res) => {
         maxOccupancy: element.maxCapacity,
         currentOccupancy: element.currentOccupancy || 0,
         numberOfNurses: element.nurses || 0,
+        animalTypeId:
+          element.animalTypeId !== undefined && element.animalTypeId !== null
+            ? Number(element.animalTypeId)
+            : null,
       });
     }
 
@@ -617,6 +734,7 @@ app.post("/api/loadMapLayout", async (req, res) => {
       },
       position: JSON.parse(row.position),
       nurses: row.numberOfNurses,
+      animalTypeId: row.animalTypeId ?? null,
     }));
 
     res.json({
@@ -874,15 +992,25 @@ app.get("/api/pico/history", async (req, res) => {
 app.post("/api/roomTemperature", async (req, res) => {
   try {
     const { roomID, temperature, humidity } = req.body;
+    const parsedRoomID = Number(roomID);
+    const parsedTemperature = Number(temperature);
+
+    if (!Number.isFinite(parsedRoomID) || !Number.isFinite(parsedTemperature)) {
+      return res
+        .status(400)
+        .json({ error: "roomID and temperature must be valid numbers" });
+    }
+
     console.log(
       "Room ID: ",
-      roomID,
+      parsedRoomID,
       " Temperature: ",
-      temperature,
+      parsedTemperature,
       "Humidity",
       humidity,
     );
-    await WardDAO.logRoomTemperature(roomID, temperature);
+    await WardDAO.logRoomTemperature(parsedRoomID, parsedTemperature);
+    await checkAndBroadcastTemperatureAlert(parsedRoomID, parsedTemperature);
     res.end("Room Temperature Logged");
   } catch (err) {
     console.log("Error on Room Temperature", err);
