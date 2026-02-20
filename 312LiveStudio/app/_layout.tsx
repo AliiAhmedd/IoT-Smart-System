@@ -17,15 +17,15 @@ type DebugStackMarkerProps = {
 
 function DebugStackMarker({ id, children }: DebugStackMarkerProps) {
   // #region agent log
-  fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/_layout.tsx:16',message:'DebugStackMarker render',data:{id},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/_layout.tsx:16',message:'DebugStackMarker render',data:{id},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H1'})}).catch(()=>{});
   // #endregion agent log
-  return <>{children}</>;
+  //return <>{children}</>;
 }
 
 
 export default function RootLayout() {
   // #region agent log
-  fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/_layout.tsx:28',message:'RootLayout render providers',data:{stackCount:2,visitorProviderCount:2,authProviderType:typeof AuthProvider,branchProviderType:typeof BranchProvider,roomProviderType:typeof RoomProvider,visitorProviderType:typeof VisitorProvider,stackType:typeof Stack,stackScreenType:typeof Stack?.Screen},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
+  //fetch('http://127.0.0.1:7244/ingest/37080959-a594-4f3b-9fe6-b6a5a1882d53',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app/_layout.tsx:28',message:'RootLayout render providers',data:{stackCount:2,visitorProviderCount:2,authProviderType:typeof AuthProvider,branchProviderType:typeof BranchProvider,roomProviderType:typeof RoomProvider,visitorProviderType:typeof VisitorProvider,stackType:typeof Stack,stackScreenType:typeof Stack?.Screen},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H2'})}).catch(()=>{});
   // #endregion agent log
   /* const [dbReady, setDbReady] = useState(false);
 
@@ -56,7 +56,7 @@ export default function RootLayout() {
                 <AppointmentProvider>
                   <VisitorProvider>
                     <WorkingHoursProvider>
-                      <DebugStackMarker id="root-stack-1">
+                      {/* <DebugStackMarker id="root-stack-1"> */}
                         <Stack screenOptions={{ headerShown: false }}>
                           <Stack.Screen name="index" />
                           <Stack.Screen name="(auth)/signin" />
@@ -64,7 +64,7 @@ export default function RootLayout() {
                           <Stack.Screen name="(staff)" />
                           <Stack.Screen name="(tabs)" />
                         </Stack>
-                      </DebugStackMarker>
+                      {/* </DebugStackMarker> */}
                     </WorkingHoursProvider>
                   </VisitorProvider>
                 </AppointmentProvider>
