@@ -887,7 +887,12 @@ export default function AdminDashboard() {
       setAnimalTypeLoading(true);
       setAnimalTypeError(null);
       const res = await fetch(`${SERVER_URL}/api/animal-types`);
-      const data = await res.json();
+      const text = await res.text();
+      console.log("URL:", `${SERVER_URL}/api/animals/types`);
+      console.log("STATUS:", res.status);
+      console.log("HEADERS content-type:", res.headers.get("content-type"));
+      console.log("BODY (first 200):", text.slice(0, 200));
+      const data = JSON.parse(text);
       setAnimalTypes(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("Error loading animal types:", error);
