@@ -83,7 +83,9 @@ function getSchema() {
         position TEXT NOT NULL,
         numberOfNurses INTEGER DEFAULT 0 CHECK(numberOfNurses >= 0),
         mapID INTEGER NOT NULL,
+        animalID INTEGER,
         FOREIGN KEY (mapID) REFERENCES maps(mapID) ON DELETE CASCADE,
+        FOREIGN KEY (animalID) REFERENCES animal_types(animalID),
         CHECK (currentOccupancy <= maxOccupancy)
     );
     CREATE TABLE IF NOT EXISTS staff (
@@ -172,7 +174,7 @@ function getSchema() {
     );
 
     CREATE TABLE IF NOT EXISTS animal_types (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      animalID INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
       minSafeTemperature REAL NOT NULL,
       maxSafeTemperature REAL NOT NULL,

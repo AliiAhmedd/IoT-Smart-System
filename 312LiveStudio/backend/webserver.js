@@ -603,6 +603,7 @@ app.post("/api/animal-types", async (req, res) => {
     const trimmedName = typeof name === "string" ? name.trim() : "";
     const min = Number(minSafeTemperature);
     const max = Number(maxSafeTemperature);
+    console.log(`(DEBUG - WS) Name ${name} minTemp ${min} maxTemp ${max}`)
 
     if (!trimmedName || !Number.isFinite(min) || !Number.isFinite(max)) {
       return res.status(400).json({

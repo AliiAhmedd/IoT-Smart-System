@@ -13,9 +13,9 @@ class AnimalTypeDAO {
 
     const rows = await executeQuery(
       `
-      SELECT id, name, minSafeTemperature, maxSafeTemperature, createdAt
+      SELECT animalID, name, minSafeTemperature, maxSafeTemperature, createdAt
       FROM animal_types
-      WHERE id = ?
+      WHERE animalID = ?
       LIMIT 1
       `,
       [result.lastInsertRowId],
@@ -26,7 +26,7 @@ class AnimalTypeDAO {
   static async listAnimalTypes() {
     return await executeQuery(
       `
-      SELECT id, name, minSafeTemperature, maxSafeTemperature, createdAt
+      SELECT animalID, name, minSafeTemperature, maxSafeTemperature, createdAt
       FROM animal_types
       ORDER BY LOWER(TRIM(name)) ASC
       `,
@@ -39,12 +39,12 @@ class AnimalTypeDAO {
       SELECT
         r.roomID,
         r.roomName,
-        r.animalTypeId,
+        r.animalID,
         a.name as animalName,
         a.minSafeTemperature,
         a.maxSafeTemperature
       FROM room r
-      LEFT JOIN animal_types a ON a.id = r.animalTypeId
+      LEFT JOIN animal_types a ON a.animalID = r.animalID
       WHERE r.roomID = ?
       LIMIT 1
       `,

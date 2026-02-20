@@ -924,6 +924,7 @@ export default function AdminDashboard() {
     try {
       setAnimalTypeSaving(true);
       setAnimalTypeError(null);
+      console.log(`(DEBUG - dashboard.ts) Name ${trimmedName} minTemp ${min} maxTemp ${max}`);
       const res = await fetch(`${SERVER_URL}/api/animal-types`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1569,9 +1570,9 @@ export default function AdminDashboard() {
             <View style={styles.alertBanner}>
               <Text style={styles.alertTitle}>Configured Animal Types</Text>
               {animalTypes.map((animal) => (
-                <Text key={`animal-${animal.id}`} style={styles.alertItem}>
-                  {animal.name}: {animal.minSafeTemperature}Â°C to{" "}
-                  {animal.maxSafeTemperature}Â°C
+                <Text style={styles.alertItem}>
+                  {animal.name}: {animal.minSafeTemperature}°C to{" "}
+                  {animal.maxSafeTemperature}°C
                 </Text>
               ))}
             </View>
