@@ -39,7 +39,7 @@ class WardDAO {
     const sql =`
       INSERT INTO room (
         roomName, maxOccupancy,
-        mapID, position,currentOccupancy,numberOfNurses,animalTypeId
+        mapID, position,currentOccupancy,numberOfNurses,animalID
       )
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
@@ -67,7 +67,7 @@ class WardDAO {
     }
   static async updateWard(roomID, updates) {
     const allowedFields = [
-      'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses', 'animalTypeId'
+      'roomName', 'maxOccupancy', 'mapID', 'position','currentOccupancy','numberOfNurses', 'animalID'
     ];
     
     const fields = Object.keys(updates).filter(key => allowedFields.includes(key));

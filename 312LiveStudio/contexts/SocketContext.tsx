@@ -1,5 +1,7 @@
 import AlarmPopup from "@/components/AlarmPopup";
 import ConfirmModal from "@/components/ConfirmModal";
+import { SERVER_URL,SERVER_IP } from "@/data/config";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, {
   createContext,
   ReactNode,
@@ -8,6 +10,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Platform } from "react-native";
 import { useRooms } from "./RoomContext";
 
 const SocketContext = createContext<SocketContextValue | null>(null);
@@ -49,30 +52,76 @@ type StaffLocation = {
   roomName: string;
 };
 
+const ACKNOWLEDGED_ALERTS_KEY = "@acknowledged_alerts_v1";
+
+
+
+async function readAcknowledgedAlarms() {
+
+
+  const raw = await AsyncStorage.getItem(ACKNOWLEDGED_ALERTS_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+async function writeAcknowledgedAlarms(keys: string[]) {
+  const serialized = JSON.stringify(keys.slice(-300));
+
+
+
+  await AsyncStorage.setItem(ACKNOWLEDGED_ALERTS_KEY, serialized);
+}
+
 export default function SocketProvider({ children }: { children: ReactNode }) {
   const [liveAlerts, setLiveAlerts] = useState<LiveAlert[]>([]);
   const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
   const [lastAlarmRoomID, setLastAlarmRoomID] = useState<string | null>(null);
   const [showPopup, setShowPopup] = useState(false);
+  const [pendingAckKey, setPendingAckKey] = useState<string | null>(null);
   const [staffLocations, setStaffLocations] = useState<
     Record<string, StaffLocation>
   >({});
   const { updateRoomOccupancy } = useRooms();
+  const acknowledgedAlarmKeysRef = useRef<Set<string>>(new Set());
+
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadAcknowledged = async () => {
+      try {
+        const keys = await readAcknowledgedAlarms();
+        if (!isMounted) return;
+        acknowledgedAlarmKeysRef.current = new Set(keys);
+      } catch (error) {
+        console.error("Failed to load acknowledged alarms:", error);
+      }
+    };
+
+    loadAcknowledged();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const acknowledgeAlarm = () => {
     setActiveAlarm(null);
+    if (!pendingAckKey) return;
+
+    const next = new Set(acknowledgedAlarmKeysRef.current);
+    next.add(pendingAckKey);
+    acknowledgedAlarmKeysRef.current = next;
+    writeAcknowledgedAlarms(Array.from(next)).catch((error) => {
+      console.error("Failed to save acknowledged alarms:", error);
+    });
+    setPendingAckKey(null);
   };
   useEffect(() => {
     console.log("MONITOR liveAlerts:", liveAlerts.length, liveAlerts);
   }, [liveAlerts]);
 
   const socketRef = useRef<any>(null);
-  //const SERVER_IP = "192.168.42.16";
-  const SERVER_IP = "172.20.10.2";
-  //const SERVER_IP = "127.0.0.1";
   useEffect(() => {
-    console.log(`[SOCKET] Connecting to ws://${SERVER_IP}:3000/ws`);
-    const ws = new WebSocket(`ws://${SERVER_IP}:3000/ws`);
+    console.log(`[SOCKET] Connecting to ws://${SERVER_IP}`);
+    const ws = new WebSocket(`ws://${SERVER_IP}`);
     socketRef.current = ws;
 
     ws.onopen = () => {
@@ -86,6 +135,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           console.log(`Alarm received: ${data.roomID}`);
           console.log("Closest Staff: ",data.closestStaff);
           const AlarmroomID = String(data.roomID ?? data.payload?.roomID ?? "");
+          const ackKey = `ALARM:${AlarmroomID}`;
 
           const alarm: Alarm = {
             id: `${data.roomID}_${Date.now()}`,
@@ -95,7 +145,10 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
             closestStaff :data.closestStaff ?? [],
           };
           setLastAlarmRoomID(AlarmroomID);
-          setActiveAlarm(alarm);
+          if (!acknowledgedAlarmKeysRef.current.has(ackKey)) {
+            setPendingAckKey(ackKey);
+            setActiveAlarm(alarm);
+          }
           const alertItem: LiveAlert = {
             id: alarm.id,
             code: "Patient ALARM",
@@ -149,23 +202,23 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           break;
       }
 
-      ws.onclose = () => {
-        console.log("Socket closed");
-        setShowPopup(true);
-      };
-      ws.onerror = (error) => {
-        console.error("Socket error:", error);
-      };
-      return () => {
-        ws.close();
-      };
+    };
+    ws.onclose = () => {
+      console.log("Socket closed");
+      setShowPopup(true);
+    };
+    ws.onerror = (error) => {
+      console.error("Socket error:", error);
+    };
+    return () => {
+      ws.close();
     };
   }, []); // on init open socket
 
   const send = (message: any) => {
     const ws = socketRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
-      console.warn("WS not connected yet — cannot send");
+      console.warn("WS not connected yet - cannot send");
       return;
     }
     ws.send(JSON.stringify(message)); // useRef means it stays persistent and doesnt need to rerender at all.

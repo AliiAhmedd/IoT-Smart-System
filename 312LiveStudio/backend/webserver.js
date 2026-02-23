@@ -23,6 +23,7 @@ const {
   BranchDAO,
   PicoSensorDAO,
   AnimalTypeDAO,
+  AlertLogDAO,
 } = require("./db/dao");
 
 const sensorInfoStore = new Map();
@@ -181,6 +182,19 @@ wss.on("connection", (ws) => {
 
 async function broadcastAlarm(roomID, roomName) {
   console.log("Broadcasting ALARM to all clients on room:", roomID);
+  try {
+    await AlertLogDAO.logAlert({
+      alertType: "ALARM",
+      status: "triggered",
+      code: "Patient ALARM",
+      meaning: "Patient alarm triggered",
+      description: `Alarm triggered in ${roomName || "room"} (${roomID})`,
+      roomID: Number(roomID) || null,
+      roomName: roomName || null,
+    });
+  } catch (error) {
+    console.error("Failed to persist ALARM log:", error);
+  }
   //const closestStaff = await getClosestStaffToAlarm(roomID);
   /// DEMO with closest Staff
   const DEBUGcloestStaff = [{staffID:1,name:"Matthew Smith",currentRoomID:6,staffType:"Nurse",distance:2},{staffID:2,name:"Millie Rol",currentRoomID:4,staffType:"Nurse",distance:3},{staffID:3,name:"Chris Ross",currentRoomID:4,staffType:"Nurse",distance:1}]; // DEBUG
@@ -274,6 +288,22 @@ async function checkAndBroadcastTemperatureAlert(roomID, temperature) {
     maxSafeTemperature: max,
     timestamp: new Date().toISOString(),
   });
+
+  try {
+    await AlertLogDAO.logAlert({
+      alertType: "TEMPERATURE_ALERT",
+      status: breached ? "breach" : "recovered",
+      code: breached ? "Temperature Alert" : "Temperature Recovered",
+      meaning: breached
+        ? "Room temperature outside safe animal range"
+        : "Room temperature back in safe animal range",
+      description: `${room.roomName || "Room"} (${room.roomID}) - ${room.animalName || "Animal"}: ${numericTemp}C (safe ${min}C to ${max}C)`,
+      roomID: Number(room.roomID) || null,
+      roomName: room.roomName || null,
+    });
+  } catch (error) {
+    console.error("Failed to persist TEMPERATURE_ALERT log:", error);
+  }
 }
 
 async function broadcastRoomOccupancyUpdate(roomID) {
@@ -1193,7 +1223,7 @@ app.get("/api/visitors/active", async (req, res) => {
 app.post("/api/visitors/clear-logs", async (req, res) => {
   try {
     console.log("Clearing visitor logs");
-    await VisitorDAO.clearVisitorLogs();
+    await Promise.all([VisitorDAO.clearVisitorLogs(), AlertLogDAO.clearAlertLogs()]);
     res.json({ success: true });
   } catch (error) {
     console.error("Error clearing visitor logs:", error);
@@ -1379,6 +1409,90 @@ app.get("/api/visitors/logs", async (req, res) => {
   } catch (error) {
     console.error("Error fetching visitor logs:", error);
     return res.status(500).json({ error: "Failed to fetch visitor logs" });
+  }
+});
+
+app.get("/api/alerts/logs", async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 2000);
+    const days = Number(req.query.days);
+    const roomId = req.query.roomId;
+    const logs = await AlertLogDAO.getAlertLogs({ limit, days, roomId });
+    return res.json(logs);
+  } catch (error) {
+    console.error("Error fetching alert logs:", error);
+    return res.status(500).json({ error: "Failed to fetch alert logs" });
+  }
+});
+
+app.get("/api/logs", async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 2000);
+    const roomIdRaw = req.query.roomId;
+    const parsedRoomId =
+      roomIdRaw !== undefined && roomIdRaw !== null && roomIdRaw !== ""
+        ? Number(roomIdRaw)
+        : null;
+    const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
+
+    const [visitorLogs, alertLogs] = await Promise.all([
+      executeQuery(
+        `
+        SELECT
+          v.logID,
+          "visitor" as logType,
+          COALESCE(v.visitorName, v.name) as title,
+          "Visitor movement" as subtitle,
+          v.roomID,
+          v.checkInTime as timestamp,
+          v.checkInTime,
+          v.checkOutTime,
+          v.duration,
+          v.phoneNumber,
+          NULL as alertType,
+          NULL as status,
+          NULL as meaning,
+          NULL as description
+        FROM visitor_logs v
+        WHERE (? IS NULL OR v.roomID = ?)
+        ORDER BY datetime(v.checkInTime) DESC
+        LIMIT ?
+        `,
+        [roomId, roomId, limit],
+      ),
+      AlertLogDAO.getAlertLogs({ limit, roomId }),
+    ]);
+
+    const mappedAlertLogs = alertLogs.map((log) => ({
+      logID: log.logID,
+      logType: "alert",
+      title: log.code,
+      subtitle: log.meaning || "Alert",
+      roomID: log.roomID,
+      timestamp: log.createdAt,
+      checkInTime: null,
+      checkOutTime: null,
+      duration: null,
+      phoneNumber: null,
+      alertType: log.alertType,
+      status: log.status,
+      meaning: log.meaning,
+      description: log.description,
+      roomName: log.roomName,
+    }));
+
+    const merged = [...visitorLogs, ...mappedAlertLogs]
+      .filter((entry) => entry.timestamp)
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      )
+      .slice(0, limit);
+
+    return res.json(merged);
+  } catch (error) {
+    console.error("Error fetching merged logs:", error);
+    return res.status(500).json({ error: "Failed to fetch logs" });
   }
 });
 

@@ -920,6 +920,10 @@ export default function AdminDashboard() {
       setAnimalTypeError("Min safe temp cannot be greater than max safe temp.");
       return;
     }
+    if(animalTypes.some(animal => animal.name===trimmedName))
+    {
+      setAnimalTypeError("Name cannot be the same as an Existing Animal - Must be Unique");
+    }
 
     try {
       setAnimalTypeSaving(true);
@@ -2033,8 +2037,9 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: "#d32f2f",
-    fontSize: 12,
+    fontSize: 16,
     marginBottom: 8,
+    fontWeight:'bold',
   },
   sensorItem: {
     paddingVertical: 12,

@@ -61,6 +61,7 @@ export default function Map() {
     return Math.max(24, Math.min(64, size));
   }, [mapContainerWidth, mapDetails.columns]);
 
+
   // Reload rooms and visitors on focus and periodically
   useFocusEffect(
     useCallback(() => {

@@ -153,6 +153,18 @@ function getSchema() {
       FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE SET NULL,
       FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE SET NULL
     );
+    CREATE TABLE IF NOT EXISTS alert_logs (
+      logID INTEGER PRIMARY KEY AUTOINCREMENT,
+      alertType TEXT NOT NULL,
+      status TEXT,
+      code TEXT NOT NULL,
+      meaning TEXT,
+      description TEXT,
+      roomID INTEGER,
+      roomName TEXT,
+      createdAt DATETIME NOT NULL,
+      FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE SET NULL
+    );
     CREATE TABLE IF NOT EXISTS threshold_settings (
       id INTEGER PRIMARY KEY CHECK(id = 1),
       occupancyPercent INTEGER NOT NULL,
@@ -211,6 +223,7 @@ async function initializeDatabase() {
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
     await ensurePicoSensorLogsColumns(db);
+    await ensureAlertLogsSchema(db);
     await ensureWorkingHoursSchema(db);
     await ensureAppointmentsColumns(db);
     await ensureVisitorLogsColumns(db);
@@ -436,6 +449,71 @@ async function ensureWorkingHoursSchema(db) {
   }
 }
 
+async function ensureAlertLogsSchema(db) {
+  const table = await new Promise((resolve, reject) => {
+    db.get(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='alert_logs'",
+      (err, row) => {
+        if (err) reject(err);
+        else resolve(row || null);
+      },
+    );
+  });
+
+  if (!table) {
+    await new Promise((resolve, reject) => {
+      db.run(
+        `
+        CREATE TABLE IF NOT EXISTS alert_logs (
+          logID INTEGER PRIMARY KEY AUTOINCREMENT,
+          alertType TEXT NOT NULL,
+          status TEXT,
+          code TEXT NOT NULL,
+          meaning TEXT,
+          description TEXT,
+          roomID INTEGER,
+          roomName TEXT,
+          createdAt DATETIME NOT NULL,
+          FOREIGN KEY (roomID) REFERENCES room(roomID) ON DELETE SET NULL
+        )
+        `,
+        (err) => {
+          if (err) reject(err);
+          else resolve();
+        },
+      );
+    });
+    return;
+  }
+
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(alert_logs)", (err, rows) => {
+      if (err) reject(err);
+      else resolve(rows || []);
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (name, definition) => {
+    if (existing.has(name)) return;
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE alert_logs ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  await addColumn("alertType", "alertType TEXT");
+  await addColumn("status", "status TEXT");
+  await addColumn("code", "code TEXT");
+  await addColumn("meaning", "meaning TEXT");
+  await addColumn("description", "description TEXT");
+  await addColumn("roomID", "roomID INTEGER");
+  await addColumn("roomName", "roomName TEXT");
+  await addColumn("createdAt", "createdAt DATETIME");
+}
+
 async function executeQuery(sql, params = []) { // executes a raw SQL SELECT query
   try {
     const db = await openDatabase();
@@ -504,6 +582,7 @@ async function resetDatabase() { // drops all tables and re-initializes the data
       DROP TABLE IF EXISTS appointments;
       DROP TABLE IF EXISTS waiting_list;
       DROP TABLE IF EXISTS visitors;
+      DROP TABLE IF EXISTS alert_logs;
       DROP TABLE IF EXISTS location;
       DROP TABLE IF EXISTS staff;
       DROP TABLE IF EXISTS room;

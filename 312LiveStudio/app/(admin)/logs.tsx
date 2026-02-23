@@ -1,46 +1,64 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVisitors } from '@/contexts/VisitorContext';
 import { useBranch } from '@/contexts/BranchContext';
 import ConfirmModal from '@/components/ConfirmModal';
+import { SERVER_URL } from '@/data/config';
+
+type UnifiedLog = {
+  logID: number;
+  logType: 'visitor' | 'alert';
+  title: string;
+  subtitle?: string | null;
+  roomID?: number | null;
+  timestamp: string;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  duration?: number | null;
+  phoneNumber?: string | null;
+  alertType?: string | null;
+  status?: string | null;
+  description?: string | null;
+  roomName?: string | null;
+};
 
 export default function VisitorLogs() {
-  const { visitorLogs, activeVisitors, clearLogs } = useVisitors();
+  const { clearLogs } = useVisitors();
   const { activeBranch } = useBranch();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRoom, setFilterRoom] = useState('');
   const [clearLogsConfirmVisible, setClearLogsConfirmVisible] = useState(false);
   const [isClearingLogs, setIsClearingLogs] = useState(false);
-  // Combine active visitors (as logs) with completed logs
-  const allLogs = visitorLogs;/* [
-    ...activeVisitors.map((v: any) => ({
-      id: v.id,
-      visitorName: v.name || "No Name Found",
-      phoneNumber: v.phoneNumber,
-      roomId: v.roomId,
-      checkInTime: v.checkInTime,
-      checkOutTime: null as Date | null,
-      duration: undefined as number | undefined,
-    })),
-    
-  ]; */
-  // removed ...visitorLogs,
-  //console.log("All Logs:", allLogs);
-  // Filter logs
-  console.log("Filtering logs now:");
-  const filteredLogs = allLogs.filter((log) => {
-    const visitorName = (log.visitorName ?? "").toLowerCase();
-    const room = String(log.roomId ?? "").toLowerCase();
+  const [logs, setLogs] = useState<UnifiedLog[]>([]);
+
+  const loadLogs = async () => {
+    try {
+      const response = await fetch(`${SERVER_URL}/api/logs?limit=500`);
+      const data = await response.json();
+      setLogs(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Failed to load logs:", error);
+      setLogs([]);
+    }
+  };
+
+  useEffect(() => {
+    loadLogs();
+  }, [activeBranch]);
+
+  const filteredLogs = useMemo(() => logs.filter((log) => {
+    const nameOrCode = (log.title ?? "").toLowerCase();
+    const message = (log.description ?? "").toLowerCase();
+    const room = String(log.roomID ?? "").toLowerCase();
     const query = searchQuery.toLowerCase();
-
-    
-  const matchesSearch = visitorName.includes(query) || room.includes(query);
-
-    const matchesRoom = !filterRoom || String(log.roomId) === filterRoom;
-    console.log("Filtering log:", log, "Matches Search:", matchesSearch, "Matches Room:", matchesRoom);
+    const matchesSearch =
+      nameOrCode.includes(query) ||
+      message.includes(query) ||
+      room.includes(query);
+    const matchesRoom = !filterRoom || String(log.roomID ?? "") === filterRoom;
     return matchesSearch && matchesRoom;
-  });
+  }), [logs, searchQuery, filterRoom]);
 
 const clearingLogsPopup = () => {
     setClearLogsConfirmVisible(true);
@@ -49,17 +67,13 @@ const clearingLogsPopup = () => {
   const handleClearLogs = async () => {
     try {
       setIsClearingLogs(true);
-      //console.log("[CLEARING] Dummy Clearing Logs");
       await clearLogs();
+      await loadLogs();
     } finally {
       setIsClearingLogs(false);
       setClearLogsConfirmVisible(false);
     }
   };
-  // Get unique rooms for filter
-  const uniqueRooms = Array.from(
-    new Set([...activeVisitors.map((v: any) => v.roomId), ...visitorLogs.map((l: any) => l.roomId)])
-  ).sort();
 
   const formatDuration = (minutes?: number) => {
     if (!minutes) return 'N/A';
@@ -69,18 +83,25 @@ const clearingLogsPopup = () => {
     return `${hours}h ${mins}m`;
   };
 
+  const formatDateTime = (value?: string | null) => {
+    if (!value) return 'N/A';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleString();
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
-          <Text style={styles.title}>Visitor Logs</Text>
+          <Text style={styles.title}>Logs</Text>
           <Text style={styles.subtitle}>{activeBranch}</Text>
         </View>
 
         <View style={styles.filters}>
           <TextInput
             style={styles.searchInput}
-            placeholder="Search by name or cage..."
+            placeholder="Search by visitor, alert, or cage..."
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -128,54 +149,80 @@ const clearingLogsPopup = () => {
         <View style={styles.logsList}>
           {filteredLogs.length > 0 ? (
             filteredLogs.map((log) => (
-              <View key={log.id} style={styles.logCard}>
+              <View key={`${log.logType}-${log.logID}`} style={styles.logCard}>
                 <View style={styles.logHeader}>
-                  <Text style={styles.visitorName}>{log.visitorName}</Text>
+                  <Text style={styles.visitorName}>{log.title}</Text>
                   <View
                     style={[
                       styles.statusBadge,
-                      log.checkOutTime ? styles.statusCompleted : styles.statusActive,
+                      log.logType === 'alert'
+                        ? styles.statusAlert
+                        : log.checkOutTime
+                          ? styles.statusCompleted
+                          : styles.statusActive,
                     ]}
                   >
                     <Text style={styles.statusText}>
-                      {log.checkOutTime ? 'Checked Out' : 'Active'}
+                      {log.logType === 'alert'
+                        ? (log.status || 'Alert')
+                        : log.checkOutTime
+                          ? 'Checked Out'
+                          : 'Active'}
                     </Text>
                   </View>
                 </View>
 
                 <View style={styles.logDetails}>
-                  <View style={styles.logRow}>
-                    <Text style={styles.logLabel}>Phone:</Text>
-                    <Text style={styles.logValue}>{log.phoneNumber}</Text>
-                  </View>
+                  {log.subtitle ? (
+                    <View style={styles.logRow}>
+                      <Text style={styles.logLabel}>Type:</Text>
+                      <Text style={styles.logValue}>{log.subtitle}</Text>
+                    </View>
+                  ) : null}
 
                   <View style={styles.logRow}>
                     <Text style={styles.logLabel}>Cage:</Text>
-                    <Text style={styles.logValue}>{log.roomId}</Text>
+                    <Text style={styles.logValue}>{log.roomID ?? 'N/A'}</Text>
                   </View>
 
                   <View style={styles.logRow}>
-                    <Text style={styles.logLabel}>Check-in:</Text>
+                    <Text style={styles.logLabel}>
+                      {log.logType === 'alert' ? 'Time:' : 'Check-in:'}
+                    </Text>
                     <Text style={styles.logValue}>
-                      {log.checkInTime.toLocaleString()}
+                      {formatDateTime(log.logType === 'alert' ? log.timestamp : log.checkInTime)}
                     </Text>
                   </View>
 
-                  {log.checkOutTime && (
+                  {log.logType === 'visitor' && log.phoneNumber ? (
+                    <View style={styles.logRow}>
+                      <Text style={styles.logLabel}>Phone:</Text>
+                      <Text style={styles.logValue}>{log.phoneNumber}</Text>
+                    </View>
+                  ) : null}
+
+                  {log.logType === 'visitor' && log.checkOutTime ? (
                     <View style={styles.logRow}>
                       <Text style={styles.logLabel}>Check-out:</Text>
                       <Text style={styles.logValue}>
-                        {log.checkOutTime.toLocaleString()}
+                        {formatDateTime(log.checkOutTime)}
                       </Text>
                     </View>
-                  )}
+                  ) : null}
 
-                  {log.duration !== undefined && (
+                  {log.logType === 'visitor' && log.duration !== undefined && log.duration !== null ? (
                     <View style={styles.logRow}>
                       <Text style={styles.logLabel}>Duration:</Text>
                       <Text style={styles.logValue}>{formatDuration(log.duration)}</Text>
                     </View>
-                  )}
+                  ) : null}
+
+                  {log.logType === 'alert' && log.description ? (
+                    <View style={styles.logRow}>
+                      <Text style={styles.logLabel}>Details:</Text>
+                      <Text style={styles.logValue}>{log.description}</Text>
+                    </View>
+                  ) : null}
                 </View>
               </View>
             ))
@@ -297,6 +344,9 @@ const styles = StyleSheet.create({
   },
   statusCompleted: {
     backgroundColor: '#999',
+  },
+  statusAlert: {
+    backgroundColor: '#d32f2f',
   },
   statusText: {
     color: '#fff',

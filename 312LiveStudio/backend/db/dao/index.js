@@ -12,6 +12,7 @@ const WorkingHoursDAO = require('./WorkingHoursDAO');
 const BranchDAO = require('./BranchDAO');
 const PicoSensorDAO = require('./PicoSensorDAO');
 const AnimalTypeDAO = require('./AnimalTypeDAO');
+const AlertLogDAO = require('./AlertLogDAO');
 
 module.exports = {
   MapDAO,
@@ -26,5 +27,6 @@ module.exports = {
   WorkingHoursDAO,
   BranchDAO,
   PicoSensorDAO,
-  AnimalTypeDAO
+  AnimalTypeDAO,
+  AlertLogDAO
 };
