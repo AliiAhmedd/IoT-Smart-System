@@ -52,7 +52,7 @@ type StaffLocation = {
   roomName: string;
 };
 
-const ACKNOWLEDGED_ALERTS_KEY = "@acknowledged_alerts_v1";
+const ACKNOWLEDGED_ALERTS_KEY = "@acknowledged_alerts_v2";
 
 
 
@@ -129,14 +129,14 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
     };
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      console.log("[SOCKET] Received message:", data);
+      console.log("[SOCKET] Received message:", data);  
       switch (data.type) {
         case "ALARM":
           console.log(`Alarm received: ${data.roomID}`);
           console.log("Closest Staff: ",data.closestStaff);
           const AlarmroomID = String(data.roomID ?? data.payload?.roomID ?? "");
-          const ackKey = `ALARM:${AlarmroomID}`;
-
+          //const ackKey = `ALARM:${AlarmroomID}`;
+          const ackKey = `ALARM:${AlarmroomID}:${data.ts ?? Date.now()}`;
           const alarm: Alarm = {
             id: `${data.roomID}_${Date.now()}`,
             roomID: AlarmroomID,
