@@ -182,7 +182,7 @@ async function broadcastAlarm(roomID, roomName) {
   console.log("Broadcasting ALARM to all clients on room:", roomID);
   try {
     await AlertLogDAO.logAlert({
-      alertType: "ALARM",
+      type: "ALARM",
       status: "triggered",
       code: "Patient ALARM",
       meaning: "Patient alarm triggered",
@@ -311,7 +311,7 @@ async function checkAndBroadcastTemperatureAlert(roomID, temperature) {
 
   try {
     await AlertLogDAO.logAlert({
-      alertType: "TEMPERATURE_ALERT",
+      type: "TEMPERATURE_ALERT",
       status: breached ? "breach" : "recovered",
       code: breached ? "Temperature Alert" : "Temperature Recovered",
       meaning: breached
