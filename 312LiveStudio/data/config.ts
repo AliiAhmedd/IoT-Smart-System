@@ -1,6 +1,5 @@
-const IP = "10.32.46.195:3000";
+const IP = "192.168.42.17:3000";
 const LOCAL_IP = `http://${IP}`;
-
 
 if (!LOCAL_IP) {
   throw new Error("IP URL not defined");

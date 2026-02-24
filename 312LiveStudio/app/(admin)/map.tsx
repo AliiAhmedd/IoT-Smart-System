@@ -1,8 +1,9 @@
 import GridMap from "@/components/GridMap";
 import HelpModal from "@/components/HelpModal";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import { useBranch } from "@/contexts/BranchContext";
 import { useRooms } from "@/contexts/RoomContext";
+import { useStaff } from "@/contexts/StaffContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import Ionicons from "@expo/vector-icons/build/Ionicons";
 import { router, useFocusEffect } from "expo-router";
@@ -18,8 +19,17 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+type StaffType = "monitor" | "admin" | "reception";
+type Staff = {
+  staffID: number;
+  name: string;
+  email: string | null;
+  staffType: StaffType;
+  currentRoomID: number | null;
+};
 export default function Map() {
   const { rooms, mapDetails, loadRooms } = useRooms();
+  const { staff, loadStaff } = useStaff();
   const {
     activeVisitors,
     getVisitorsByRoom,
@@ -31,11 +41,12 @@ export default function Map() {
   const [roomTemperatures, setRoomTemperatures] = useState<
     Record<string, number | null>
   >({});
+  const [staffPresence, setStaffPresence] = useState<
+    Record<number, Record<number, number>>
+  >({});
   const [mapContainerWidth, setMapContainerWidth] = useState<number | null>(
     null,
   );
-
-
 
   const [temperatureHistory, setTemperatureHistory] = useState<
     Array<{
@@ -61,19 +72,56 @@ export default function Map() {
     return Math.max(24, Math.min(64, size));
   }, [mapContainerWidth, mapDetails.columns]);
 
-
   // Reload rooms and visitors on focus and periodically
   useFocusEffect(
     useCallback(() => {
       loadRooms();
+      loadStaff();
       loadVisitors();
       const interval = setInterval(() => {
         loadRooms();
         loadVisitors();
+        loadStaff();
       }, 5000);
       return () => clearInterval(interval);
     }, [activeBranch]),
   );
+
+  useEffect(() => {
+    setStaffPresence((prev) => {
+      const updated: Record<number, Record<number, number>> = {};
+
+      // Decay existing values first
+      for (const roomId in prev) {
+        for (const staffId in prev[Number(roomId)]) {
+          const newValue = prev[Number(roomId)][Number(staffId)] - 0.5;
+          if (newValue > 0) {
+            if (!updated[Number(roomId)]) updated[Number(roomId)] = {};
+            updated[Number(roomId)][Number(staffId)] = newValue;
+          }
+        }
+      }
+
+      // Now process current detections
+      staff.forEach((member) => {
+        if (member.currentRoomID == null) return;
+
+        for (const roomId in updated) {
+          delete updated[Number(roomId)][member.staffID];
+        }
+
+        // Add to correct room
+        if (!updated[member.currentRoomID]) {
+          updated[member.currentRoomID] = {};
+        }
+
+        updated[member.currentRoomID][member.staffID] =
+          (updated[member.currentRoomID][member.staffID] || 0) + 3;
+      });
+
+      return updated;
+    });
+  }, [staff]);
 
   useEffect(() => {
     setFilteredRooms(rooms);
@@ -411,14 +459,32 @@ export default function Map() {
             </Text>
           </Pressable>
           <View style={styles.roomGrid}>
-            {console.log(`[Map] Rendering filtered rooms with ${filteredRooms.length} rooms:`, filteredRooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy, max: r.maxCapacity })))}
+            {console.log(
+              `[Map] Rendering filtered rooms with ${filteredRooms.length} rooms:`,
+              filteredRooms.map((r) => ({
+                id: r.id,
+                name: r.name,
+                occupancy: r.currentOccupancy,
+                max: r.maxCapacity,
+              })),
+            )}
             {filteredRooms.map((room) => {
               const currentOccupancy = room.currentOccupancy ?? 0;
-              console.log(`[Map] Room ${room.id} (${room.name}): rendering with occupancy ${currentOccupancy}/${room.maxCapacity}`);
+              console.log(
+                `[Map] Room ${room.id} (${room.name}): rendering with occupancy ${currentOccupancy}/${room.maxCapacity}`,
+              );
               const isOccupied = currentOccupancy > 0;
               const isFull = currentOccupancy >= room.maxCapacity;
               const currentTemp = roomTemperatures[room.id];
-              const roomVisitors = activeVisitors.filter((visitor) => Number(visitor.roomId) === Number(room.id));
+              const roomVisitors = activeVisitors.filter(
+                (visitor) => Number(visitor.roomId) === Number(room.id),
+              );
+              const stableStaff = Object.entries(staffPresence[room.id] || {})
+                .filter(([_, count]) => count >= 2) // threshold
+                .map(([staffId]) =>
+                  staff.find((s) => s.staffID === Number(staffId)),
+                )
+                .filter(Boolean);
               return (
                 <View
                   key={room.id}
@@ -453,7 +519,16 @@ export default function Map() {
                       ? `${currentTemp.toFixed(1)}°C`
                       : "—"}
                   </Text>
-                    {roomVisitors.length > 0 && (
+                  {stableStaff.length > 0 && (
+                    <View style={styles.visitorsList}>
+                      {stableStaff.map((s) => (
+                        <Text key={s!.staffID} style={styles.staffName}>
+                          {s!.name}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+                  {roomVisitors.length > 0 && (
                     <View style={styles.visitorsList}>
                       {roomVisitors.map((visitor) => (
                         <Text key={visitor.id} style={styles.visitorName}>
@@ -717,6 +792,12 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
+  },
+  staffName: {
+    fontSize: 11,
+    color: "#8b0000",
+    marginBottom: 4,
+    textAlign: "center",
   },
   visitorName: {
     fontSize: 11,

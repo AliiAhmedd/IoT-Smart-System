@@ -1334,36 +1334,49 @@ app.get("/api/roomEntered/:staffID", async (req, res) => {
   }
 });
 
-app.post("/api/roomEntered", (req, res) => {
+app.post("/api/roomEntered", async (req, res) => {
   try {
     const staffID = req.body.staffID;
     let roomID = Number(req.body.closestRouter);
+
+    roomID = -48 == roomID ? 2 : roomID;
     console.log(staffID, "Entered: ", roomID);
 
-    switch (roomID) {
-      case 1:
-        roomID = staffID;
-        break;
-      case 2:
-        roomID = staffID;
-        break;
-      case 3:
-        roomID = staffID;
-        break;
-      case 4:
-        roomID = staffID;
-        break;
-      case 5:
-        roomID = staffID;
-        break;
-      case 6:
-        roomID = staffID;
-        break;
-      case -48:
-        roomID = 2;
-      default:
-        break;
+    const staff = await StaffDAO.getStaffById(staffID);
+    if (!staff) {
+      console.log("Staff not found");
+      return res.status(404).json({ error: "Staff not found" });
+    } else {
+      StaffDAO.updateStaff(staffID, {
+        currentRoomID: roomID,
+      });
     }
+    console.log(staff);
+
+    // switch (roomID) {
+    //   case 1:
+    //     roomID = staffID;
+    //     break;
+    //   case 2:
+    //     roomID = staffID;
+    //     break;
+    //   case 3:
+    //     roomID = staffID;
+    //     break;
+    //   case 4:
+    //     roomID = staffID;
+    //     break;
+    //   case 5:
+    //     roomID = staffID;
+    //     break;
+    //   case 6:
+    //     roomID = staffID;
+    //     break;
+    //   case -48:
+    //     roomID = 2;
+    //   default:
+    //     break;
+    // }
 
     broadcastStaffInOut(staffID, roomID, "IN");
   } catch (error) {
