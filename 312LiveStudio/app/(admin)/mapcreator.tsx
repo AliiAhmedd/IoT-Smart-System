@@ -5,6 +5,7 @@ import {SERVER_URL} from '@/data/config';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,8 +60,7 @@ export default function MapCreator() {
   const [ShowError,setShowError] = useState(false);
   const [errorMsg,setErrorMsg] = useState('');
 
-  useEffect(() => {
-    const loadAnimalTypes = async () => {
+  const loadAnimalTypes = useCallback(async () => {
       try {
         const response = await fetch(`${SERVER_URL}/api/animal-types`);
         const data = await response.json();
@@ -69,11 +69,13 @@ export default function MapCreator() {
         console.error('Failed to load animal types:', error);
         setAnimalTypes([]);
       }
-    };
+    },[]);
 
-    loadAnimalTypes();
-  }, []);
-
+  useFocusEffect(
+    useCallback(() => {
+      loadAnimalTypes();
+    }, [loadAnimalTypes])
+  );
 /*   useEffect(() => {
     if (photoShootAvailable === false) {
       setMaxCapacity('0');
