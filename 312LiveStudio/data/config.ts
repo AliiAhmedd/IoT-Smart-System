@@ -1,4 +1,4 @@
-const IP = "10.32.46.195:3000";
+const IP = "172.20.10.2:3000";
 const LOCAL_IP = `http://${IP}`;
 
 

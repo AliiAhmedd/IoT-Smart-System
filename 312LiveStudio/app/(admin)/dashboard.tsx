@@ -42,7 +42,7 @@ type TemperatureBreach = {
   temperature: number;
 };
 type AnimalType = {
-  id: number;
+  animalID: number;
   name: string;
   minSafeTemperature: number;
   maxSafeTemperature: number;
@@ -892,6 +892,7 @@ export default function AdminDashboard() {
       console.log("STATUS:", res.status);
       console.log("HEADERS content-type:", res.headers.get("content-type"));
       console.log("BODY (first 200):", text.slice(0, 200));
+      console.log("animal types sample:", text?.[0]);
       const data = JSON.parse(text);
       setAnimalTypes(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -1574,7 +1575,8 @@ export default function AdminDashboard() {
             <View style={styles.alertBanner}>
               <Text style={styles.alertTitle}>Configured Animal Types</Text>
               {animalTypes.map((animal) => (
-                <Text style={styles.alertItem}>
+                <Text key={String(animal.animalID)} style={styles.alertItem}>
+                  {animal.animalID}
                   {animal.name}: {animal.minSafeTemperature}°C to{" "}
                   {animal.maxSafeTemperature}°C
                 </Text>
