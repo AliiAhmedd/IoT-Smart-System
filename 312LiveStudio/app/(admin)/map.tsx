@@ -386,7 +386,7 @@ export default function Map() {
               onPress={() => router.push("/(admin)/mapcreator")}
             >
               <Ionicons name="create-outline" style={styles.mapCreatorIcon} />
-              <Text style={styles.mapCreatorText}>Map Creator</Text>
+              <Text style={styles.mapCreatorText}>Edit Map</Text>
             </Pressable>
             <Pressable
               style={[

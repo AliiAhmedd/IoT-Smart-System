@@ -5,6 +5,7 @@ import {SERVER_URL} from '@/data/config';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,12 +19,17 @@ type AnimalType = {
 };
 
 export default function MapCreator() {
-  const { rooms, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
+  const { rooms, mapDetails, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
 /*   const [rows] = useState('5');
   const [cols] = useState('5'); */
-  const [rows,setRows] = useState<string>('');
-  const [cols,setCols] = useState<string>('');
+  const [draftRows,setDraftRows] = useState<string>('');
+  const [draftCols,setDraftCols] = useState<string>('');
+  const hasExistingMap = !!mapDetails;
+  const rows = mapDetails?.rows ? String(mapDetails.rows):draftRows;
+  const cols = mapDetails?.columns ? String(mapDetails.columns) :draftCols;
+  //const [rows,setRows] = useState<string>('');
+  //const [cols,setCols] = useState<string>('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
@@ -54,8 +60,7 @@ export default function MapCreator() {
   const [ShowError,setShowError] = useState(false);
   const [errorMsg,setErrorMsg] = useState('');
 
-  useEffect(() => {
-    const loadAnimalTypes = async () => {
+  const loadAnimalTypes = useCallback(async () => {
       try {
         const response = await fetch(`${SERVER_URL}/api/animal-types`);
         const data = await response.json();
@@ -64,11 +69,13 @@ export default function MapCreator() {
         console.error('Failed to load animal types:', error);
         setAnimalTypes([]);
       }
-    };
+    },[]);
 
-    loadAnimalTypes();
-  }, []);
-
+  useFocusEffect(
+    useCallback(() => {
+      loadAnimalTypes();
+    }, [loadAnimalTypes])
+  );
 /*   useEffect(() => {
     if (photoShootAvailable === false) {
       setMaxCapacity('0');
@@ -146,11 +153,13 @@ export default function MapCreator() {
     });
   }, [saved]);
 
-  useEffect(() => {
+ useEffect(() => {
     setSelected(new Set());
     setSaved(new Set());
   }, [activeBranch]);
-
+useEffect(() => {
+  setSaved(new Set(rooms.flatMap((room) => room.cells)));
+}, [rooms, activeBranch]); // so dont need to refresh
   const saveRoom = () => {
     console.log('Saving Cage');
     console.log('Cage Name:', roomName);
@@ -321,16 +330,45 @@ export default function MapCreator() {
         title="Instructions" 
         lines={["Select the map size","Select squares for the cage, then press \"Add Cage\"","Fill in details and press \"Save Cage\""]}>
       </HelpModal>
-      <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
           <Pressable onPress={() => setShowHelp(true)}>
             <Ionicons name="help" style={{ fontSize: 24 }} />
           </Pressable>
           <Text style={styles.title}>Map Creator</Text>
-          <Pressable style={styles.addButton} onPress={() => setShowAddForm(!showAddForm)}>
+{/*           <Pressable style={styles.addButton} onPress={() => setShowAddForm(!showAddForm)}>
             <Text style={styles.addButtonText}>{showAddForm ? 'Cancel' : 'Add Cage'}</Text>
+          </Pressable> */}
+            <Pressable
+            style={styles.headerButton}
+            onPress={async () => {
+              console.log("Server URL: ",SERVER_URL);
+              console.log('Saving Map Layout to Server');
+              console.log('Rows:', rows, 'Cols:', cols);
+              const mapLayout: MapLayout = {
+                
+                rows: parseInt(rows),
+                columns: parseInt(cols),
+                rooms: rooms.map((room) => {
+                  console.log('Room:', room.name, 'Cells:', room.cells, 'Max Capacity:', room.maxCapacity);
+                  return {
+                    id:room.id,
+                    name: room.name,
+                    maxCapacity: room.maxCapacity,
+                    cells: room.cells,
+                    animalTypeId: room.animalTypeId ?? null,
+                  };
+                }),
+              };
+              await saveMap(mapLayout);
+              Alert.alert('Success', `Map saved for ${activeBranch}`);
+              setSuccessPopup(true);
+            }}
+          >
+            <Text style={styles.headerButtonText}>Save Changes</Text>
           </Pressable>
         </View>
+      <ScrollView style={styles.scrollView} >
+
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Active Branch</Text>
@@ -428,7 +466,7 @@ export default function MapCreator() {
               onChangeText={setMaxCapacity}
               keyboardType="numeric"
             />
-            <Pressable style={styles.saveButton} onPress={handleAddRoom}>
+            <Pressable style={[styles.actionButton,styles.primaryButton]} onPress={handleAddRoom}>
               <Text style={styles.saveButtonText}>Save Cage</Text>
             </Pressable>
           </View>
@@ -450,16 +488,18 @@ export default function MapCreator() {
               placeholder="Rows"
               keyboardType='numeric'
               value={rows}
-              onChangeText={setRows}
-              editable={true}
+              onChangeText={setDraftRows}
+              editable={!hasExistingMap}
+              defaultValue={rows}
             />
             <TextInput
               style={styles.gridInput}
               placeholder="Columns"
               keyboardType='numeric'
               value={cols}
-              onChangeText={setCols}
-              editable={true}
+              onChangeText={setDraftCols}
+              editable={!hasExistingMap}
+              defaultValue={cols}
             />
           </View>
           {parseInt(rows) > 0 && parseInt(cols) > 0 && (
@@ -472,9 +512,14 @@ export default function MapCreator() {
                 selected={selected}
                 onCellPress={handleCellPress}
               />
-              <Pressable style={styles.clearButton} onPress={clearSelection}>
-                <Text style={styles.clearButtonText}>Clear Selection</Text>
-              </Pressable>
+              <View style={styles.buttonRow}>
+                <Pressable style={[styles.actionButton,styles.primaryButton]} onPress={() => setShowAddForm(!showAddForm)}>
+                  <Text style={styles.actionButtonText}>{showAddForm ? 'Cancel' : 'Add Cage'}</Text>
+                </Pressable>
+                <Pressable style={[styles.actionButton,styles.secondaryButton]} onPress={clearSelection}>
+                  <Text style={styles.actionButtonText}>Clear Selection</Text>
+                </Pressable>
+              </View>
             </View>
           )}
             <View style={styles.keyContainer}>
@@ -524,7 +569,7 @@ export default function MapCreator() {
               onCancel={()=>{setShowError(false); setErrorMsg('');}}
           ></ConfirmModal>
           )}
-          <Pressable
+{/*           <Pressable
             style={styles.saveButton}
             onPress={async () => {
               console.log("Server URL: ",SERVER_URL);
@@ -551,7 +596,7 @@ export default function MapCreator() {
             }}
           >
             <Text style={styles.saveButtonText}>Save Map Layout to Server</Text>
-          </Pressable>
+          </Pressable> */}
         </View>
         {/* Cage List */}
         <View style={styles.section}>
@@ -674,7 +719,7 @@ export default function MapCreator() {
                 value={newBranchName}
                 onChangeText={setNewBranchName}
               />
-              <Pressable style={styles.saveButton} onPress={handleAddBranch}>
+              <Pressable style={styles.primaryButtonFull} onPress={handleAddBranch}>
                 <Text style={styles.saveButtonText}>Add Branch</Text>
               </Pressable>
             </View>
@@ -707,6 +752,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  headerButton: {
+  backgroundColor: '#4caf50',
+  borderRadius: 8,
+  paddingVertical: 8,
+  paddingHorizontal: 12,
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: 36,
+},
+
+headerButtonText: {
+  color: '#fff',
+  fontSize: 13,
+  fontWeight: '600',
+},
   keyBox: {
     width: 14,
     height: 14,
@@ -721,24 +781,42 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
   },
+  primaryButtonFull: {
+  backgroundColor: '#4caf50',
+  borderRadius: 10,
+  paddingVertical: 12,
+  paddingHorizontal: 14,
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: 44,
+  width: '100%',
+},
   header: {
+    //width:'100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
+    gap:10,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
   },
   title: {
     fontSize: 24,
+    flex:1,
     fontWeight: 'bold',
     color: '#333',
+  },
+  buttonContainer:{
+    alignContent:'flex-start',
+    flexDirection:'row',
   },
   addButton: {
     backgroundColor: '#16a34a',
     paddingHorizontal: 16,
     paddingVertical: 8,
+    maxWidth:120,
     borderRadius: 8,
   },
   addButtonText: {
@@ -870,11 +948,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 16,
   },
+  buttonRow: {
+  flexDirection: 'row',
+  width: '100%',
+  alignItems: 'center',
+  marginTop: 16,
+  // Prefer columnGap (better on web); keep a fallback below.
+  gap: 12,
+},
+
+actionButton: {
+  flex: 1,                 // forces both to share the row
+  paddingVertical: 12,
+  paddingHorizontal: 16,
+  borderRadius: 8,
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: 44,
+},
+
+primaryButton: {
+  backgroundColor: '#16a34a',
+},
+
+secondaryButton: {
+  backgroundColor: '#ff9800',
+  //marginLeft: 12,
+},
+
+actionButtonText: {
+  color: '#fff',
+  fontWeight: '600',
+},
   saveButton: {
     backgroundColor: '#4caf50',
+    maxWidth:120,
     borderRadius: 8,
-    padding: 16,
-    alignItems: 'center',
+    padding: 8,
+    alignItems: 'flex-start',
     marginTop: 8,
   },
   saveButtonText: {
