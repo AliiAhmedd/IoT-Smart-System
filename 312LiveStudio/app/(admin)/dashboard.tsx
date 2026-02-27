@@ -1,8 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
+import { useDomain } from "@/contexts/DomainContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -15,9 +16,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-
-
 
 type OccupancyBreach = {
   roomID: number;
@@ -110,10 +108,7 @@ function computePoints(
 
 function computeXAxisX(index: number, count: number, width: number) {
   if (count <= 1) return width / 2;
-  return (
-    CHART_PADDING +
-    (index / (count - 1)) * (width - CHART_PADDING * 2)
-  );
+  return CHART_PADDING + (index / (count - 1)) * (width - CHART_PADDING * 2);
 }
 
 function formatBucketTimestamp(date: Date) {
@@ -252,17 +247,17 @@ function DualLineChart({
         return points.map((point, index) => {
           if (!point.isValid) return null;
           return (
-          <View
-            key={`${item.id}-point-${index}`}
-            style={[
-              styles.linePoint,
-              {
-                backgroundColor: item.color,
-                left: point.x - 3,
-                top: point.y - 3,
-              },
-            ]}
-          />
+            <View
+              key={`${item.id}-point-${index}`}
+              style={[
+                styles.linePoint,
+                {
+                  backgroundColor: item.color,
+                  left: point.x - 3,
+                  top: point.y - 3,
+                },
+              ]}
+            />
           );
         });
       })}
@@ -396,6 +391,7 @@ export default function AdminDashboard() {
   const [animalTypeError, setAnimalTypeError] = useState<string | null>(null);
   const [animalTypeLoading, setAnimalTypeLoading] = useState(false);
   const [animalTypeSaving, setAnimalTypeSaving] = useState(false);
+  const { domain, theme } = useDomain();
 
   const [sensors, setSensors] = useState<SensorInfo[]>([]);
   const [sensorLoading, setSensorLoading] = useState(true);
@@ -436,12 +432,13 @@ export default function AdminDashboard() {
   const today = new Date();
   const monthDay = today.getDate();
   const timeRangeConfig = useMemo(
-    () => ({
-      "1d": { days: 1, bucket: "hour" },
-      "7d": { days: 7, bucket: "day" },
-      "14d": { days: 14, bucket: "day" },
-      "1m": { days: monthDay, bucket: "day" },
-    } as const),
+    () =>
+      ({
+        "1d": { days: 1, bucket: "hour" },
+        "7d": { days: 7, bucket: "day" },
+        "14d": { days: 14, bucket: "day" },
+        "1m": { days: monthDay, bucket: "day" },
+      }) as const,
     [monthDay],
   );
   const parsedOccupancyDays = timeRangeConfig[timeRange].days;
@@ -484,9 +481,7 @@ export default function AdminDashboard() {
         if (!allowedRoomIds.has(Number(log.roomID))) return;
         const checkIn = log.checkInTime ? new Date(log.checkInTime) : null;
         if (!checkIn || Number.isNaN(checkIn.getTime())) return;
-        const checkOut = log.checkOutTime
-          ? new Date(log.checkOutTime)
-          : now;
+        const checkOut = log.checkOutTime ? new Date(log.checkOutTime) : now;
         if (Number.isNaN(checkOut.getTime())) return;
         if (checkIn < end && checkOut >= start) {
           count += 1;
@@ -518,10 +513,10 @@ export default function AdminDashboard() {
         bucket.averageTemperature,
       ]),
     );
-      return {
+    return {
       labels: baseBuckets.map((bucket, index) =>
         formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
-        ),
+      ),
       values: baseBuckets.map(
         (bucket) => temperatureByTimestamp.get(bucket.timestamp) ?? null,
       ),
@@ -778,7 +773,11 @@ export default function AdminDashboard() {
       });
     }
     if (showOccupancyLine) {
-      items.push({ id: "occupancy", label: "Occupancy (visits)", color: "#16a34a" });
+      items.push({
+        id: "occupancy",
+        label: "Occupancy (visits)",
+        color: "#16a34a",
+      });
     }
     if (showSoundLine) {
       items.push({ id: "sound", label: "Sound level", color: "#f59e0b" });
@@ -921,15 +920,18 @@ export default function AdminDashboard() {
       setAnimalTypeError("Min safe temp cannot be greater than max safe temp.");
       return;
     }
-    if(animalTypes.some(animal => animal.name===trimmedName))
-    {
-      setAnimalTypeError("Name cannot be the same as an Existing Animal - Must be Unique");
+    if (animalTypes.some((animal) => animal.name === trimmedName)) {
+      setAnimalTypeError(
+        "Name cannot be the same as an Existing Animal - Must be Unique",
+      );
     }
 
     try {
       setAnimalTypeSaving(true);
       setAnimalTypeError(null);
-      console.log(`(DEBUG - dashboard.ts) Name ${trimmedName} minTemp ${min} maxTemp ${max}`);
+      console.log(
+        `(DEBUG - dashboard.ts) Name ${trimmedName} minTemp ${min} maxTemp ${max}`,
+      );
       const res = await fetch(`${SERVER_URL}/api/animal-types`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1053,7 +1055,9 @@ export default function AdminDashboard() {
               Welcome, {user?.name || user?.email}
             </Text>
             <Text style={styles.roleText}>Administrator</Text>
-            <Text style={styles.branchText}>{activeBranch}</Text>
+            <Text style={[styles.branchText, { color: theme.primary }]}>
+              {activeBranch}
+            </Text>
           </View>
           <Pressable onPress={signOut} style={styles.signOutButton}>
             <Text style={styles.signOutText}>Sign Out</Text>
@@ -1062,22 +1066,30 @@ export default function AdminDashboard() {
 
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{getActiveVisitors().length}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {getActiveVisitors().length}
+            </Text>
             <Text style={styles.statLabel}>Active Visitors</Text>
           </View>
 
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{activeRooms}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {activeRooms}
+            </Text>
             <Text style={styles.statLabel}>Occupied Cages</Text>
           </View>
 
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{totalStaff}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {totalStaff}
+            </Text>
             <Text style={styles.statLabel}>Staff Members</Text>
           </View>
 
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{visitorLogs.length}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {visitorLogs.length}
+            </Text>
             <Text style={styles.statLabel}>Total Logs</Text>
           </View>
         </View>
@@ -1570,7 +1582,9 @@ export default function AdminDashboard() {
           {animalTypeLoading ? (
             <Text style={styles.emptyText}>Loading animal types...</Text>
           ) : animalTypes.length === 0 ? (
-            <Text style={styles.emptyText}>No animal types configured yet.</Text>
+            <Text style={styles.emptyText}>
+              No animal types configured yet.
+            </Text>
           ) : (
             <View style={styles.alertBanner}>
               <Text style={styles.alertTitle}>Configured Animal Types</Text>
@@ -2041,7 +2055,7 @@ const styles = StyleSheet.create({
     color: "#d32f2f",
     fontSize: 16,
     marginBottom: 8,
-    fontWeight:'bold',
+    fontWeight: "bold",
   },
   sensorItem: {
     paddingVertical: 12,
