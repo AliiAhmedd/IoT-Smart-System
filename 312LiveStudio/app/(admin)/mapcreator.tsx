@@ -1,203 +1,151 @@
 import ConfirmModal from '@/components/ConfirmModal';
 import GridMap from '@/components/GridMap';
 import HelpModal from '@/components/HelpModal';
-import {SERVER_URL} from '@/data/config';
 import { useBranch } from '@/contexts/BranchContext';
 import { useRooms } from '@/contexts/RoomContext';
+import { SERVER_URL } from '@/data/config';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-
 type AnimalType = {
-  id: number;
+  animalID: number;
   name: string;
   minSafeTemperature: number;
   maxSafeTemperature: number;
 };
 
+type Room = {
+  id: number;
+  name: string;
+  maxCapacity: number;
+  currentOccupancy?: number;
+  cells: number[];
+  animalTypeId?: number | null;
+};
+
+type MapLayout = {
+  rows: number;
+  columns: number;
+  rooms: Room[];
+};
+
 export default function MapCreator() {
   const { rooms, mapDetails, addRoom, removeRoom, updateRoomCapacity, saveMap } = useRooms();
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
-/*   const [rows] = useState('5');
-  const [cols] = useState('5'); */
-  const [draftRows,setDraftRows] = useState<string>('');
-  const [draftCols,setDraftCols] = useState<string>('');
+  const { width } = useWindowDimensions();
+  const isWide = width >= 1100;
+
+  const [draftRows, setDraftRows] = useState<string>('');
+  const [draftCols, setDraftCols] = useState<string>('');
   const hasExistingMap = !!mapDetails;
-  const rows = mapDetails?.rows ? String(mapDetails.rows):draftRows;
-  const cols = mapDetails?.columns ? String(mapDetails.columns) :draftCols;
-  //const [rows,setRows] = useState<string>('');
-  //const [cols,setCols] = useState<string>('');
+  const rows = mapDetails?.rows ? String(mapDetails.rows) : draftRows;
+  const cols = mapDetails?.columns ? String(mapDetails.columns) : draftCols;
+
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [saved, setSaved] = useState<Set<number>>(rooms ? new Set(rooms.flatMap((room) => room.cells)) : new Set());
+  const [showAddCageModal, setShowAddCageModal] = useState(false);
+
   const [roomName, setRoomName] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
   const [animalType, setAnimalType] = useState<AnimalType | null>(null);
   const [animalCount, setAnimalCount] = useState('');
-  //const [animalDescription, setAnimalDescription] = useState('');
   const [showAnimalOptions, setShowAnimalOptions] = useState(false);
   const [animalTypes, setAnimalTypes] = useState<AnimalType[]>([]);
-/*   const [photoShootAvailable, setPhotoShootAvailable] = useState<boolean | null>(
-    null,
-  ); */
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [branchModalVisible, setBranchModalVisible] = useState(false);
+  const [newBranchName, setNewBranchName] = useState('');
+  const [showHelp, setShowHelp] = useState(false);
+
+  const [successPopup, setSuccessPopup] = useState(false);
+  const [showError, setShowError] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const [confirm, setConfirm] = useState<{ roomId: number; roomName: string } | null>(null);
+  const [removing, setRemoving] = useState<boolean>(false);
+  const [editingRoomId, setEditingRoomId] = useState<number | null>(null);
+  const [editCapacity, setEditCapacity] = useState('');
+
   const [cageAnimalInfo, setCageAnimalInfo] = useState<
     Record<
       string,
       {
         animalType: string;
         count: number;
-        //description: string;
-        //photoShootAvailable: boolean;
       }
     >
   >({});
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [branchModalVisible, setBranchModalVisible] = useState(false);
-  const [newBranchName, setNewBranchName] = useState('');
-  const [showHelp, setShowHelp] = useState(false);
-  const [successPopup, setSuccessPopup] = useState(false);
-  const [ShowError,setShowError] = useState(false);
-  const [errorMsg,setErrorMsg] = useState('');
+
+  const popupError = (message: string) => {
+    setErrorMsg(message);
+    setShowError(true);
+  };
 
   const loadAnimalTypes = useCallback(async () => {
-      try {
-        const response = await fetch(`${SERVER_URL}/api/animal-types`);
-        const data = await response.json();
-        setAnimalTypes(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error('Failed to load animal types:', error);
-        setAnimalTypes([]);
-      }
-    },[]);
+    try {
+      const response = await fetch(`${SERVER_URL}/api/animal-types`);
+      const data = await response.json();
+      setAnimalTypes(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Failed to load animal types:', error);
+      setAnimalTypes([]);
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       loadAnimalTypes();
-    }, [loadAnimalTypes])
+    }, [loadAnimalTypes]),
   );
-/*   useEffect(() => {
-    if (photoShootAvailable === false) {
-      setMaxCapacity('0');
-      return;
-    }
-    if (photoShootAvailable === true && maxCapacity === '0') {
-      setMaxCapacity('');
-    }
-  }, [photoShootAvailable, maxCapacity]); */
 
-  const popupError = (message:string)=>{
-    setErrorMsg(message);
-    setShowError(true);
-  }
-    const [confirm, setConfirm] = useState<{
-    roomId: number;
-    roomName: string;
-  } | null>(null);
-  type Room = {
-    id: number;
-    name: string;
-    maxCapacity: number;
-    cells: number[];
-    animalTypeId?: number | null;
-  };
-  type MapLayout = {
-    rows: number;
-    columns: number;
-    rooms: Room[]; // arr of rooms
-  };
-  const [saved, setSaved] = useState<Set<number>>(rooms ? new Set(rooms.flatMap((room)=>room.cells)):new Set());
   useEffect(() => {
-    console.log('Rooms updated:', rooms);
     setSaved(new Set(rooms.flatMap((room) => room.cells)));
   }, [rooms]);
-  const handleRemoveRoom = (roomId: number, roomName: string) => {
-    setConfirm({ roomId, roomName });
-  };
-  const doRemove = async () => {
-    if (!confirm) return;
-    setRemoving(true);
-    try {
-      const roomid =confirm.roomId;
-      await removeRoom(roomid);
-      const cageKey = confirm.roomName.trim().toLowerCase();
-      setCageAnimalInfo((prev) => {
-        if (!prev[cageKey]) return prev;
-        const next = { ...prev };
-        delete next[cageKey];
-        return next;
-      });
-      
-    } finally {
-      setRemoving(false);
-      setConfirm(null);
-    }
-  };
-  useEffect(()=>{
-    setSaved(new Set(rooms.flatMap((room)=>room.cells)));
-  },[rooms])
-  const handleCellPress = useCallback((index: number) => {
-    console.log('Saved Cells:', Array.from(saved));
-    console.log('Cell pressed:', index);
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (saved.has(index)) {
-        console.log('Cell is saved, cannot select:', index);
-        return next;
-      }
-      if (next.has(index)) next.delete(index); // deselect
-      else next.add(index);
-      console.log('Selected cells:', Array.from(next));
-      //next(index).style.backgroundColor = "#2069f1";
-      return next;
-    });
-  }, [saved]);
 
- useEffect(() => {
+  useEffect(() => {
     setSelected(new Set());
     setSaved(new Set());
   }, [activeBranch]);
-useEffect(() => {
-  setSaved(new Set(rooms.flatMap((room) => room.cells)));
-}, [rooms, activeBranch]); // so dont need to refresh
-  const saveRoom = () => {
-    console.log('Saving Cage');
-    console.log('Cage Name:', roomName);
-    console.log('Max Occupancy:', maxCapacity);
-    console.log('Selected Cells:', Array.from(selected));
-    setSaved((prev) => new Set([...prev, ...selected]));
 
-    // clear form.
-    setRoomName('');
-    setMaxCapacity('');
-    setSelected(new Set());
-    setShowAddForm(false);
-  };
+  useEffect(() => {
+    setSaved(new Set(rooms.flatMap((room) => room.cells)));
+  }, [rooms, activeBranch]);
+
+  const handleCellPress = useCallback(
+    (index: number) => {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (saved.has(index)) return next;
+        if (next.has(index)) next.delete(index);
+        else next.add(index);
+        return next;
+      });
+    },
+    [saved],
+  );
+
   const clearSelection = () => {
     setSelected(new Set());
   };
-  const [showErrorOnRoom, setShowErrorOnRoom] = useState(false);
+
   const handleAddRoom = async () => {
     if (!roomName.trim()) {
-      console.log("Displaying modal for empty room name");
-      setShowErrorOnRoom(true);
-
-      //Alert.alert('Error', 'Please enter a room name');
       popupError('Please enter a cage name');
       return;
     }
-
-/*     if (photoShootAvailable === null) {
-      popupError('Please select photo shoot availability');
-      return;
-    } */
-
-/*     const capacity = photoShootAvailable ? parseInt(maxCapacity) : 0;
-    if (photoShootAvailable && (isNaN(capacity) || capacity < 1)) {
-      //Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
-      popupError('Please enter a valid capacity (minimum 1)');
-      return;
-    } */
 
     if (!animalType) {
       popupError('Please select an animal type');
@@ -210,71 +158,61 @@ useEffect(() => {
       return;
     }
 
-    // Check if room name already exists
     if (rooms.some((r) => r.name.toLowerCase() === roomName.trim().toLowerCase())) {
-      //Alert.alert('Error', 'A room with this name already exists');
       popupError('A cage with this name already exists');
       return;
     }
     const capacity = parseInt(maxCapacity);
+    if (isNaN(capacity) || capacity < 1) {
+      popupError('Please enter a valid capacity (minimum 1)');
+      return;
+    }
+
     try {
-      await addRoom(
-        roomName.trim(),
-        capacity,
-        Array.from(selected),
-        animalType.id,
-      );
+      await addRoom(roomName.trim(), capacity, Array.from(selected), animalType.animalID);
       const cageKey = roomName.trim().toLowerCase();
       setCageAnimalInfo((prev) => ({
         ...prev,
         [cageKey]: {
           animalType: animalType.name,
           count: parsedAnimalCount,
-          //description: animalDescription.trim(),
-          
         },
       }));
       setSaved((prev) => new Set([...prev, ...selected]));
       setSelected(new Set());
       setSuccessPopup(true);
-      //Alert.alert('Success', 'Room added successfully');
       setRoomName('');
       setMaxCapacity('');
       setAnimalType(null);
       setAnimalCount('');
-      //setAnimalDescription('');
-      //setPhotoShootAvailable(null);
       setShowAnimalOptions(false);
       setShowAddForm(false);
     } catch (error) {
-      //Alert.alert('Error', 'Failed to add room');
       popupError('Failed to add cage');
     }
   };
-/* 
-  const handleRemoveRoom = (roomId: string, roomName: string) => {
-    console.log('Removing Room:', roomId, roomName);
-    
-    Alert.alert('Remove Room', `Are you sure you want to remove ${roomName}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await removeRoom(roomId);
-            Alert.alert('Success', 'Room removed successfully');
-          } catch (error) {
-            Alert.alert('Error', 'Failed to remove room');
-            console.log('Error Removing Room: ', error);
-          }
-        },
-      },
-    ]);
-  }; */
-  const [removing,setRemoving] = useState<boolean>(false);
-  const [editingRoomId, setEditingRoomId] = useState<number | null>(null);
-  const [editCapacity, setEditCapacity] = useState('');
+
+  const handleRemoveRoom = (roomId: number, roomNameValue: string) => {
+    setConfirm({ roomId, roomName: roomNameValue });
+  };
+
+  const doRemove = async () => {
+    if (!confirm) return;
+    setRemoving(true);
+    try {
+      await removeRoom(confirm.roomId);
+      const cageKey = confirm.roomName.trim().toLowerCase();
+      setCageAnimalInfo((prev) => {
+        if (!prev[cageKey]) return prev;
+        const next = { ...prev };
+        delete next[cageKey];
+        return next;
+      });
+    } finally {
+      setRemoving(false);
+      setConfirm(null);
+    }
+  };
 
   const handleUpdateCapacity = (roomId: number, currentCapacity: number) => {
     setEditingRoomId(roomId);
@@ -286,7 +224,6 @@ useEffect(() => {
 
     const capacity = parseInt(editCapacity);
     if (isNaN(capacity) || capacity < 1) {
-      //Alert.alert('Error', 'Please enter a valid capacity (minimum 1)');
       popupError('Please enter a valid capacity (minimum 1)');
       return;
     }
@@ -294,7 +231,6 @@ useEffect(() => {
     try {
       await updateRoomCapacity(editingRoomId, capacity);
       Alert.alert('Success', 'Cage capacity updated');
-      console.log('Updated Cage Capacity:', editingRoomId, capacity);
       setEditingRoomId(null);
       setEditCapacity('');
     } catch (error) {
@@ -305,7 +241,6 @@ useEffect(() => {
   const handleAddBranch = async () => {
     const result = await addBranch(newBranchName);
     if (!result.success) {
-      //Alert.alert('Error', result.error || 'Failed to add branch');
       popupError(result.error || 'Failed to add branch');
       return;
     }
@@ -322,372 +257,391 @@ useEffect(() => {
       console.error('Error refreshing rooms:', error);
     }
   };
+
+  const handleSaveMap = async () => {
+    try {
+      const mapLayout: MapLayout = {
+        rows: parseInt(rows),
+        columns: parseInt(cols),
+        rooms: rooms.map((room) => ({
+          id: room.id,
+          name: room.name,
+          maxCapacity: room.maxCapacity,
+          currentOccupancy: room.currentOccupancy,
+          cells: room.cells,
+          animalTypeId: room.animalTypeId ?? null,
+        })),
+      };
+      await saveMap(mapLayout);
+      Alert.alert('Success', `Map saved for ${activeBranch}`);
+      setSuccessPopup(true);
+    } catch (error) {
+      popupError('Failed to save map layout');
+    }
+  };
+
+  const occupiedCount = rooms.filter((room) => (room.currentOccupancy ?? 0) > 0).length;
+  const availableCount = rooms.filter((room) => (room.currentOccupancy ?? 0) < room.maxCapacity).length;
+
   return (
     <SafeAreaView style={styles.container}>
       <HelpModal
-        visible={showHelp} 
-        onClose={() => setShowHelp(false)} 
-        title="Instructions" 
-        lines={["Select the map size","Select squares for the cage, then press \"Add Cage\"","Fill in details and press \"Save Cage\""]}>
-      </HelpModal>
-        <View style={styles.header}>
-          <Pressable onPress={() => setShowHelp(true)}>
-            <Ionicons name="help" style={{ fontSize: 24 }} />
+        visible={showHelp}
+        onClose={() => setShowHelp(false)}
+        title="Instructions"
+        lines={['Select the map size', 'Select squares for the cage, then press "Add Cage"', 'Fill in details and press "Save Cage"']}
+      />
+
+      <View style={styles.topBar}>
+        <View style={styles.topBarLeft}>
+          <Pressable onPress={() => setShowHelp(true)} style={styles.helpButton}>
+            <Ionicons name="help-circle-outline" size={20} color="#374151" />
           </Pressable>
-          <Text style={styles.title}>Map Creator</Text>
-{/*           <Pressable style={styles.addButton} onPress={() => setShowAddForm(!showAddForm)}>
-            <Text style={styles.addButtonText}>{showAddForm ? 'Cancel' : 'Add Cage'}</Text>
-          </Pressable> */}
-            <Pressable
-            style={styles.headerButton}
-            onPress={async () => {
-              console.log("Server URL: ",SERVER_URL);
-              console.log('Saving Map Layout to Server');
-              console.log('Rows:', rows, 'Cols:', cols);
-              const mapLayout: MapLayout = {
-                
-                rows: parseInt(rows),
-                columns: parseInt(cols),
-                rooms: rooms.map((room) => {
-                  console.log('Room:', room.name, 'Cells:', room.cells, 'Max Capacity:', room.maxCapacity);
-                  return {
-                    id:room.id,
-                    name: room.name,
-                    maxCapacity: room.maxCapacity,
-                    cells: room.cells,
-                    animalTypeId: room.animalTypeId ?? null,
-                  };
-                }),
-              };
-              await saveMap(mapLayout);
-              Alert.alert('Success', `Map saved for ${activeBranch}`);
-              setSuccessPopup(true);
-            }}
-          >
-            <Text style={styles.headerButtonText}>Save Changes</Text>
-          </Pressable>
-        </View>
-      <ScrollView style={styles.scrollView} >
-
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Active Branch</Text>
-          <Pressable style={styles.branchSelector} onPress={() => setBranchModalVisible(true)}>
-            <Text style={styles.branchSelectorText}>{activeBranch}</Text>
-            <Text style={styles.branchSelectorArrow}>▼</Text>
-          </Pressable>
-        </View>
-
-        {/* Add Room Form */}
-        {showAddForm && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Add New Cage</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Cage Name (e.g., Cage 7)"
-              value={roomName}
-              onChangeText={setRoomName}
-            />
-            {/* <View style={styles.toggleRow}>
-              <Pressable
-                style={[
-                  styles.toggleOption,
-                  photoShootAvailable === true && styles.toggleOptionActive,
-                ]}
-                onPress={() => setPhotoShootAvailable(true)}
-              >
-                <Text
-                  style={[
-                    styles.toggleOptionText,
-                    photoShootAvailable === true && styles.toggleOptionTextActive,
-                  ]}
-                >
-                  Yes
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.toggleOption,
-                  photoShootAvailable === false && styles.toggleOptionActive,
-                ]}
-                onPress={() => setPhotoShootAvailable(false)}
-              >
-                <Text
-                  style={[
-                    styles.toggleOptionText,
-                    photoShootAvailable === false &&
-                      styles.toggleOptionTextActive,
-                  ]}
-                >
-                  No
-                </Text>
-              </Pressable>
-            </View> */}
-            <Text style={styles.inputLabel}>Animal Type</Text>
-            <Pressable
-              style={styles.dropdown}
-              onPress={() => setShowAnimalOptions((prev) => !prev)}
-            >
-              <Text style={styles.dropdownText}>
-                {animalType?.name || 'Select an animal'}
-              </Text>
-              <Text style={styles.dropdownArrow}>▼</Text>
-            </Pressable>
-            {showAnimalOptions ? (
-              <View style={styles.dropdownList}>
-                {animalTypes.map((option) => (
-                  <Pressable
-                    key={option.id}
-                    style={styles.dropdownItem}
-                    onPress={() => {
-                      setAnimalType(option);
-                      setShowAnimalOptions(false);
-                    }}
-                  >
-                    <Text style={styles.dropdownItemText}>{option.name}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-            <TextInput
-              style={styles.input}
-              placeholder="Animal Quantity"
-              value={animalCount}
-              onChangeText={setAnimalCount}
-              keyboardType="numeric"
-            />
-
-            <TextInput
-              style={[
-                styles.input,
-              ]}
-              placeholder="Max Capacity"
-              value={maxCapacity}
-              onChangeText={setMaxCapacity}
-              keyboardType="numeric"
-            />
-            <Pressable style={[styles.actionButton,styles.primaryButton]} onPress={handleAddRoom}>
-              <Text style={styles.saveButtonText}>Save Cage</Text>
-            </Pressable>
           </View>
-        )}
-
-        {/* Grid Map Creator */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Visual Map Creator</Text>
-          <Text style={styles.helperText}>Grid size is fixed at 10 x 10.</Text>
-          <Pressable
-          onPress={()=>{
-            refreshRooms();
-          }}>
-            <Text style={styles.helperText}><Ionicons name ="refresh-circle-outline"></Ionicons> Refresh Cages</Text>
+{/*           <Pressable style={styles.topPillActive}>
+            <Ionicons name="create-outline" size={12} color="#15803d" />
+            <Text style={styles.topPillText}>Edit Map</Text>
           </Pressable>
-          <View style={styles.inputRow}>
-            <TextInput
-              style={styles.gridInput}
-              placeholder="Rows"
-              keyboardType='numeric'
-              value={rows}
-              onChangeText={setDraftRows}
-              editable={!hasExistingMap}
-              defaultValue={rows}
-            />
-            <TextInput
-              style={styles.gridInput}
-              placeholder="Columns"
-              keyboardType='numeric'
-              value={cols}
-              onChangeText={setDraftCols}
-              editable={!hasExistingMap}
-              defaultValue={cols}
-            />
-          </View>
-          {parseInt(rows) > 0 && parseInt(cols) > 0 && (
-            <View style={styles.mapContainer}>
-              <GridMap
-                rows={parseInt(rows) || 0}
-                cols={parseInt(cols) || 0}
-                cellSize={48}
-                saved={saved}
-                selected={selected}
-                onCellPress={handleCellPress}
-              />
-              <View style={styles.buttonRow}>
-                <Pressable style={[styles.actionButton,styles.primaryButton]} onPress={() => setShowAddForm(!showAddForm)}>
-                  <Text style={styles.actionButtonText}>{showAddForm ? 'Cancel' : 'Add Cage'}</Text>
-                </Pressable>
-                <Pressable style={[styles.actionButton,styles.secondaryButton]} onPress={clearSelection}>
-                  <Text style={styles.actionButtonText}>Clear Selection</Text>
+          <Pressable style={styles.topPill}>
+            <Text style={styles.topPillText}>Heat Map</Text>
+          </Pressable>
+        </View> */}
+        <Text style={styles.topTitle}>Smart Zoo</Text>        
+          <Pressable style={styles.branchChip} onPress={() => setBranchModalVisible(true)}>
+          <Text style={styles.branchChipText}>{activeBranch}</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.screenContent}>
+        <View style={[styles.workspace, !isWide && styles.workspaceStacked]}>
+          <View style={[styles.leftPanel, !isWide && styles.fullWidthPanel]}>
+            <View style={styles.panelCard}>
+              <View style={styles.panelHeaderRow}>
+                <Text style={styles.sectionTitle}>Visual Map Creator</Text>
+                <Pressable onPress={refreshRooms} style={styles.inlineIconButton}>
+                  <Ionicons name="refresh-circle-outline" size={20} color="#16a34a" />
+                  <Text style={styles.inlineIconText}>Refresh</Text>
                 </Pressable>
               </View>
-            </View>
-          )}
-            <View style={styles.keyContainer}>
-              <View style={styles.keyItem}>
-                <View style={[styles.keyBox, styles.selected]} />
-                <Ionicons  name="triangle"/>
-                <Text style={styles.label}>Selected</Text>
-              </View>
-          
-              <View style={styles.keyItem}>
-                <View style={[styles.keyBox, styles.saved]} />
-                <Ionicons  name="square"/>
-                <Text style={styles.label}>Saved</Text>
-              </View>
-            </View>
-        </View>
-        <View>
-          {showErrorOnRoom &&(
 
-          
-            <ConfirmModal
-              visible={true}
-              title="Error"
-              message="Please enter a cage name"
-              confirmText="OK"
-              onConfirm={() => {setShowErrorOnRoom(false);}}
-              onCancel={()=>{setShowErrorOnRoom(false);}}
-          ></ConfirmModal>
-          )}
-          {successPopup && (
-            <ConfirmModal
-              visible={true}
-              title='Success'
-              message='Saved successfully!'
-              confirmText="OK"
-              onConfirm={() => {setSuccessPopup(false);}}
-              onCancel={()=>{setSuccessPopup(false);}}
-          ></ConfirmModal>
-          )}
-          {ShowError && (
-            <ConfirmModal
-              visible={true}
-              title='Error'
-              message={errorMsg}
-              confirmText="OK"
-              onConfirm={() => {setShowError(false); setErrorMsg('');}}
-              onCancel={()=>{setShowError(false); setErrorMsg('');}}
-          ></ConfirmModal>
-          )}
-{/*           <Pressable
-            style={styles.saveButton}
-            onPress={async () => {
-              console.log("Server URL: ",SERVER_URL);
-              console.log('Saving Map Layout to Server');
-              console.log('Rows:', rows, 'Cols:', cols);
-              const mapLayout: MapLayout = {
-                
-                rows: parseInt(rows),
-                columns: parseInt(cols),
-                rooms: rooms.map((room) => {
-                  console.log('Room:', room.name, 'Cells:', room.cells, 'Max Capacity:', room.maxCapacity);
-                  return {
-                    id:room.id,
-                    name: room.name,
-                    maxCapacity: room.maxCapacity,
-                    cells: room.cells,
-                    animalTypeId: room.animalTypeId ?? null,
-                  };
-                }),
-              };
-              await saveMap(mapLayout);
-              Alert.alert('Success', `Map saved for ${activeBranch}`);
-              setSuccessPopup(true);
-            }}
-          >
-            <Text style={styles.saveButtonText}>Save Map Layout to Server</Text>
-          </Pressable> */}
-        </View>
-        {/* Cage List */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Current Cages</Text>
-          {rooms.length > 0 ? (
-            rooms.map((room) => (
-              <View key={room.id} style={styles.roomItem}>
-                <View style={styles.roomInfo}>
-                  <Text style={styles.roomItemName}>{room.name}</Text>
-                  {editingRoomId === room.id ? (
-                    <View style={styles.editForm}>
-                      <TextInput
-                        style={styles.capacityInput}
-                        placeholder="New Capacity"
-                        value={editCapacity}
-                        onChangeText={setEditCapacity}
-                        keyboardType="numeric"
-                      />
-                      <Pressable style={styles.saveCapacityButton} onPress={saveCapacityUpdate}>
-                        <Text style={styles.saveCapacityText}>Save</Text>
-                      </Pressable>
-                      <Pressable
-                        style={styles.cancelButton}
-                        onPress={() => {
-                          setEditingRoomId(null);
-                          setEditCapacity('');
-                        }}
-                      >
-                        <Text style={styles.cancelText}>Cancel</Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <View>
-                      <Text style={styles.roomItemCapacity}>Max Capacity: {room.maxCapacity}</Text>
-                      <Text>Cage ID: {room.id}</Text>
-                      {cageAnimalInfo[room.name.trim().toLowerCase()] ? (
-                        <>
-                          <Text>
-                            Animal: {cageAnimalInfo[room.name.trim().toLowerCase()].animalType} (
-                            {cageAnimalInfo[room.name.trim().toLowerCase()].count})
-                          </Text>
-{/*                           <Text>
-                            Photo Shoot:{" "}
-                            {cageAnimalInfo[room.name.trim().toLowerCase()]
-                              .photoShootAvailable
-                              ? "Available"
-                              : "Not available"}
-                          </Text> */}
-{/*                           {cageAnimalInfo[room.name.trim().toLowerCase()].description ? (
-                            <Text>
-                              Description: {cageAnimalInfo[room.name.trim().toLowerCase()].description}
-                            </Text>
-                          ) : null} */}
-                        </>
-                      ) : null}
-                    </View>
-                  )}
-                </View>
-                {editingRoomId !== room.id && (
-                  <View style={styles.roomActions}>
-                    <Pressable
-                      style={styles.editButton}
-                      onPress={() => handleUpdateCapacity(room.id, room.maxCapacity)}
-                    >
-                      <Text style={styles.editButtonText}>Edit Capacity</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.gridInput}
+                  placeholder="Rows"
+                  keyboardType="numeric"
+                  value={rows}
+                  onChangeText={setDraftRows}
+                  editable={!hasExistingMap}
+                  defaultValue={rows}
+                />
+                <TextInput
+                  style={styles.gridInput}
+                  placeholder="Columns"
+                  keyboardType="numeric"
+                  value={cols}
+                  onChangeText={setDraftCols}
+                  editable={!hasExistingMap}
+                  defaultValue={cols}
+                />
+              </View>
+
+              {parseInt(rows) > 0 && parseInt(cols) > 0 ? (
+                <View style={styles.mapContainer}>
+                  <GridMap
+                    rows={parseInt(rows) || 0}
+                    cols={parseInt(cols) || 0}
+                    cellSize={isWide ? 62 : 48}
+                    saved={saved}
+                    selected={selected}
+                    onCellPress={handleCellPress}
+                  />
+                  <View style={styles.buttonRow}>
+                    <Pressable style={[styles.actionButton, styles.primaryButton]} onPress={() => setShowAddCageModal(!showAddCageModal) /* setShowAddForm(!showAddForm) */}>
+                      <Text style={styles.actionButtonText}>{showAddCageModal ? 'Cancel' : 'Add Cage'}</Text>
                     </Pressable>
-                    <Pressable
-                      style={styles.removeButton}
-                      onPress={() => handleRemoveRoom(room.id, room.name)}
-                    >
-                      <ConfirmModal
-                        visible={!!confirm}
-                        title="Remove Cage"
-                        message={confirm ? `Are you sure you want to remove ${confirm.roomName}?`:""}
-                        confirmText="Remove"
-                        cancelText="Cancel"
-                        destructive={true}
-                        onConfirm={doRemove}
-                        onCancel ={()=> setConfirm(null)}
-                      ></ConfirmModal>
-                      <Text style={styles.removeButtonText}>Remove</Text>
+                    <Pressable style={[styles.actionButton, styles.secondaryButton]} onPress={clearSelection}>
+                      <Text style={styles.actionButtonText}>Clear Selection</Text>
+                    </Pressable>
+                    <Pressable style={[styles.actionButton, styles.saveMapButton]} onPress={handleSaveMap}>
+                      <Text style={styles.actionButtonText}>Save Map</Text>
                     </Pressable>
                   </View>
-                )}
+                </View>
+              ) : (
+                <Text style={styles.helperText}>Set rows and columns to start placing cages.</Text>
+              )}
+
+              <View style={styles.keyContainer}>
+                <View style={styles.keyItem}>
+                  <View style={[styles.keyBox, styles.selected]} />
+                  <Text style={styles.keyLabel}>Selected</Text>
+                </View>
+                <View style={styles.keyItem}>
+                  <View style={[styles.keyBox, styles.saved]} />
+                  <Text style={styles.keyLabel}>Saved</Text>
+                </View>
               </View>
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No cages created yet</Text>
-          )}
+            </View>
+
+{/*             {showAddForm ? (
+              <View style={styles.formCard}>
+                <Text style={styles.sectionTitle}>Add New Cage</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Cage Name (e.g., Tiger Cage)"
+                  value={roomName}
+                  onChangeText={setRoomName}
+                />
+
+                <Text style={styles.inputLabel}>Animal Type</Text>
+                <Pressable style={styles.dropdown} onPress={() => setShowAnimalOptions((prev) => !prev)}>
+                  <Text style={styles.dropdownText}>{animalType?.name || 'Select an animal'}</Text>
+                  <Text style={styles.dropdownArrow}>?</Text>
+                </Pressable>
+                {showAnimalOptions ? (
+                  <View style={styles.dropdownList}>
+                    {animalTypes.map((option) => (
+                      <Pressable
+                        key={option.id}
+                        style={styles.dropdownItem}
+                        onPress={() => {
+                          setAnimalType(option);
+                          setShowAnimalOptions(false);
+                        }}
+                      >
+                        <Text style={styles.dropdownItemText}>{option.name}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+
+                <TextInput
+                  style={styles.input}
+                  placeholder="Animal Quantity"
+                  value={animalCount}
+                  onChangeText={setAnimalCount}
+                  keyboardType="numeric"
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Max Capacity"
+                  value={maxCapacity}
+                  onChangeText={setMaxCapacity}
+                  keyboardType="numeric"
+                />
+
+                <Pressable style={[styles.actionButton, styles.primaryButton]} onPress={handleAddRoom}>
+                  <Text style={styles.actionButtonText}>Save Cage</Text>
+                </Pressable>
+              </View>
+            ) : null} */}
+            <Modal
+  visible={showAddCageModal}
+  transparent
+  animationType="fade"
+  onRequestClose={() => setShowAddCageModal(false)}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalCard}>
+      <Text style={styles.sectionTitle}>Add New Cage</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="Cage Name (e.g., Tiger Cage)"
+        value={roomName}
+        onChangeText={setRoomName}
+      />
+
+      <Text style={styles.inputLabel}>Animal Type</Text>
+      <Pressable
+        style={styles.dropdown}
+        onPress={() => setShowAnimalOptions((prev) => !prev)}
+      >
+        <Text style={styles.dropdownText}>
+          {animalType?.name || 'Select an animal'}
+        </Text>
+        <Text style={styles.dropdownArrow}>?</Text>
+      </Pressable>
+
+      {showAnimalOptions ? (
+        <View style={styles.dropdownList}>
+          {animalTypes.map((option) => (
+            <Pressable
+              key={option.animalID}
+              style={styles.dropdownItem}
+              onPress={() => {
+                setAnimalType(option);
+                setShowAnimalOptions(false);
+              }}
+            >
+              <Text style={styles.dropdownItemText}>{option.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <TextInput
+        style={styles.input}
+        placeholder="Animal Quantity"
+        value={animalCount}
+        onChangeText={setAnimalCount}
+        keyboardType="numeric"
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Max Capacity"
+        value={maxCapacity}
+        onChangeText={setMaxCapacity}
+        keyboardType="numeric"
+      />
+
+      <View style={styles.modalButtonRow}>
+        <Pressable
+          style={[styles.actionButton, styles.secondaryButton]}
+          onPress={() => setShowAddCageModal(false)}
+        >
+          <Text style={styles.actionButtonText}>Cancel</Text>
+        </Pressable>
+
+        <Pressable
+          style={[styles.actionButton, styles.primaryButton]}
+          onPress={() => {
+            handleAddRoom();
+            setShowAddCageModal(false);
+          }}
+        >
+          <Text style={styles.actionButtonText}>Save Cage</Text>
+        </Pressable>
+      </View>
+    </View>
+  </View>
+</Modal>
+          </View>
+
+          <View style={[styles.rightPanel, !isWide && styles.fullWidthPanel]}>
+            <View style={styles.overviewHeaderCard}>
+              <Text style={styles.sectionTitle}>Cage Overview</Text>
+              <View style={styles.statsRow}>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{rooms.length}</Text>
+                  <Text style={styles.statLabel}>Total Cages</Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{occupiedCount}</Text>
+                  <Text style={styles.statLabel}>Occupied</Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{availableCount}</Text>
+                  <Text style={styles.statLabel}>Available</Text>
+                </View>
+              </View>
+            </View>
+
+            <ScrollView style={styles.roomsScroll} contentContainerStyle={styles.roomsScrollContent}>
+              {rooms.length > 0 ? (
+                rooms.map((room) => {
+                  const currentOccupancy = room.currentOccupancy ?? 0;
+                  const cageInfo = cageAnimalInfo[room.name.trim().toLowerCase()];
+                  const isAvailable = currentOccupancy < room.maxCapacity;
+                  return (
+                    <View key={room.id} style={styles.roomCard}>
+                      <Text style={styles.roomName}>{room.name || `Cage ID: ${room.id}`}</Text>
+                      <Text style={styles.roomCapacity}>
+                        {currentOccupancy}/{room.maxCapacity}
+                      </Text>
+                      <Text style={[styles.roomStatus, isAvailable ? styles.statusAvailable : styles.statusFull]}>
+                        {isAvailable ? 'Available' : 'Full'}
+                      </Text>
+                      <Text style={styles.roomMeta}>Temp: --</Text>
+                      <Text style={styles.roomMeta}>Cage ID: {room.id}</Text>
+                      {cageInfo ? (
+                        <Text style={styles.roomMeta}>
+                          Animal: {cageInfo.animalType} ({cageInfo.count})
+                        </Text>
+                      ) : null}
+
+                      {editingRoomId === room.id ? (
+                        <View style={styles.editForm}>
+                          <TextInput
+                            style={styles.capacityInput}
+                            placeholder="New Capacity"
+                            value={editCapacity}
+                            onChangeText={setEditCapacity}
+                            keyboardType="numeric"
+                          />
+                          <Pressable style={styles.smallButtonPrimary} onPress={saveCapacityUpdate}>
+                            <Text style={styles.smallButtonText}>Save</Text>
+                          </Pressable>
+                          <Pressable
+                            style={styles.smallButtonMuted}
+                            onPress={() => {
+                              setEditingRoomId(null);
+                              setEditCapacity('');
+                            }}
+                          >
+                            <Text style={styles.smallButtonText}>Cancel</Text>
+                          </Pressable>
+                        </View>
+                      ) : (
+                        <View style={styles.roomActions}>
+                          <Pressable style={styles.smallButtonPrimary} onPress={() => handleUpdateCapacity(room.id, room.maxCapacity)}>
+                            <Text style={styles.smallButtonText}>Edit</Text>
+                          </Pressable>
+                          <Pressable style={styles.smallButtonDanger} onPress={() => handleRemoveRoom(room.id, room.name)}>
+                            <Text style={styles.smallButtonText}>Remove</Text>
+                          </Pressable>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
+              ) : (
+                <Text style={styles.emptyText}>No cages created yet</Text>
+              )}
+            </ScrollView>
+          </View>
         </View>
       </ScrollView>
+
+      <ConfirmModal
+        visible={!!confirm}
+        title="Remove Cage"
+        message={confirm ? `Are you sure you want to remove ${confirm.roomName}?` : ''}
+        confirmText={removing ? 'Removing...' : 'Remove'}
+        cancelText="Cancel"
+        destructive={true}
+        onConfirm={doRemove}
+        onCancel={() => setConfirm(null)}
+      />
+
+      {successPopup ? (
+        <ConfirmModal
+          visible={true}
+          title="Success"
+          message="Saved successfully!"
+          confirmText="OK"
+          onConfirm={() => setSuccessPopup(false)}
+          onCancel={() => setSuccessPopup(false)}
+        />
+      ) : null}
+
+      {showError ? (
+        <ConfirmModal
+          visible={true}
+          title="Error"
+          message={errorMsg}
+          confirmText="OK"
+          onConfirm={() => {
+            setShowError(false);
+            setErrorMsg('');
+          }}
+          onCancel={() => {
+            setShowError(false);
+            setErrorMsg('');
+          }}
+        />
+      ) : null}
 
       <Modal
         visible={branchModalVisible}
@@ -720,11 +674,11 @@ useEffect(() => {
                 onChangeText={setNewBranchName}
               />
               <Pressable style={styles.primaryButtonFull} onPress={handleAddBranch}>
-                <Text style={styles.saveButtonText}>Add Branch</Text>
+                <Text style={styles.actionButtonText}>Add Branch</Text>
               </Pressable>
             </View>
-            <Pressable style={styles.closeButton} onPress={() => setBranchModalVisible(false)}>
-              <Text style={styles.closeButtonText}>Close</Text>
+            <Pressable style={styles.smallButtonMuted} onPress={() => setBranchModalVisible(false)}>
+              <Text style={styles.smallButtonText}>Close</Text>
             </Pressable>
           </View>
         </View>
@@ -736,15 +690,190 @@ useEffect(() => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#f2f3f5',
   },
-  scrollView: {
+  topBar: {
+    flex:1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+    
+  },
+  topBarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     flex: 1,
+  },
+  helpButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#dcfce7',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  topPillActive: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#bbf7d0',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#86efac',
+  },
+  topPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#15803d',
+  },
+  topTitle: {
+    fontSize: 34,
+    fontWeight: '800',
+    color: '#1f2937',
+    flexShrink: 0,
+  },
+  branchChip: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  branchChipText: {
+    color: '#4b5563',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  screenContent: {
+    padding: 12,
+    paddingBottom: 20,
+  },
+  workspace: {
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: 740,
+  },
+  workspaceStacked: {
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+  leftPanel: {
+    flex: 1,
+    gap: 12,
+  },
+  rightPanel: {
+    width: 540,
+    backgroundColor: '#f6f7f8',
+    borderWidth: 1,
+    borderColor: '#dfe3e8',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  fullWidthPanel: {
+    width: '100%',
+  },
+  panelCard: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 14,
+  },
+  panelHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#1f2937',
+  },
+  inlineIconButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  inlineIconText: {
+    fontSize: 12,
+    color: '#15803d',
+    fontWeight: '600',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  gridInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: '#fff',
+    fontSize: 14,
+  },
+  mapContainer: {
+    marginTop: 12,
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 6,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 8,
+  },
+  actionButton: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryButton: {
+    backgroundColor: '#16a34a',
+  },
+  secondaryButton: {
+    backgroundColor: '#f59e0b',
+  },
+  saveMapButton: {
+    backgroundColor: '#15803d',
+  },
+  actionButtonText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  helperText: {
+    color: '#6b7280',
+    fontSize: 13,
+    marginTop: 8,
   },
   keyContainer: {
     flexDirection: 'row',
     gap: 16,
-    marginVertical: 8,
+    marginTop: 10,
     alignItems: 'center',
   },
   keyItem: {
@@ -752,142 +881,63 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  headerButton: {
-  backgroundColor: '#4caf50',
-  borderRadius: 8,
-  paddingVertical: 8,
-  paddingHorizontal: 12,
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: 36,
-},
-
-headerButtonText: {
-  color: '#fff',
-  fontSize: 13,
-  fontWeight: '600',
-},
   keyBox: {
     width: 14,
     height: 14,
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: '#0000ff',
+    backgroundColor: '#22c55e',
   },
   saved: {
-    backgroundColor: '#52ec5f',
+    backgroundColor: '#4ade80',
   },
-  label: {
+  keyLabel: {
     fontSize: 12,
+    color: '#4b5563',
   },
-  primaryButtonFull: {
-  backgroundColor: '#4caf50',
-  borderRadius: 10,
-  paddingVertical: 12,
-  paddingHorizontal: 14,
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: 44,
-  width: '100%',
-},
-  header: {
-    //width:'100%',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    gap:10,
+  formCard: {
     backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  title: {
-    fontSize: 24,
-    flex:1,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  buttonContainer:{
-    alignContent:'flex-start',
-    flexDirection:'row',
-  },
-  addButton: {
-    backgroundColor: '#16a34a',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    maxWidth:120,
-    borderRadius: 8,
-  },
-  addButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  section: {
-    backgroundColor: '#fff',
-    margin: 16,
-    padding: 16,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 12,
-  },
-  helperText: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 12,
-  },
-  input: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 12,
-    backgroundColor: '#f9f9f9',
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 14,
   },
-  inputDisabled: {
-    backgroundColor: '#f3f4f6',
-    color: '#9ca3af',
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  toggleOption: {
-    flex: 1,
-    paddingVertical: 10,
+  modalOverlay: {
+  flex: 1,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+
+modalCard: {
+  width: '90%',
+  maxWidth: 500,
+  backgroundColor: '#fff',
+  borderRadius: 16,
+  padding: 20,
+},
+
+modalButtonRow: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  marginTop: 16,
+  gap: 12,
+},
+  input: {
     borderWidth: 1,
     borderColor: '#d1d5db',
     borderRadius: 8,
-    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     backgroundColor: '#fff',
-  },
-  toggleOptionActive: {
-    backgroundColor: '#dcfce7',
-    borderColor: '#16a34a',
-  },
-  toggleOptionText: {
+    marginBottom: 10,
     fontSize: 14,
-    fontWeight: '600',
-    color: '#4b5563',
-  },
-  toggleOptionTextActive: {
-    color: '#15803d',
   },
   inputLabel: {
     fontSize: 12,
+    color: '#4b5563',
     fontWeight: '600',
-    color: '#374151',
     marginBottom: 6,
   },
   dropdown: {
@@ -895,14 +945,15 @@ headerButtonText: {
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#d1d5db',
     borderRadius: 8,
-    padding: 12,
-    backgroundColor: '#f9f9f9',
-    marginBottom: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    backgroundColor: '#fff',
+    marginBottom: 10,
   },
   dropdownText: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#111827',
   },
   dropdownArrow: {
@@ -914,12 +965,12 @@ headerButtonText: {
     borderColor: '#e5e7eb',
     borderRadius: 8,
     backgroundColor: '#fff',
-    marginBottom: 12,
+    marginBottom: 10,
     overflow: 'hidden',
   },
   dropdownItem: {
+    paddingHorizontal: 10,
     paddingVertical: 10,
-    paddingHorizontal: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
   },
@@ -927,241 +978,186 @@ headerButtonText: {
     fontSize: 14,
     color: '#111827',
   },
-  textArea: {
-    minHeight: 88,
+  overviewHeaderCard: {
+    backgroundColor: '#f8faf8',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+    padding: 16,
   },
-  inputRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  gridInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: '#f9f9f9',
-  },
-  mapContainer: {
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  buttonRow: {
-  flexDirection: 'row',
-  width: '100%',
-  alignItems: 'center',
-  marginTop: 16,
-  // Prefer columnGap (better on web); keep a fallback below.
-  gap: 12,
-},
-
-actionButton: {
-  flex: 1,                 // forces both to share the row
-  paddingVertical: 12,
-  paddingHorizontal: 16,
-  borderRadius: 8,
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: 44,
-},
-
-primaryButton: {
-  backgroundColor: '#16a34a',
-},
-
-secondaryButton: {
-  backgroundColor: '#ff9800',
-  //marginLeft: 12,
-},
-
-actionButtonText: {
-  color: '#fff',
-  fontWeight: '600',
-},
-  saveButton: {
-    backgroundColor: '#4caf50',
-    maxWidth:120,
-    borderRadius: 8,
-    padding: 8,
-    alignItems: 'flex-start',
-    marginTop: 8,
-  },
-  saveButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  clearButton: {
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: '#ff9800',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  clearButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  branchSelector: {
+  statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  statItem: {
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
+    flex: 1,
+  },
+  statValue: {
+    fontSize: 46,
+    //fontWeight: '800',
+    fontWeight: 'bold',
+    color: '#2f9e44',
+    lineHeight: 48,
+  },
+  statLabel: {
+    marginTop: 2,
+    fontSize: 20,
+    textAlign: 'center',
+    color: '#4b5563',
+  },
+  roomsScroll: {
+    flex: 1,
+  },
+  roomsScrollContent: {
     padding: 12,
-    backgroundColor: '#f9f9f9',
+    gap: 12,
   },
-  branchSelectorText: {
-    fontSize: 16,
-    color: '#333',
+  roomCard: {
+/*     ,
+    borderRadius: 12,
+    borderWidth: 1,
+    ,
+    padding: 14,
+    alignItems: 'center', */
+    backgroundColor: '#eef8ee',
+    borderColor: '#7abd80',
+    minWidth: 120,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: "center",
   },
-  branchSelectorArrow: {
+  roomName: {
+/*     fontSize: 26,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4, */
+    fontSize: 26,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  roomCapacity: {
+/*     fontSize: 42,
+    fontWeight: '800',
+    color: '#2f9e44',
+    lineHeight: 44, */
+        fontSize: 30,
+    fontWeight: "bold",
+    color: "#16a34a",
+    marginBottom: 4,
+  },
+  roomStatus: {
+    fontSize: 24,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  statusAvailable: {
+    color: '#2f9e44',
+  },
+  statusFull: {
+    color: '#dc2626',
+  },
+  roomMeta: {
+    fontSize: 20,
+    color: '#1f2937',
+    marginTop: 2,
+  },
+  roomActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  editForm: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    marginTop: 10,
+    width: '100%',
+  },
+  capacityInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: '#fff',
+    fontSize: 13,
+  },
+  smallButtonPrimary: {
+    backgroundColor: '#16a34a',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  smallButtonMuted: {
+    backgroundColor: '#6b7280',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  smallButtonDanger: {
+    backgroundColor: '#dc2626',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  smallButtonText: {
+    color: '#fff',
     fontSize: 12,
-    color: '#666',
+    fontWeight: '700',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 430,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    maxHeight: '80%',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1f2937',
+    marginBottom: 10,
   },
   branchList: {
     maxHeight: 220,
   },
   branchOption: {
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#f1f5f9',
   },
   branchOptionText: {
-    fontSize: 16,
-    color: '#333',
+    color: '#1f2937',
+    fontSize: 14,
   },
   addBranchSection: {
-    marginTop: 16,
+    marginTop: 12,
   },
-  roomItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    marginBottom: 12,
-    backgroundColor: '#f9f9f9',
-  },
-  roomInfo: {
-    flex: 1,
-  },
-  roomItemName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  roomItemCapacity: {
-    fontSize: 14,
-    color: '#666',
-  },
-  roomActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  editButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  primaryButtonFull: {
     backgroundColor: '#16a34a',
-    borderRadius: 6,
-  },
-  editButtonText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  removeButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#d32f2f',
-    borderRadius: 6,
-  },
-  removeButtonText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#999',
-    textAlign: 'center',
-    padding: 20,
-    fontStyle: 'italic',
-  },
-  editForm: {
-    flexDirection: 'row',
+    borderRadius: 8,
+    paddingVertical: 10,
     alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  capacityInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 6,
-    padding: 8,
-    fontSize: 14,
-    backgroundColor: '#fff',
-  },
-  saveCapacityButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#4caf50',
-    borderRadius: 6,
-  },
-  saveCapacityText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  cancelButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#999',
-    borderRadius: 6,
-  },
-  cancelText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 20,
-    width: '90%',
-    maxWidth: 420,
-    maxHeight: '85%',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 12,
-  },
-  closeButton: {
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: '#16a34a',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  closeButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });
