@@ -30,7 +30,7 @@ export default function Reception() {
   const { refreshWorkingHours } = useWorkingHours();
   const { activeBranch } = useBranch();
   
-  // Domain check for zoo-specific labels
+  //domain check for zoo-specific labels for testing
   const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase();
   const isZooDomain = domainName === "zoo";
   const [visitorName, setVisitorName] = useState("");
@@ -195,7 +195,7 @@ export default function Reception() {
             <Text
               style={roomId ? styles.dropdownText : styles.dropdownPlaceholder}
             >
-              {roomId ? getRoomById(roomId)?.name || roomId : "Select Cage"}
+              {roomId ? getRoomById(roomId)?.name || roomId : (isZooDomain ? "Select Cage" : "Select Room")}
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
@@ -262,7 +262,7 @@ export default function Reception() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Select Cage</Text>
+              <Text style={styles.modalTitle}>{isZooDomain ? "Select Cage" : "Select Room"}</Text>
               <FlatList
                 data={availableRooms}
                 keyExtractor={(item) => item.id}

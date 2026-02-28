@@ -1,7 +1,6 @@
-// ===== DOMAIN TOGGLE FOR TESTING =====
-// Set to "zoo" for Smart Zoo, or "hospital" for Smart Hospital
+// For testing purposes only (until Eddie commits the domain button on the log-in page)
+// "zoo" for Smart Zoo and "hospital" for Smart Hospital
 (globalThis as { domainName?: string }).domainName = "zoo";
-// =====================================
 
 const IP = "localhost:3000";
 const LOCAL_IP = `http://${IP}`;
