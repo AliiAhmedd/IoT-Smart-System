@@ -10,6 +10,7 @@ import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CageOverviewGrid } from "@/components/CageOverviewGrid";
 export default function Monitor() {
   const { activeVisitors, getVisitorsByRoom,getActiveVisitors, loadData: loadVisitors } = useVisitors();
   const { signOut, role } = useAuth();
@@ -167,7 +168,15 @@ export default function Monitor() {
             </Text>
           )}
         </View>
-
+          <CageOverviewGrid
+                  title="Cage Overview"
+                  rooms={rooms}
+                  filteredRooms={rooms}
+                  setFilteredRooms={()=>{}}
+                  roomTemperatures={roomTemperatures}
+                  activeVisitors={activeVisitors}
+                  idLabelPrefix="Cage ID"
+          />
         {/* Live Alerts */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Live Alerts</Text>
@@ -235,7 +244,7 @@ export default function Monitor() {
         </View>
 
         {/* Cage Status Grid */}
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Text style={styles.sectionTitle}>Cage Status</Text>
           {console.log(`[Monitor] Rendering room grid with ${rooms.length} rooms:`, rooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy, max: r.maxCapacity })))}
           <View style={styles.roomGrid}>
@@ -288,7 +297,7 @@ export default function Monitor() {
               );
             })}
           </View>
-        </View>
+        </View> */}
 
         {/* Current Visitors List */}
         <View style={styles.section}>
@@ -333,7 +342,7 @@ export default function Monitor() {
         </View>
 
         {/* Temperature Monitoring Section */}
-        <View style={styles.section}>
+{/*         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Temperature Monitoring</Text>
           <View style={styles.tempGrid}>
             {rooms.length === 0 ? (
@@ -354,7 +363,7 @@ export default function Monitor() {
               })
             )}
           </View>
-        </View>
+        </View> */}
       </ScrollView>
     </SafeAreaView>
   );
