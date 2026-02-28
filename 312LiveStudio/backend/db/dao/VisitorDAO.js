@@ -34,15 +34,16 @@ class VisitorDAO {
       name,
       currentRoomID = null,
       medicalCondition = null,
+      isPrivate = 0,
     } = visitorData;
 
     const result = await executeStatement(`
       INSERT INTO visitors (
-        name, currentRoomID, medicalCondition
+        name, currentRoomID, medicalCondition, isPrivate
       )
-      VALUES (?, ?, ?)
+      VALUES (?, ?, ?, ?)
     `, [
-      name, currentRoomID, medicalCondition
+      name, currentRoomID, medicalCondition, isPrivate
     ]);
 
     return await this.getVisitorById(result.lastInsertRowId);

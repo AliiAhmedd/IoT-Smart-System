@@ -19,6 +19,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useDomain } from "@/contexts/DomainContext";
 
 type StaffType = "monitor" | "admin" | "reception";
 type Staff = {
@@ -30,7 +31,11 @@ type Staff = {
 };
 export default function Map() {
   const { rooms, mapDetails, loadRooms } = useRooms();
-  const { activeVisitors, getVisitorsByRoom, loadData: loadVisitors } = useVisitors();
+  const {
+    activeVisitors,
+    getVisitorsByRoom,
+    loadData: loadVisitors,
+  } = useVisitors();
   const { activeBranch } = useBranch();
   const { width } = useWindowDimensions();
 
@@ -38,10 +43,18 @@ export default function Map() {
 
   const [filteredRooms, setFilteredRooms] = useState(rooms);
   const [showHeatmap, setShowHeatmap] = useState(false);
-  const [roomTemperatures, setRoomTemperatures] = useState<Record<string, number | null>>({});
-  const [mapContainerWidth, setMapContainerWidth] = useState<number | null>(null);
+  const [roomTemperatures, setRoomTemperatures] = useState<
+    Record<string, number | null>
+  >({});
+  const [mapContainerWidth, setMapContainerWidth] = useState<number | null>(
+    null,
+  );
+  const { domain, theme, setDomain } = useDomain();
   const [showHelp, setShowHelp] = useState(false);
-
+  const { staff, loadStaff } = useStaff();
+  const [staffPresence, setStaffPresence] = useState<
+    Record<number, Record<number, number>>
+  >({});
   const [temperatureHistory, setTemperatureHistory] = useState<
     Array<{
       roomID: number;
@@ -53,7 +66,9 @@ export default function Map() {
       }>;
     }>
   >([]);
-  const [averageBranchTemp, setAverageBranchTemp] = useState<number | null>(null);
+  const [averageBranchTemp, setAverageBranchTemp] = useState<number | null>(
+    null,
+  );
   const [temperatureLoading, setTemperatureLoading] = useState(false);
   const [temperatureError, setTemperatureError] = useState<string | null>(null);
 
@@ -83,16 +98,20 @@ export default function Map() {
       const updated: Record<number, Record<number, number>> = {};
 
       // Decay existing values first
-      for (const roomId in prev) {
-        for (const staffId in prev[Number(roomId)]) {
-          const newValue = prev[Number(roomId)][Number(staffId)] - 0.5;
+      for (const roomIdStr in prev) {
+        const roomId = Number(roomIdStr);
+
+        for (const staffIdStr in prev[roomId]) {
+          const staffId = Number(staffIdStr);
+
+          const newValue = prev[roomId][staffId] - 0.5;
+
           if (newValue > 0) {
-            if (!updated[Number(roomId)]) updated[Number(roomId)] = {};
-            updated[Number(roomId)][Number(staffId)] = newValue;
+            if (!updated[roomId]) updated[roomId] = {};
+            updated[roomId][staffId] = newValue;
           }
         }
       }
-
       // Now process current detections
       staff.forEach((member) => {
         if (member.currentRoomID == null) return;
@@ -125,7 +144,9 @@ export default function Map() {
         const entries = await Promise.all(
           rooms.map(async (room) => {
             try {
-              const response = await fetch(`${SERVER_URL}/api/roomTemperature/${room.id}`);
+              const response = await fetch(
+                `${SERVER_URL}/api/roomTemperature/${room.id}`,
+              );
               const data = await response.json();
               return [room.id, data.temperature];
             } catch (error) {
@@ -164,7 +185,8 @@ export default function Map() {
         if (!isCancelled) {
           setTemperatureHistory(data.rooms || []);
           setAverageBranchTemp(
-            data.averageTemperature !== null && data.averageTemperature !== undefined
+            data.averageTemperature !== null &&
+              data.averageTemperature !== undefined
               ? Number(data.averageTemperature)
               : null,
           );
@@ -211,7 +233,13 @@ export default function Map() {
       colors[index] = getHeatmapColor(room?.id);
     }
     return colors;
-  }, [showHeatmap, rooms, getVisitorsByRoom, mapDetails.rows, mapDetails.columns]);
+  }, [
+    showHeatmap,
+    rooms,
+    getVisitorsByRoom,
+    mapDetails.rows,
+    mapDetails.columns,
+  ]);
 
   const heatmapLegendItems = [
     { label: "No cage", color: "#3b82f6" },
@@ -222,8 +250,12 @@ export default function Map() {
     { label: "Full", color: "#7f1d1d" },
   ];
 
-  const occupiedCount = rooms.filter((r) => (r.currentOccupancy ?? 0) > 0).length;
-  const availableCount = rooms.filter((r) => (r.currentOccupancy ?? 0) < r.maxCapacity).length;
+  const occupiedCount = rooms.filter(
+    (r) => (r.currentOccupancy ?? 0) > 0,
+  ).length;
+  const availableCount = rooms.filter(
+    (r) => (r.currentOccupancy ?? 0) < r.maxCapacity,
+  ).length;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -239,10 +271,16 @@ export default function Map() {
 
       <View style={styles.topBar}>
         <View style={styles.topBarLeft}>
-          <Pressable onPress={() => setShowHelp(true)} style={styles.helpButton}>
+          <Pressable
+            onPress={() => setShowHelp(true)}
+            style={styles.helpButton}
+          >
             <Ionicons name="help-circle-outline" size={20} color="#374151" />
           </Pressable>
-          <Pressable style={styles.topPillActive} onPress={() => router.push("/(admin)/mapcreator")}>
+          <Pressable
+            style={styles.topPillActive}
+            onPress={() => router.push("/(admin)/mapcreator")}
+          >
             <Ionicons name="create-outline" size={12} color="#15803d" />
             <Text style={styles.topPillText}>Edit Map</Text>
           </Pressable>
@@ -250,7 +288,9 @@ export default function Map() {
             style={[styles.topPill, showHeatmap ? styles.topPillActive : null]}
             onPress={() => setShowHeatmap((prev) => !prev)}
           >
-            <Text style={styles.topPillText}>{showHeatmap ? "Standard Map" : "Heat Map"}</Text>
+            <Text style={styles.topPillText}>
+              {showHeatmap ? "Standard Map" : "Heat Map"}
+            </Text>
           </Pressable>
         </View>
         {/* <Text style={styles.topTitle}>Smart Zoo</Text> */}
@@ -268,7 +308,13 @@ export default function Map() {
                 setMapContainerWidth(event.nativeEvent.layout.width - 28);
               }}
             >
-              <Text style={styles.sectionTitle}>Zoo Map</Text>
+              <Text style={styles.sectionTitle}>
+                {domain == "zoo"
+                  ? "Zoo Map"
+                  : domain == "hospital"
+                    ? "Hospital Map"
+                    : "Rooms"}
+              </Text>
 
               {mapDetails.rows > 0 && mapDetails.columns > 0 ? (
                 <View style={styles.mapContainer}>
@@ -276,13 +322,19 @@ export default function Map() {
                     rows={mapDetails.rows}
                     cols={mapDetails.columns}
                     cellSize={cellSize}
-                    saved={showHeatmap ? new Set() : new Set(rooms.flatMap((room) => room.cells))}
+                    saved={
+                      showHeatmap
+                        ? new Set()
+                        : new Set(rooms.flatMap((room) => room.cells))
+                    }
                     selected={new Set()}
                     cellColors={heatmapCellColors}
                     onCellPress={(index: number) => {
                       if (showHeatmap) return;
                       if (rooms.some((room) => room.cells.includes(index))) {
-                        const room = rooms.find((item) => item.cells.includes(index));
+                        const room = rooms.find((item) =>
+                          item.cells.includes(index),
+                        );
                         setFilteredRooms(room ? [room] : []);
                       } else {
                         setFilteredRooms(rooms);
@@ -291,15 +343,24 @@ export default function Map() {
                   />
                 </View>
               ) : (
-                <Text style={styles.emptyText}>No map configured for this branch</Text>
+                <Text style={styles.emptyText}>
+                  No map configured for this branch
+                </Text>
               )}
 
               {showHeatmap ? (
                 <View style={styles.heatmapLegend}>
                   {heatmapLegendItems.map((item) => (
                     <View key={item.label} style={styles.heatmapLegendItem}>
-                      <View style={[styles.heatmapLegendSwatch, { backgroundColor: item.color }]} />
-                      <Text style={styles.heatmapLegendLabel}>{item.label}</Text>
+                      <View
+                        style={[
+                          styles.heatmapLegendSwatch,
+                          { backgroundColor: item.color },
+                        ]}
+                      />
+                      <Text style={styles.heatmapLegendLabel}>
+                        {item.label}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -310,24 +371,49 @@ export default function Map() {
           <View style={[styles.rightPanel, !isWide && styles.fullWidthPanel]}>
             <View style={styles.overviewHeaderCard}>
               <View style={styles.overviewHeaderTop}>
-                <Text style={styles.sectionTitle}>Cage Overview</Text>
-                <Pressable style={styles.inlineIconButton} onPress={() => setFilteredRooms(rooms)}>
-                  <Ionicons name="refresh-circle-outline" size={20} color="#15803d" />
-                  <Text style={styles.inlineIconText}>Reset Filter</Text>
+                <Text style={styles.sectionTitle}>
+                  {domain == "zoo"
+                    ? "Cage Overview"
+                    : domain == "hospital"
+                      ? "Ward Overview"
+                      : "Room Overview"}
+                </Text>
+                <Pressable
+                  style={styles.inlineIconButton}
+                  onPress={() => setFilteredRooms(rooms)}
+                >
+                  <Ionicons
+                    name="refresh-circle-outline"
+                    size={20}
+                    color={theme.primary}
+                  />
+                  <Text
+                    style={[styles.inlineIconText, { color: theme.primary }]}
+                  >
+                    Reset Filter
+                  </Text>
                 </Pressable>
               </View>
 
               <View style={styles.statsRow}>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{rooms.length}</Text>
-                  <Text style={styles.statLabel}>Total Cages</Text>
+                  <Text style={[styles.statValue, { color: theme.primary }]}>
+                    {rooms.length}
+                  </Text>
+                  <Text style={styles.statLabel}>
+                    {domain == "zoo" ? "Total Cages" : "Total Rooms"}
+                  </Text>
                 </View>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{occupiedCount}</Text>
+                  <Text style={[styles.statValue, { color: theme.primary }]}>
+                    {occupiedCount}
+                  </Text>
                   <Text style={styles.statLabel}>Occupied</Text>
                 </View>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{availableCount}</Text>
+                  <Text style={[styles.statValue, { color: theme.primary }]}>
+                    {availableCount}
+                  </Text>
                   <Text style={styles.statLabel}>Available</Text>
                 </View>
               </View>
@@ -351,7 +437,9 @@ export default function Map() {
                   );
                 })
               ) : (
-                <Text style={styles.emptyText}>No cages match this filter</Text>
+                <Text style={styles.emptyText}>
+                  No {domain == "zoo" ? "cages" : "rooms"} match this filter
+                </Text>
               )}
             </View>
           </View>
@@ -543,7 +631,7 @@ const styles = StyleSheet.create({
   statLabel: {
     marginTop: 2,
     fontSize: 20,
-    textAlign: 'center',
+    textAlign: "center",
     color: "#4b5563",
   },
   roomsContent: {

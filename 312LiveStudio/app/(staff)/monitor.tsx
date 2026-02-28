@@ -2,17 +2,29 @@ import GridMap from "@/components/GridMap";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
 import { useEmergency } from "@/contexts/EmergencyContext";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import { useRooms } from "@/contexts/RoomContext";
 import { useSocket } from "@/contexts/SocketContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CageOverviewGrid } from "@/components/CageOverviewGrid";
 export default function Monitor() {
-  const { activeVisitors, getVisitorsByRoom,getActiveVisitors, loadData: loadVisitors } = useVisitors();
+  const {
+    activeVisitors,
+    getVisitorsByRoom,
+    getActiveVisitors,
+    loadData: loadVisitors,
+  } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, mapDetails, loadRooms } = useRooms();
   const [staffRooms, setStaffRooms] = useState<
@@ -25,7 +37,6 @@ export default function Monitor() {
     Record<string, number | null>
   >({});
   const { liveAlerts } = useSocket();
-
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
@@ -168,15 +179,15 @@ export default function Monitor() {
             </Text>
           )}
         </View>
-          <CageOverviewGrid
-                  title="Cage Overview"
-                  rooms={rooms}
-                  filteredRooms={rooms}
-                  setFilteredRooms={()=>{}}
-                  roomTemperatures={roomTemperatures}
-                  activeVisitors={activeVisitors}
-                  idLabelPrefix="Cage ID"
-          />
+        <CageOverviewGrid
+          title="Cage Overview"
+          rooms={rooms}
+          filteredRooms={rooms}
+          setFilteredRooms={() => {}}
+          roomTemperatures={roomTemperatures}
+          activeVisitors={activeVisitors}
+          idLabelPrefix="Cage ID"
+        />
         {/* Live Alerts */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Live Alerts</Text>
@@ -342,7 +353,7 @@ export default function Monitor() {
         </View>
 
         {/* Temperature Monitoring Section */}
-{/*         <View style={styles.section}>
+        {/*         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Temperature Monitoring</Text>
           <View style={styles.tempGrid}>
             {rooms.length === 0 ? (

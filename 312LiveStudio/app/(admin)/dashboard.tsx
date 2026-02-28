@@ -1245,6 +1245,9 @@ export default function AdminDashboard() {
                   style={[
                     styles.filterChip,
                     selectedRoomId === room.id ? styles.filterChipActive : null,
+                    {
+                      backgroundColor: theme.primary,
+                    },
                   ]}
                   onPress={() => setSelectedRoomId(room.id)}
                 >
@@ -1532,72 +1535,74 @@ export default function AdminDashboard() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Animal Type Settings</Text>
-          <View style={styles.inputRow}>
-            <Text style={styles.inputLabel}>Animal Name/Type</Text>
-            <TextInput
-              style={styles.inputField}
-              value={animalNameInput}
-              onChangeText={setAnimalNameInput}
-              placeholder="Elephant"
-            />
-          </View>
-          <View style={styles.inputRow}>
-            <Text style={styles.inputLabel}>Min Safe Temperature (°C)</Text>
-            <TextInput
-              style={styles.inputField}
-              value={animalMinTempInput}
-              onChangeText={setAnimalMinTempInput}
-              keyboardType="numeric"
-              placeholder="18"
-            />
-          </View>
-          <View style={styles.inputRow}>
-            <Text style={styles.inputLabel}>Max Safe Temperature (°C)</Text>
-            <TextInput
-              style={styles.inputField}
-              value={animalMaxTempInput}
-              onChangeText={setAnimalMaxTempInput}
-              keyboardType="numeric"
-              placeholder="27"
-            />
-          </View>
-          {animalTypeError ? (
-            <Text style={styles.errorText}>{animalTypeError}</Text>
-          ) : null}
-          <Pressable
-            style={[
-              styles.saveButton,
-              animalTypeSaving ? styles.saveButtonDisabled : null,
-            ]}
-            onPress={createAnimalType}
-            disabled={animalTypeSaving}
-          >
-            <Text style={styles.saveButtonText}>
-              {animalTypeSaving ? "Saving..." : "Create Animal Type"}
-            </Text>
-          </Pressable>
-
-          {animalTypeLoading ? (
-            <Text style={styles.emptyText}>Loading animal types...</Text>
-          ) : animalTypes.length === 0 ? (
-            <Text style={styles.emptyText}>
-              No animal types configured yet.
-            </Text>
-          ) : (
-            <View style={styles.alertBanner}>
-              <Text style={styles.alertTitle}>Configured Animal Types</Text>
-              {animalTypes.map((animal) => (
-                <Text key={String(animal.animalID)} style={styles.alertItem}>
-                  {animal.animalID}
-                  {animal.name}: {animal.minSafeTemperature}°C to{" "}
-                  {animal.maxSafeTemperature}°C
-                </Text>
-              ))}
+        {domain === "zoo" && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Animal Type Settings</Text>
+            <View style={styles.inputRow}>
+              <Text style={styles.inputLabel}>Animal Name/Type</Text>
+              <TextInput
+                style={styles.inputField}
+                value={animalNameInput}
+                onChangeText={setAnimalNameInput}
+                placeholder="Elephant"
+              />
             </View>
-          )}
-        </View>
+            <View style={styles.inputRow}>
+              <Text style={styles.inputLabel}>Min Safe Temperature (°C)</Text>
+              <TextInput
+                style={styles.inputField}
+                value={animalMinTempInput}
+                onChangeText={setAnimalMinTempInput}
+                keyboardType="numeric"
+                placeholder="18"
+              />
+            </View>
+            <View style={styles.inputRow}>
+              <Text style={styles.inputLabel}>Max Safe Temperature (°C)</Text>
+              <TextInput
+                style={styles.inputField}
+                value={animalMaxTempInput}
+                onChangeText={setAnimalMaxTempInput}
+                keyboardType="numeric"
+                placeholder="27"
+              />
+            </View>
+            {animalTypeError ? (
+              <Text style={styles.errorText}>{animalTypeError}</Text>
+            ) : null}
+            <Pressable
+              style={[
+                styles.saveButton,
+                animalTypeSaving ? styles.saveButtonDisabled : null,
+              ]}
+              onPress={createAnimalType}
+              disabled={animalTypeSaving}
+            >
+              <Text style={styles.saveButtonText}>
+                {animalTypeSaving ? "Saving..." : "Create Animal Type"}
+              </Text>
+            </Pressable>
+
+            {animalTypeLoading ? (
+              <Text style={styles.emptyText}>Loading animal types...</Text>
+            ) : animalTypes.length === 0 ? (
+              <Text style={styles.emptyText}>
+                No animal types configured yet.
+              </Text>
+            ) : (
+              <View style={styles.alertBanner}>
+                <Text style={styles.alertTitle}>Configured Animal Types</Text>
+                {animalTypes.map((animal) => (
+                  <Text key={String(animal.animalID)} style={styles.alertItem}>
+                    {animal.animalID}
+                    {animal.name}: {animal.minSafeTemperature}°C to{" "}
+                    {animal.maxSafeTemperature}°C
+                  </Text>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Threshold Settings</Text>
@@ -1650,6 +1655,7 @@ export default function AdminDashboard() {
             style={[
               styles.saveButton,
               savingThresholds ? styles.saveButtonDisabled : null,
+              { backgroundColor: theme.primary },
             ]}
             onPress={saveThresholds}
             disabled={savingThresholds}
@@ -1830,7 +1836,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    color: "#15803d",
+    color: "black",
     fontWeight: "600",
   },
   filterChipTextActive: {

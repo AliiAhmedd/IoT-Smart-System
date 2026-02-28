@@ -29,6 +29,10 @@ export default function Reception() {
   const { appointments, getAppointmentById } = useAppointments();
   const { refreshWorkingHours } = useWorkingHours();
   const { activeBranch } = useBranch();
+  
+  //domain check for zoo-specific labels for testing
+  const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase();
+  const isZooDomain = domainName === "zoo";
   const [visitorName, setVisitorName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roomId, setRoomId] = useState("");
@@ -191,7 +195,7 @@ export default function Reception() {
             <Text
               style={roomId ? styles.dropdownText : styles.dropdownPlaceholder}
             >
-              {roomId ? getRoomById(roomId)?.name || roomId : "Select Cage"}
+              {roomId ? getRoomById(roomId)?.name || roomId : (isZooDomain ? "Select Cage" : "Select Room")}
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
@@ -203,7 +207,7 @@ export default function Reception() {
             <Text
               style={appointmentId ? styles.dropdownText : styles.dropdownPlaceholder}
             >
-              {appointmentId ? getAppointmentById(appointmentId)?.name || appointmentId : "Select Appointment"}
+              {appointmentId ? getAppointmentById(appointmentId)?.name || appointmentId : (isZooDomain ? "Select Session" : "Select Appointment")}
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
@@ -258,7 +262,7 @@ export default function Reception() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Select Cage</Text>
+              <Text style={styles.modalTitle}>{isZooDomain ? "Select Cage" : "Select Room"}</Text>
               <FlatList
                 data={availableRooms}
                 keyExtractor={(item) => item.id}
@@ -303,11 +307,11 @@ export default function Reception() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Select Appointment</Text>
+              <Text style={styles.modalTitle}>{isZooDomain ? "Select Session" : "Select Appointment"}</Text>
               {!appointments || appointments.length === 0 ? (
                 <View style={styles.emptyAppointmentContainer}>
-                  <Text style={styles.emptyAppointmentText}>No appointments available</Text>
-                  <Text style={styles.emptyAppointmentSubtext}>Create an appointment in the admin panel first</Text>
+                  <Text style={styles.emptyAppointmentText}>{isZooDomain ? "No sessions available" : "No appointments available"}</Text>
+                  <Text style={styles.emptyAppointmentSubtext}>{isZooDomain ? "Create a session in the admin panel first" : "Create an appointment in the admin panel first"}</Text>
                 </View>
               ) : (
                 <FlatList
@@ -324,13 +328,13 @@ export default function Reception() {
                     >
                       <View style={styles.appointmentContent}>
                         <Text style={styles.appointmentOptionText}>
-                          {item.name || 'No title'}
+                          {isZooDomain ? "Private Photography Session" : (item.name || 'No title')}
                         </Text>
                         <Text style={styles.appointmentMeta}>
-                          Staff: {item.staffName || item.staffId}
+                          {isZooDomain ? `Visitor: ${item.visitorName || item.visitorId}` : `Staff: ${item.staffName || item.staffId}`}
                         </Text>
                         <Text style={styles.appointmentMeta}>
-                          Visitor: {item.visitorName || item.visitorId}
+                          {isZooDomain ? `Cage: ${item.roomName || item.roomId || 'N/A'}` : `Staff: ${item.staffName || item.staffId}`}
                         </Text>
                       </View>
                     </Pressable>

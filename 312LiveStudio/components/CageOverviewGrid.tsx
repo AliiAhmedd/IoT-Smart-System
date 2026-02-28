@@ -53,9 +53,12 @@ export function CageOverviewGrid({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={styles.sectionTitle}>{}</Text>
 
-      <Pressable onPress={() => setFilteredRooms(rooms)} style={styles.resetRow}>
+      <Pressable
+        onPress={() => setFilteredRooms(rooms)}
+        style={styles.resetRow}
+      >
         <Ionicons name="refresh-circle-outline" style={styles.resetIcon} />
         <Text style={styles.resetText}>Reset Filter</Text>
       </Pressable>
@@ -114,3 +117,4 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 });
+

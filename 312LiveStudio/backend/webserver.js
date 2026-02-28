@@ -517,6 +517,19 @@ app.delete("/api/rooms/:roomId", async (req, res) => {
   }
 });
 
+//gets all rooms/cages for dropdown selection
+app.get("/api/rooms", async (req, res) => {
+  try {
+    const rooms = await executeQuery(
+      `SELECT roomID, roomName, roomStatus, maxOccupancy, currentOccupancy FROM room ORDER BY roomName`
+    );
+    res.json(rooms);
+  } catch (error) {
+    console.error("Error fetching rooms:", error);
+    res.status(500).json({ error: "Failed to fetch rooms" });
+  }
+});
+
 app.get("/api/testServer", (req, res) => {
   try {
     console.log("Test Server Endpoint Hit");
@@ -568,25 +581,31 @@ app.post("/api/appointments", async (req, res) => {
     const {
       visitorIdOrName,
       staffIdOrName,
+      roomIdOrName, // For zoo sessions - cage name
       title,
       durationMinutes,
       difficulty,
       startTime,
+      isPrivate,
     } = req.body || {};
 
     console.log("Incoming appointment payload:", {
       visitorIdOrName,
       staffIdOrName,
+      roomIdOrName,
       title,
       durationMinutes,
       difficulty,
       startTime,
+      isPrivate,
     });
 
-    if (!visitorIdOrName || !staffIdOrName || !title || !startTime) {
+    // For zoo sessions (isPrivate=1), roomIdOrName is used instead of staffIdOrName
+    const hasLocationOrStaff = staffIdOrName || roomIdOrName;
+    if (!visitorIdOrName || !hasLocationOrStaff || !title || !startTime) {
       return res.status(400).json({
         error:
-          "visitorIdOrName, staffIdOrName, title, and startTime are required",
+          "visitorIdOrName, staffIdOrName (or roomIdOrName for zoo), title, and startTime are required",
       });
     }
 
@@ -595,10 +614,12 @@ app.post("/api/appointments", async (req, res) => {
 
     const appointment = await AppointmentDAO.createAppointment({
       visitorIdOrName,
-      staffIdOrName,
+      staffIdOrName: roomIdOrName ? null : staffIdOrName, // Don't use staff for zoo sessions
+      roomIdOrName: roomIdOrName || null, // Use room for zoo sessions
       title: appointmentTypeValue,
       durationMinutes,
       startTime,
+      isPrivate: isPrivate || 0,
     });
 
     console.log("Appointment created:", appointment);

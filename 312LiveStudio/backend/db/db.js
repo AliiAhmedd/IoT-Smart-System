@@ -108,6 +108,7 @@ function getSchema() {
         name TEXT NOT NULL,
         currentRoomID INTEGER,
         medicalCondition TEXT,
+        isPrivate INTEGER DEFAULT 0,
         FOREIGN KEY (currentRoomID) REFERENCES room (roomID) ON DELETE SET NULL
     );
 
@@ -125,7 +126,7 @@ function getSchema() {
     CREATE TABLE IF NOT EXISTS appointments (
         appointmentID INTEGER PRIMARY KEY AUTOINCREMENT,
         visitorID INTEGER NOT NULL,
-        staffID INTEGER NOT NULL,
+        staffID INTEGER,
         roomID INTEGER,
         appointmentDate DATETIME NOT NULL,
         startTime TEXT,
@@ -226,6 +227,9 @@ async function initializeDatabase() {
     await ensureAppointmentsColumns(db);
     await ensureVisitorLogsColumns(db);
     await ensureTemperatureLogsColumns(db);
+    await ensureVisitorsColumns(db);
+    await ensureRoomColumns(db);
+    await ensureAppointmentsStaffNullable(db);
 
     console.log("Database initialised successfully");
     return true;
@@ -324,6 +328,110 @@ async function ensureAppointmentsColumns(db) {
   }
   if (!existing.has("endTime")) {
     await addColumn("endTime TEXT");
+  }
+}
+
+async function ensureVisitorsColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(visitors)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (definition) => {
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE visitors ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  if (!existing.has("isPrivate")) {
+    await addColumn("isPrivate INTEGER DEFAULT 0");
+  }
+}
+
+async function ensureRoomColumns(db) {
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(room)", (err, rows) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(rows || []);
+      }
+    });
+  });
+
+  const existing = new Set(columns.map((column) => column.name));
+  const addColumn = async (definition) => {
+    await new Promise((resolve, reject) => {
+      db.run(`ALTER TABLE room ADD COLUMN ${definition}`, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  };
+
+  if (!existing.has("animalID")) {
+    await addColumn("animalID INTEGER");
+  }
+}
+
+//migration to allow NULL staffID for zoo sessions because they use roomID instead)
+async function ensureAppointmentsStaffNullable(db) { //the function just checks if the staffID columns is NULL or not and if not it migrates the table to allow NULL values for staffID
+                                                    //since we don't include staffID in Zoo sessions
+  const columns = await new Promise((resolve, reject) => {
+    db.all("PRAGMA table_info(appointments)", (err, rows) => {
+      if (err) reject(err);
+      else resolve(rows || []);
+    });
+  });
+
+  const staffIdCol = columns.find(col => col.name === 'staffID');
+  if (staffIdCol && staffIdCol.notnull === 1) {
+    console.log("Migrating appointments table to allow NULL staffID...");
+    await new Promise((resolve, reject) => {
+      db.serialize(() => {
+        db.run("BEGIN TRANSACTION");
+        db.run(`CREATE TABLE appointments_new (
+          appointmentID INTEGER PRIMARY KEY AUTOINCREMENT,
+          visitorID INTEGER NOT NULL,
+          staffID INTEGER,
+          roomID INTEGER,
+          appointmentDate DATETIME NOT NULL,
+          startTime TEXT,
+          endTime TEXT,
+          duration INTEGER DEFAULT 30,
+          appointmentType TEXT,
+          status TEXT DEFAULT 'scheduled' CHECK(status IN ('scheduled', 'in-progress', 'completed', 'cancelled', 'no-show')),
+          FOREIGN KEY (visitorID) REFERENCES visitors(visitorID) ON DELETE CASCADE,
+          FOREIGN KEY (staffID) REFERENCES staff(staffID) ON DELETE CASCADE,
+          FOREIGN KEY (roomID) REFERENCES room (roomID) ON DELETE SET NULL
+        )`);
+        db.run(`INSERT INTO appointments_new SELECT * FROM appointments`);
+        db.run("DROP TABLE appointments");
+        db.run("ALTER TABLE appointments_new RENAME TO appointments", (err) => {
+          if (err) {
+            db.run("ROLLBACK");
+            reject(err);
+          } else {
+            db.run("COMMIT", (err) => {
+              if (err) reject(err);
+              else {
+                console.log("Appointments table migrated successfully");
+                resolve();
+              }
+            });
+          }
+        });
+      });
+    });
   }
 }
 
