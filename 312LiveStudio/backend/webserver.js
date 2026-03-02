@@ -434,7 +434,18 @@ app.get("/api/debug/wards", async (req, res) => {
     res.status(500).json({ error: "Failed to load wards for debug" });
   }
 });
-
+/* app.get("/api/animalTypes/RemoveType",async(req,res)=>{
+  try {
+    const result = await executeStatement("DELETE FROM animal_types WHERE name = ?", ["Toby Merrick"]);
+    res.json({
+      success: true,
+      deleted: result.changes || 0,
+    });
+  } catch (error) {
+    console.error("Error deleting animal type:", error);
+    res.status(500).json({ error: "Failed to delete animal type" });
+  }
+}); */
 app.get('/api/debug/testEscapedAnimal', async (req, res) => {
   try {
       const DEBUGcloestStaff = [{staffID:1,name:"Matthew Smith",currentRoomID:6,staffType:"Nurse",distance:2},{staffID:2,name:"Millie Rol",currentRoomID:4,staffType:"Nurse",distance:3},{staffID:3,name:"Chris Ross",currentRoomID:4,staffType:"Nurse",distance:1}]; // DEBUG

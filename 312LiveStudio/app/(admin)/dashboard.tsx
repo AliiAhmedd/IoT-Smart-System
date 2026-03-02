@@ -811,9 +811,15 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const loadHistoricalAnalytics = async () => {
-      setHistoricalLoading(true);
+      //setHistoricalLoading(true);
       setHistoricalError(null);
       try {
+        console.log("Loading data - is it here - DEBUG"); 
+        console.log(
+  "[HIST] fetch start",
+  new Date().toISOString(),
+  { selectedBranch, parsedOccupancyDays, bucketType, timeRange, selectedRoomId }
+);
         const roomParam =
           selectedRoomId !== "all" ? `&roomId=${selectedRoomId}` : "";
         const [logsRes, temperatureRes, picoRes] = await Promise.all([
@@ -843,12 +849,12 @@ export default function AdminDashboard() {
         console.error("Error loading historical analytics:", error);
         setHistoricalError("Failed to load historical analytics.");
       } finally {
-        setHistoricalLoading(false);
+        //setHistoricalLoading(false);
       }
     };
 
     loadHistoricalAnalytics();
-    const intervalId = setInterval(loadHistoricalAnalytics, 10000);
+    const intervalId = setInterval(loadHistoricalAnalytics, 120000); // refresh every 2 minutes 120,000 ms
     return () => clearInterval(intervalId);
   }, [
     selectedBranch,

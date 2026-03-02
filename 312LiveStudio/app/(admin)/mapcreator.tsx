@@ -20,6 +20,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSocket } from "@/contexts/SocketContext"; // adjust path to your actual file
 
 type AnimalType = {
   animalID: number;
@@ -48,6 +49,7 @@ export default function MapCreator() {
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
   const { width } = useWindowDimensions();
   const isWide = width >= 1100;
+  const { activeAlarm } = useSocket();
 
   const [draftRows, setDraftRows] = useState<string>('');
   const [draftCols, setDraftCols] = useState<string>('');
@@ -274,7 +276,7 @@ export default function MapCreator() {
         })),
       };
       await saveMap(mapLayout);
-      Alert.alert('Success', `Map saved for ${activeBranch}`);
+      //Alert.alert('Success', `Map saved for ${activeBranch}`);
       setSuccessPopup(true);
     } catch (error) {
       popupError('Failed to save map layout');
@@ -551,6 +553,7 @@ export default function MapCreator() {
                   const currentOccupancy = room.currentOccupancy ?? 0;
                   const cageInfo = cageAnimalInfo[room.name.trim().toLowerCase()];
                   const isAvailable = currentOccupancy < room.maxCapacity;
+                  const isAlarmActive = activeAlarm?.roomID === String(room.id);
                   return (
                     <View key={room.id} style={styles.roomCard}>
                       <Text style={styles.roomName}>{room.name || `Cage ID: ${room.id}`}</Text>
@@ -567,7 +570,7 @@ export default function MapCreator() {
                           Animal: {cageInfo.animalType} ({cageInfo.count})
                         </Text>
                       ) : null}
-
+                      <Text style={styles.AlarmText}>{isAlarmActive ? "ALARM TRIGGERED" : ""}</Text>
                       {editingRoomId === room.id ? (
                         <View style={styles.editForm}>
                           <TextInput
@@ -717,6 +720,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+  },
+  AlarmText:{
+    color:'red',
+    fontWeight:'bold',
+    fontSize:25,
   },
   helpButton: {
     width: 30,

@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-
+import { useSocket } from "@/contexts/SocketContext"; // adjust path to your actual file
 type VisitorLite = {
   id: string | number;
   visitorName: string;
@@ -36,6 +36,7 @@ function CageOverviewCardBase({
   labelPrefix = "Cage ID",
   mode = "grid",
 }: Props) {
+  const { activeAlarm } = useSocket();
   const currentOccupancy = room.currentOccupancy ?? 0;
 
   const { isOccupied, isFull } = useMemo(() => {
@@ -58,8 +59,9 @@ function CageOverviewCardBase({
   }, [isFull, isOccupied]);
 
   const statusText = isFull ? "Full" : isOccupied ? "Occupied" : "Available";
+  const isAlarmActive = activeAlarm?.roomID === String(room.id);
 
-  return (
+  return (    
     <View style={containerStyle}>
       <Text style={[styles.roomName, mode === "list" ? styles.roomNameList : null]}>{room.name}</Text>
 
@@ -90,6 +92,8 @@ function CageOverviewCardBase({
       <Text style={[styles.idText, mode === "list" ? styles.roomMetaList : null]}>
         {labelPrefix}: {room.id}
       </Text>
+      <Text style={styles.AlarmText}>{isAlarmActive ? "ALARM TRIGGERED" : ""}</Text>
+      
     </View>
   );
 }
@@ -101,6 +105,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
+  },
+    AlarmText:{
+    color:'red',
+    fontWeight:'bold',
+    fontSize:20,
   },
   roomCardGrid: {
     //width: "30%",
