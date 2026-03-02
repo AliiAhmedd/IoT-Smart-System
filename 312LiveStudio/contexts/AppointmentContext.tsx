@@ -26,6 +26,7 @@ export interface Appointment {
   staffId: string;
   staffName?: string;
   roomId: string;
+  roomName?: string;
   difficulty: number;
   visitorId?: string;
   visitorName?: string;
@@ -43,6 +44,7 @@ interface AppointmentContextType {
     difficultyLabel: string,
     startTime: string,
     endTime: string,
+    roomIdOrName?: string, 
   ) => Promise<void>;
   removeAppointment: (appointmentId: string) => Promise<void>;
   
@@ -54,6 +56,11 @@ const AppointmentContext = createContext<AppointmentContextType | undefined>(und
 export function AppointmentProvider({ children }: { children: ReactNode }) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const { activeBranch } = useBranch();
+  
+  //Check domain for zoo-specific behavior
+  const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase();
+  const isZooDomain = domainName === "zoo";
+
   useEffect(() => {
     loadAppointments();
   }, [activeBranch]);
@@ -63,24 +70,38 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
 
   const addAppointment = async (
     visitorIdOrName: string,
-    staffIdOrName: string,
+    staffIdOrName: string, 
     title: string,
     durationMinutes: string,
     difficultyLabel: string,
     startTime: string,
     endTime: string,
+    roomIdOrName?: string, // Optional: cage name for zoo sessions
   ) => {
     try {
-      const payload = {
-        visitorIdOrName,
-        staffIdOrName,
-        title,
-        durationMinutes,
-        difficulty: difficultyLabel,
-        startTime,
-        endTime,
-      };
-      console.log("[AppointmentContext] addAppointment payload:", payload);
+      // Build payload based on domain
+      const payload = isZooDomain
+        ? {
+            visitorIdOrName,
+            staffIdOrName, 
+            roomIdOrName: roomIdOrName || null, 
+            title: "Private Photography Session", //zoo sessions use fixed title
+            durationMinutes,
+            startTime,
+            endTime,
+            isPrivate: 1, //a Zoo's private photography sessions marks visitor as private
+          }
+        : {
+            visitorIdOrName,
+            staffIdOrName,
+            title,
+            durationMinutes,
+            difficulty: difficultyLabel,
+            startTime,
+            endTime,
+            isPrivate: 0, // Hospital visitors are not private
+          };
+      console.log("[AppointmentContext] addAppointment payload:", payload, "isZooDomain:", isZooDomain);
       const response = await axios.post(
         `${SERVER_URL}/api/appointments`,
         payload,

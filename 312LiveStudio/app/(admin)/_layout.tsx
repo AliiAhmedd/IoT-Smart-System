@@ -3,9 +3,12 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Redirect } from 'expo-router';
+import '@/data/config'; 
 
 export default function AdminLayout() {
   const { isAuthenticated, role } = useAuth();
+  const domainName = ((globalThis as { domainName?: string }).domainName || '').toLowerCase();
+  const isZooDomain = domainName === 'zoo';
   const mapCreatorOptions = {
     title: "Map Creator",
     tabBarButton: () => null,
@@ -42,6 +45,9 @@ export default function AdminLayout() {
               break;
             case 'staffWorkingHours':
               iconName = focused ? 'time' : 'time-outline';
+              break;
+            case 'expectedAppointments':
+              iconName = focused ? 'calendar' : 'calendar-outline';
               break;
             default:
               iconName = 'ellipse-outline';
@@ -84,6 +90,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="expectedAppointments"
         options={{
+          title: isZooDomain ? 'Photography Sessions' : 'Expected Appointments',
           href: null,
         }}
       />

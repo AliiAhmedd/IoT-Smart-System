@@ -7,15 +7,16 @@ class AppointmentDAO {
     return await executeQuery(
       `SELECT a.appointmentID, a.visitorID, a.staffID, a.roomID, a.appointmentDate, a.duration, a.appointmentType, a.status,
               a.startTime, a.endTime,
-              v.name as visitorName, s.name as staffName
+              v.name as visitorName, s.name as staffName, r.roomName
        FROM appointments a
        LEFT JOIN visitors v ON a.visitorID = v.visitorID
        LEFT JOIN staff s ON a.staffID = s.staffID
+       LEFT JOIN room r ON a.roomID = r.roomID
        ORDER BY a.appointmentDate DESC`, 
     );
   }
 
-  static async findVisitor(visitorIdOrName) {
+  static async findVisitor(visitorIdOrName, isPrivate = 0) {
     const trimmed = (visitorIdOrName || "").toString().trim();
     if (!trimmed) {
       throw new Error("Visitor ID or name is required");
@@ -32,7 +33,7 @@ class AppointmentDAO {
       return byName;
     }
 
-    return await VisitorDAO.createVisitor({ name: trimmed });
+    return await VisitorDAO.createVisitor({ name: trimmed, isPrivate });
   }
 
   static async ensureStaff() { //makes sure that at least one staff member exists in the database.
@@ -73,28 +74,69 @@ class AppointmentDAO {
     });
   }
 
+  //finds a room/cage by name for zoo sessions - throws error if not found
+  static async findRoom(roomIdOrName) {
+    const trimmed = (roomIdOrName || "").toString().trim();
+    if (!trimmed) {
+      throw new Error("Cage name is required");
+    }
+
+    if (/^\d+$/.test(trimmed)) {
+      const rooms = await executeQuery(
+        `SELECT roomID, roomName FROM room WHERE roomID = ?`,
+        [Number(trimmed)]
+      );
+      if (rooms.length > 0) {
+        return rooms[0];
+      }
+    }
+
+    const byName = await executeQuery(
+      `SELECT roomID, roomName FROM room WHERE LOWER(roomName) = LOWER(?)`,
+      [trimmed]
+    );
+    if (byName.length > 0) {
+      return byName[0];
+    }
+
+    //cage doesn't exist in the map
+    throw new Error(`Cage "${trimmed}" does not exist on the map. Please add it to the map first.`);
+  }
+
   static async createAppointment({
     visitorIdOrName,
     staffIdOrName,
+    roomIdOrName, //for zoo sessions (cage name)
     title,
     durationMinutes,
     startTime,
     endTime,
+    isPrivate = 0, //private attribute is used for zoo sessions only to show that the photography session is private
   }) {
-    const visitor = await this.findVisitor(visitorIdOrName);
-    const staff = await this.findStaff(staffIdOrName);
+    const visitor = await this.findVisitor(visitorIdOrName, isPrivate);
+    
+    let staffId = null;
+    let roomId = null;
+    
+    if (staffIdOrName) {
+      // Both domains use staff for monitoring
+      const staff = await this.findStaff(staffIdOrName);
+      staffId = staff ? staff.staffID : null;
+    }
+    
+    if (roomIdOrName) {
+      const room = await this.findRoom(roomIdOrName);
+      roomId = room ? room.roomID : null;
+    }
 
     const durationValue = Number(durationMinutes);
     const duration = Number.isFinite(durationValue) && durationValue > 0 ? durationValue : 30;
 
-    // Parse startTime - keep as-is (user input), don't convert to ISO
     const startTimeValue = startTime && startTime.trim() ? startTime.trim() : null;
     const endTimeValue = endTime && endTime.trim() ? endTime.trim() : null;
 
-    // appointmentDate is for backwards compatibility, use startTime as primary
     const appointmentDate = startTimeValue || new Date().toISOString();
 
-    // Validate and normalize appointmentType
     const validTypes = ['Low', 'Medium', 'High'];
     let appointmentType = title || 'Medium'; // Default to 'Medium' if no title provided
     
@@ -125,8 +167,8 @@ class AppointmentDAO {
       ,
       [
         visitor.visitorID,
-        staff.staffID,
-        null,
+        staffId,
+        roomId,
         appointmentDate,
         startTimeValue,
         endTimeValue,

@@ -34,15 +34,16 @@ class VisitorDAO {
       name,
       currentRoomID = null,
       medicalCondition = null,
+      isPrivate = 0,
     } = visitorData;
 
     const result = await executeStatement(`
       INSERT INTO visitors (
-        name, currentRoomID, medicalCondition
+        name, currentRoomID, medicalCondition, isPrivate
       )
-      VALUES (?, ?, ?)
+      VALUES (?, ?, ?, ?)
     `, [
-      name, currentRoomID, medicalCondition
+      name, currentRoomID, medicalCondition, isPrivate
     ]);
 
     return await this.getVisitorById(result.lastInsertRowId);
@@ -78,7 +79,14 @@ class VisitorDAO {
 
   static async getActiveVisitors() {
     return await executeQuery(`
-      SELECT * FROM visitors WHERE currentRoomID IS NOT NULL ORDER BY name
+      SELECT 
+        v.*,
+        vl.phoneNumber,
+        vl.checkInTime
+      FROM visitors v
+      LEFT JOIN visitor_logs vl ON v.visitorID = vl.visitorID AND vl.checkOutTime IS NULL
+      WHERE v.currentRoomID IS NOT NULL 
+      ORDER BY v.name
     `);
   }
 

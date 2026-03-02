@@ -12,7 +12,7 @@ import { LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, u
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CageOverviewGrid } from "@/components/CageOverviewGrid";
 export default function Monitor() {
-  const { activeVisitors, getVisitorsByRoom,getActiveVisitors, loadData: loadVisitors } = useVisitors();
+  const { activeVisitors, visitorLogs, getVisitorsByRoom,getActiveVisitors, loadData: loadVisitors } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, mapDetails, loadRooms } = useRooms();
   const [staffRooms, setStaffRooms] = useState<
@@ -303,7 +303,7 @@ export default function Monitor() {
                     <View style={styles.visitorsList}>
                       {roomVisitors.map((visitor) => (
                         <Text key={visitor.id} style={styles.visitorName}>
-                          {visitor.visitorName}
+                          {visitor.name}
                         </Text>
                       ))}
                     </View>
@@ -317,18 +317,18 @@ export default function Monitor() {
         {/* Current Visitors List */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Current Visitors</Text>
-          {getActiveVisitors().length > 0 ? (
-            getActiveVisitors().map((visitor) => {
-              const room = getRoomById(visitor.roomId);
+          {visitorLogs.filter(log => log.checkOutTime === null).length > 0 ? (
+            visitorLogs.filter(log => log.checkOutTime === null).map((log) => {
+              const room = getRoomById(log.roomId);
               return (
-                <View key={visitor.id} style={styles.visitorCard}>
-                  <Text style={styles.visitorName}>{visitor.visitorName}</Text>
-                  <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
+                <View key={log.id} style={styles.visitorCard}>
+                  <Text style={styles.visitorName}>{log.visitorName}</Text>
+                  <Text style={styles.visitorPhone}>{log.phoneNumber}</Text>
                   <Text style={styles.visitorRoom}>
-                    Room {room?.name || visitor.roomId}
+                    Room {room?.name || log.roomId}
                   </Text>
                   <Text style={styles.visitorTime}>
-                    Checked in: {visitor.checkInTime.toLocaleString()}
+                    Checked in: {log.checkInTime instanceof Date ? log.checkInTime.toLocaleString() : log.checkInTime}
                   </Text>
                 </View>
               );
