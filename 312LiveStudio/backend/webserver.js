@@ -353,6 +353,7 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 async function broadcastWebSocketMsg(message){
+  console.log("broadcasting message to all clients: ", message);
       wss.clients.forEach(function each(client) {
         if (client.readyState === WebSocket.OPEN) {
           client.send(JSON.stringify(message));
@@ -362,7 +363,21 @@ async function broadcastWebSocketMsg(message){
 // ------------------------
 // API Endpoints
 // ------------------------
-
+async function logAlarmToDB(type, status, code, meaning, description, roomID, roomName) {
+  try {
+    await AlertLogDAO.logAlert({
+      type: type, // change to alertType if error.
+      status: status,
+      code: code,
+      meaning: meaning,
+      description: description,
+      roomID: Number(roomID) || null,
+      roomName: roomName || null,
+    });
+  } catch (error) {
+    console.error("Failed to persist ALARM log:", error);
+  }
+}
 // Animal Tracking - Escaped
 app.post("/tracking/animal/escaped", async (req, res) => {
   try {    
@@ -381,16 +396,24 @@ app.post("/tracking/animal/escaped", async (req, res) => {
         console.log("No animal found for this room");
         return;
       }
-
-    const { roomName, animalID, animalName } = result[0];
-      console.log("Animal Type for assigned room:", animalName, " in Room: ", roomName);
+    const { assignedRoomName, animalID, animalName} = result[0];
+      console.log("Animal Type for assigned room:", animalName, " in Room: ", assignedRoomName);
+      const currRes = await WardDAO.getWardById(currRoomID); // get currentRoomName
+      const currRoomName = currRes ? currRes.roomName : "Unknown Room";
+      console.log("Current Room Name: ", currRoomName);
       // Broadcast escape event with animal type & current Room to Websocket.
+      const closestStaff = await getClosestStaffToAlarm(currRoomID); // fetch closest staff to new room
       const messageToSend = { 
         type: "ANIMAL_ESCAPED", 
         currRoomID: currRoomID,
         assignedRoomID: assignedRoomID,
-        animalType: animalName // e.g. Elephant
+        animalType: animalName, // e.g. Elephant
+        currentRoomName: currRoomName,
+        closestStaff: closestStaff ? closestStaff : [], // Include closest staff if available
+        //assignedRoomName: assignedRoomName
       };
+      // LOG alarm to DB
+      logAlarmToDB("ANIMAL_ESCAPED", "triggered", "ANIMAL_ESCAPED", "Animal escaped", `Animal ${animalName} escaped from room ${assignedRoomID} to room ${currRoomID}`, currRoomID, currRoomName);
       broadcastWebSocketMsg(messageToSend);
     }
   }
@@ -412,6 +435,27 @@ app.get("/api/debug/wards", async (req, res) => {
   }
 });
 
+app.get('/api/debug/testEscapedAnimal', async (req, res) => {
+  try {
+      const DEBUGcloestStaff = [{staffID:1,name:"Matthew Smith",currentRoomID:6,staffType:"Nurse",distance:2},{staffID:2,name:"Millie Rol",currentRoomID:4,staffType:"Nurse",distance:3},{staffID:3,name:"Chris Ross",currentRoomID:4,staffType:"Nurse",distance:1}]; // DEBUG
+// used for debug testing
+      const messageToSend = { 
+        type: "ANIMAL_ESCAPED", 
+        currRoomID: 23,
+        assignedRoomID: 12,
+        animalType: "Tiger", // e.g. Elephant
+        roomName: "Tiger Enclosure",
+        closestStaff:DEBUGcloestStaff // Include closest staff if available
+      };
+      console.log("Testing Animal Escaped Broadcast with message: ", messageToSend);
+      broadcastWebSocketMsg(messageToSend);
+      res.status(200).json({ message: "Test animal escape broadcast sent" });
+  }
+  catch(error) {
+    console.error("Error in testEscapedAnimal endpoint:", error);
+    res.status(500).json({ error: "Failed to test escaped animal" });
+  }        
+})
 app.post("/api/debug/seed-test-rooms", async (req, res) => {
   try {
     const { branchName, roomsCount } = req.body || {};

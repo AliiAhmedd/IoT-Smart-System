@@ -174,6 +174,31 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
             return updated;
           });
           break;
+        case "ANIMAL_ESCAPED":
+          console.log("Animal Escaped event received:", data);
+          const { currRoomID, assignedRoomID, animalType, roomName:currRoomName,closestStaff } = data;
+          const escapeAlert: LiveAlert = {
+            id: `escape_${currRoomID}_${Date.now()}`,
+            code: "ANIMAL ESCAPED",
+            meaning: "An animal has escaped its enclosure",
+            description: `${animalType} escaped from its Enclosure ${assignedRoomID} and is now in ${currRoomName?currRoomName:currRoomID}`,
+            roomId: String(currRoomID),
+            roomName: currRoomName,
+            timestamp: Date.now(),
+            scope: "global",
+          };
+          const animalAlarm: Alarm = {
+            id: `alarm_${currRoomID}_${Date.now()}`,
+            roomID: String(currRoomID), // current room ID where the animal is now
+            roomName: currRoomName, // new Current Room
+            ts: Date.now(),
+            closestStaff : closestStaff ?? [], // normal - use []
+          };
+          //setActiveAlarm(escapeAlert);
+          setActiveAlarm(animalAlarm);
+
+          setLiveAlerts((prev) => [escapeAlert, ...prev]);
+          break;
         case "ROOM_OCCUPANCY_UPDATE":
           console.log("[SOCKET] Room occupancy update received:", data);
           console.log(`[SOCKET] Room ${data.roomID} (${data.roomName}): ${data.currentOccupancy}/${data.maxOccupancy}`);

@@ -1576,7 +1576,6 @@ export default function AdminDashboard() {
               <Text style={styles.alertTitle}>Configured Animal Types</Text>
               {animalTypes.map((animal) => (
                 <Text key={String(animal.animalID)} style={styles.alertItem}>
-                  {animal.animalID}
                   {animal.name}: {animal.minSafeTemperature}°C to{" "}
                   {animal.maxSafeTemperature}°C
                 </Text>

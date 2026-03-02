@@ -27,7 +27,7 @@ export default function Map() {
 
   const isWide = width >= 1100;
 
-  const [filteredRooms, setFilteredRooms] = useState(rooms);
+  //const [filteredRooms, setFilteredRooms] = useState(rooms);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [roomTemperatures, setRoomTemperatures] = useState<Record<string, number | null>>({});
   const [mapContainerWidth, setMapContainerWidth] = useState<number | null>(null);
@@ -67,10 +67,14 @@ export default function Map() {
     }, [activeBranch]),
   );
 
-  useEffect(() => {
+  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
+/*   useEffect(() => {
     setFilteredRooms(rooms);
-  }, [rooms]);
-
+  }, [rooms]); */
+const filteredRooms = useMemo(() => {
+  if (selectedRoomId === null) return rooms;
+  return rooms.filter(r => r.id === selectedRoomId);
+}, [rooms, selectedRoomId]);
   useEffect(() => {
     let isCancelled = false;
     const pollTemperatures = async () => {
@@ -164,8 +168,8 @@ export default function Map() {
       colors[index] = getHeatmapColor(room?.id);
     }
     return colors;
-  }, [showHeatmap, rooms, getVisitorsByRoom, mapDetails.rows, mapDetails.columns]);
-
+  }, [showHeatmap, rooms, , mapDetails.rows, mapDetails.columns]);
+  // removed getVisitorsByRoom
   const heatmapLegendItems = [
     { label: "No cage", color: "#3b82f6" },
     { label: "Empty (0)", color: "#4caf50" },
@@ -236,9 +240,11 @@ export default function Map() {
                       if (showHeatmap) return;
                       if (rooms.some((room) => room.cells.includes(index))) {
                         const room = rooms.find((item) => item.cells.includes(index));
-                        setFilteredRooms(room ? [room] : []);
+                        setSelectedRoomId(room ? room.id : null);
+                        //setFilteredRooms(room ? [room] : []);
                       } else {
-                        setFilteredRooms(rooms);
+                        //setFilteredRooms(rooms);
+                        setSelectedRoomId(null);
                       }
                     }}
                   />
@@ -264,7 +270,7 @@ export default function Map() {
             <View style={styles.overviewHeaderCard}>
               <View style={styles.overviewHeaderTop}>
                 <Text style={styles.sectionTitle}>Cage Overview</Text>
-                <Pressable style={styles.inlineIconButton} onPress={() => setFilteredRooms(rooms)}>
+                <Pressable style={styles.inlineIconButton} onPress={() => setSelectedRoomId(null) /* setFilteredRooms(rooms) */}> 
                   <Ionicons name="refresh-circle-outline" size={20} color="#15803d" />
                   <Text style={styles.inlineIconText}>Reset Filter</Text>
                 </Pressable>

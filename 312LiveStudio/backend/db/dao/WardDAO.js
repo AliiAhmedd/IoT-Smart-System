@@ -15,6 +15,9 @@ class WardDAO {
   }
 
   static async getWardById(roomID) {
+      if (typeof roomID !== "number") {
+    throw new Error("Invalid roomID");
+  }
     const results = await executeQuery('SELECT * FROM room WHERE roomID = ?', [roomID]);
     return results.length > 0 ? results[0] : null;
   }

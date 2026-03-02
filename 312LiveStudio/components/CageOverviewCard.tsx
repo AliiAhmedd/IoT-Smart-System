@@ -63,9 +63,13 @@ function CageOverviewCardBase({
     <View style={containerStyle}>
       <Text style={[styles.roomName, mode === "list" ? styles.roomNameList : null]}>{room.name}</Text>
 
+    <View style={{ flexDirection:"row", alignItems:"center" }}>
       <Text style={[styles.roomCapacity, mode === "list" ? styles.roomCapacityList : null]}>
-        {currentOccupancy}/{room.maxCapacity}
+        {currentOccupancy}/{room.maxCapacity}   
       </Text>
+      
+    </View>
+    <Text style={styles.visitorStylingType }>Visitors & Staff</Text>
 
       <Text style={[statusStyle, mode === "list" ? styles.roomStatusList : null]}>{statusText}</Text>
 
@@ -120,6 +124,11 @@ const styles = StyleSheet.create({
   roomOccupied: {
     backgroundColor: "#eef8ee",
     borderColor: "#7abd80",
+  },
+  visitorStylingType:{
+    fontSize: 12,
+    color: "#1f2937",
+    marginLeft: 6,
   },
   roomFull: {
     backgroundColor: "#eef8ee",

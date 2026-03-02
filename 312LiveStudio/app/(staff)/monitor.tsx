@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CageOverviewGrid } from "@/components/CageOverviewGrid";
+import axios from "axios";
 export default function Monitor() {
   const { activeVisitors, visitorLogs, getVisitorsByRoom,getActiveVisitors, loadData: loadVisitors } = useVisitors();
   const { signOut, role } = useAuth();
@@ -155,6 +156,8 @@ export default function Monitor() {
             <Text style={styles.signOutText}>Sign Out</Text>
           </Pressable>
         </View>
+        <View>
+        </View>
         {/*Live Alerts */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Live Alerts</Text>
@@ -166,7 +169,7 @@ export default function Monitor() {
             <>
               {liveAlerts.length > 0 && (
                 <View style={styles.alertGroup}>
-                  <Text style={styles.alertGroupTitle}>Patient Alerts</Text>
+                  <Text style={styles.alertGroupTitle}>Alerts</Text>
                   {liveAlerts.map((alert) => (
                     <View key={alert.id} style={styles.alertCard}>
                       <Text style={styles.alertCode}>{alert.code} - Room: {alert.roomName || "Unknown Room"}</Text>
