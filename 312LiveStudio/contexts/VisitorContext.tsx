@@ -20,6 +20,7 @@ interface VisitorContextType {
     phoneNumber: string,
     roomId: number,
     appointmentId?: string,
+    zooKeeperStaffId?: number,
   ) => Promise<void>;
   //checkIn: (name: string, phoneNumber: string, roomId: string) => Promise<void>;
   checkOut: (visitorId: number) => Promise<void>;
@@ -90,8 +91,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       const activeLogsData = logsData.filter((log: any) => log.checkOutTime === null);
       
       setVisitorLogs(logsData);
-      setActiveVisitors(activeLogsData);
-
+      setActiveVisitors(activeData);  // Use visitor data from /api/visitors/active
     } catch (error) {
       console.error("Error loading visitor data:", error);
       //setActiveVisitors([]); Dont need to clear on error.
@@ -125,8 +125,9 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
     phoneNumber: string,
     roomId: number,
     appointmentId?: string,
+    zooKeeperStaffId?: number,
   ) => {
-    console.log("[CHECKIN] CALLED on visitor context with vals: ",name,"Number:",phoneNumber,"roomID:",roomId);
+    console.log("[CHECKIN] CALLED on visitor context with vals: ",name,"Number:",phoneNumber,"roomID:",roomId,"zooKeeperStaffId:",zooKeeperStaffId);
     const externalId = `visitor-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     console.log('Checking in visitor:', {
       externalId,
@@ -134,6 +135,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       phoneNumber,
       roomId,
       appointmentId,
+      zooKeeperStaffId,
     });
     try {
       console.log("Sending check-in to server - num = ",phoneNumber);
@@ -143,6 +145,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         phoneNumber,
         roomId,
         appointmentId,
+        zooKeeperStaffId,
       });
       // Refresh data from backend
       await loadData();

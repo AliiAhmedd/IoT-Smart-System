@@ -1164,7 +1164,7 @@ export default function AdminDashboard() {
                   {log.roomId}
                 </Text>
                 <Text style={styles.activityTime}>
-                  {log.checkInTime.toLocaleString()}
+                  {log.checkInTime instanceof Date ? log.checkInTime.toLocaleString() : log.checkInTime}
                 </Text>
               </View>
             ))
@@ -1178,11 +1178,11 @@ export default function AdminDashboard() {
           {getActiveVisitors().length > 0 ? (
             getActiveVisitors().map((visitor) => (
               <View key={visitor.id} style={styles.visitorItem}>
-                <Text style={styles.visitorName}>{visitor.visitorName}</Text>
+                <Text style={styles.visitorName}>{visitor.name}</Text>
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                 <Text style={styles.visitorRoom}>Cage {visitor.roomId}</Text>
                 <Text style={styles.visitorTime}>
-                  Since {visitor.checkInTime.toLocaleTimeString()}
+                  Since {visitor.checkInTime instanceof Date ? visitor.checkInTime.toLocaleTimeString() : visitor.checkInTime}
                 </Text>
               </View>
             ))

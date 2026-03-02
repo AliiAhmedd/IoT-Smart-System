@@ -44,6 +44,7 @@ interface AppointmentContextType {
     difficultyLabel: string,
     startTime: string,
     endTime: string,
+    roomIdOrName?: string, 
   ) => Promise<void>;
   removeAppointment: (appointmentId: string) => Promise<void>;
   
@@ -69,25 +70,26 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
 
   const addAppointment = async (
     visitorIdOrName: string,
-    staffIdOrName: string, //For hospital: staff name/ID, For zoo: cage name
+    staffIdOrName: string, 
     title: string,
     durationMinutes: string,
     difficultyLabel: string,
     startTime: string,
     endTime: string,
+    roomIdOrName?: string, // Optional: cage name for zoo sessions
   ) => {
     try {
       // Build payload based on domain
       const payload = isZooDomain
         ? {
             visitorIdOrName,
-            roomIdOrName: staffIdOrName, // Zoo: cage name goes to roomIdOrName
+            staffIdOrName, 
+            roomIdOrName: roomIdOrName || null, 
             title: "Private Photography Session", //zoo sessions use fixed title
             durationMinutes,
             startTime,
             endTime,
             isPrivate: 1, //a Zoo's private photography sessions marks visitor as private
-            //no difficulty for zoo domain session entries
           }
         : {
             visitorIdOrName,
