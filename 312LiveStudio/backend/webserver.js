@@ -184,7 +184,7 @@ async function broadcastAlarm(roomID, roomName) {
   console.log("Broadcasting ALARM to all clients on room:", roomID);
   try {
     await AlertLogDAO.logAlert({
-      type: "ALARM",
+      type: "ALARM", // change to alertType if error.
       status: "triggered",
       code: "Patient ALARM",
       meaning: "Patient alarm triggered",
@@ -491,7 +491,7 @@ app.delete("/api/rooms/:roomId", async (req, res) => {
 app.get("/api/testServer", (req, res) => {
   try {
     console.log("Test Server Endpoint Hit");
-    broadcastAlarm(5);
+    broadcastAlarm(5,"B74"); // Example roomID and roomName for testing
     console.log("Sent Alarm Broadcast");
     res.end("Server up!");
   } catch (error) {

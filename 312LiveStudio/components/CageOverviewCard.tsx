@@ -99,12 +99,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   roomCardGrid: {
-    width: "30%",
+    //width: "30%",
+    width: 240,          // ✅ makes them look like proper cards
     minWidth: 120,
     padding: 16,
+    alignSelf:'center',
   },
   roomCardList: {
     width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
     padding: 14,
     borderColor: "#7abd80",
     backgroundColor: "#eef8ee",

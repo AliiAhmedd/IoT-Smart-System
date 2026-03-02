@@ -7,8 +7,8 @@ import { useRooms } from "@/contexts/RoomContext";
 import { useSocket } from "@/contexts/SocketContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CageOverviewGrid } from "@/components/CageOverviewGrid";
 export default function Monitor() {
@@ -18,7 +18,15 @@ export default function Monitor() {
   const [staffRooms, setStaffRooms] = useState<
     Record<number, { roomID: number; roomName: string }>
   >({});
-
+  const [mapContainerWidth, setMapContainerWidth] = useState<number | null>(null);
+  const { width } = useWindowDimensions();
+  const isWide = width >= 1100;
+  const cellSize = useMemo(() => {
+    const cols = mapDetails.columns || 0;
+    if (!mapContainerWidth || cols <= 0) return isWide ? 60 : 44;
+    const size = Math.floor(mapContainerWidth / cols);
+    return Math.max(20, Math.min(isWide ? 62 : 48, size));
+  }, [isWide, mapContainerWidth, mapDetails.columns]);
   const { activeBranch } = useBranch();
   const { getBranchEvents, getGlobalEvents } = useEmergency();
   const [roomTemperatures, setRoomTemperatures] = useState<
@@ -147,37 +155,7 @@ export default function Monitor() {
             <Text style={styles.signOutText}>Sign Out</Text>
           </Pressable>
         </View>
-
-        {/* Read-only Map */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Zoo Map</Text>
-          {mapDetails.rows > 0 && mapDetails.columns > 0 ? (
-            <View style={styles.mapContainer}>
-              <GridMap
-                rows={mapDetails.rows}
-                cols={mapDetails.columns}
-                cellSize={32}
-                saved={new Set(rooms.flatMap((room) => room.cells))}
-                selected={new Set()}
-                onCellPress={() => {}}
-              />
-            </View>
-          ) : (
-            <Text style={styles.emptyText}>
-              No map configured for this branch
-            </Text>
-          )}
-        </View>
-          <CageOverviewGrid
-                  title="Cage Overview"
-                  rooms={rooms}
-                  filteredRooms={rooms}
-                  setFilteredRooms={()=>{}}
-                  roomTemperatures={roomTemperatures}
-                  activeVisitors={activeVisitors}
-                  idLabelPrefix="Cage ID"
-          />
-        {/* Live Alerts */}
+        {/*Live Alerts */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Live Alerts</Text>
           {branchAlerts.length === 0 &&
@@ -191,13 +169,13 @@ export default function Monitor() {
                   <Text style={styles.alertGroupTitle}>Patient Alerts</Text>
                   {liveAlerts.map((alert) => (
                     <View key={alert.id} style={styles.alertCard}>
-                      <Text style={styles.alertCode}>{alert.code}</Text>
+                      <Text style={styles.alertCode}>{alert.code} - Room: {alert.roomName || "Unknown Room"}</Text>
                       <Text style={styles.alertMeaning}>{alert.meaning}</Text>
                       <Text style={styles.alertDescription}>
                         {alert.description}
                       </Text>
                       <Text style={styles.alertMeta}>
-                        Cage: {alert.roomId || "N/A"} •{" "}
+                        Cage: {alert.roomName || "N/A"} •{" "}
                         {new Date(alert.timestamp).toLocaleString()}
                       </Text>
                     </View>
@@ -242,6 +220,43 @@ export default function Monitor() {
             </>
           )}
         </View>
+        {/* Read-only Map */}
+        <View 
+        style={styles.section}
+        //  style={styles.panelCard}
+          onLayout={(event: LayoutChangeEvent) => {
+            setMapContainerWidth(event.nativeEvent.layout.width - 28);
+          }}
+        >
+          <Text style={styles.sectionTitle}>Zoo Map</Text>
+          {mapDetails.rows > 0 && mapDetails.columns > 0 ? (
+            <View style={styles.mapContainer}>
+              <GridMap
+                rows={mapDetails.rows}
+                cols={mapDetails.columns}
+                cellSize={cellSize}
+                saved={new Set(rooms.flatMap((room) => room.cells))}
+                selected={new Set()}
+                onCellPress={() => {}}
+              />
+            </View>
+          ) : (
+            <Text style={styles.emptyText}>
+              No map configured for this branch
+            </Text>
+          )}
+        </View>
+          <CageOverviewGrid
+                  title="Cage Overview"
+                  rooms={rooms}
+                  filteredRooms={rooms}
+                  setFilteredRooms={()=>{}}
+                  roomTemperatures={roomTemperatures}
+                  activeVisitors={activeVisitors}
+                  idLabelPrefix="Cage ID"
+          />
+        {/* Live Alerts */}
+
 
         {/* Cage Status Grid */}
         {/* <View style={styles.section}>
@@ -377,6 +392,13 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
+    panelCard: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 12,
+    padding: 14,
+  },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -431,7 +453,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   mapContainer: {
+    marginTop: 12,
     alignItems: "center",
+    justifyContent: "center",
   },
   alertGroup: {
     marginBottom: 12,

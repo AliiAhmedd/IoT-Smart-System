@@ -34,6 +34,7 @@ type LiveAlert = {
   meaning: string; // Patient alarm triggered
   description: string; // Alarm triggered in Room X
   roomId?: string;
+  roomName?: string;
   timestamp: number;
   scope: "branch" | "global";
 };
@@ -151,10 +152,11 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           }
           const alertItem: LiveAlert = {
             id: alarm.id,
-            code: "Patient ALARM",
-            meaning: "Patient alarm triggered",
+            code: "ALARM",
+            meaning: "Alarm triggered",
             description: `Alarm triggered in ${alarm.roomName || "room"} (${alarm.roomID})`,
             roomId: alarm.roomID,
+            roomName: alarm.roomName,
             timestamp: alarm.ts,
             scope: "global", // change if you want to differentiate
           };

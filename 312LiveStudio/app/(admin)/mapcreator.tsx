@@ -1,3 +1,4 @@
+import { router} from "expo-router";
 import ConfirmModal from '@/components/ConfirmModal';
 import GridMap from '@/components/GridMap';
 import HelpModal from '@/components/HelpModal';
@@ -297,6 +298,10 @@ export default function MapCreator() {
           <Pressable onPress={() => setShowHelp(true)} style={styles.helpButton}>
             <Ionicons name="help-circle-outline" size={20} color="#374151" />
           </Pressable>
+          <Pressable style={styles.topPillActive} onPress={() => router.push("/(admin)/map")}>
+            <Ionicons name="create-outline" size={12} color="#15803d" />
+            <Text style={styles.topPillText}>Edit Map</Text>
+          </Pressable>
           </View>
 {/*           <Pressable style={styles.topPillActive}>
             <Ionicons name="create-outline" size={12} color="#15803d" />
@@ -306,7 +311,7 @@ export default function MapCreator() {
             <Text style={styles.topPillText}>Heat Map</Text>
           </Pressable>
         </View> */}
-        <Text style={styles.topTitle}>Smart Zoo</Text>        
+        {/* <Text style={styles.topTitle}>Smart Zoo</Text>         */}
           <Pressable style={styles.branchChip} onPress={() => setBranchModalVisible(true)}>
           <Text style={styles.branchChipText}>{activeBranch}</Text>
         </Pressable>
@@ -374,10 +379,12 @@ export default function MapCreator() {
               <View style={styles.keyContainer}>
                 <View style={styles.keyItem}>
                   <View style={[styles.keyBox, styles.selected]} />
+                  <Ionicons  name="triangle"/>
                   <Text style={styles.keyLabel}>Selected</Text>
                 </View>
                 <View style={styles.keyItem}>
                   <View style={[styles.keyBox, styles.saved]} />
+                  <Ionicons  name="square"/>
                   <Text style={styles.keyLabel}>Saved</Text>
                 </View>
               </View>
@@ -693,7 +700,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f2f3f5',
   },
   topBar: {
-    flex:1,
+    //flex:1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -887,7 +894,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: '#22c55e',
+    backgroundColor: '#0000ff',
   },
   saved: {
     backgroundColor: '#4ade80',

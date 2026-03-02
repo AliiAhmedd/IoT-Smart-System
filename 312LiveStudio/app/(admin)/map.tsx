@@ -299,7 +299,7 @@ export default function Map() {
                       currentTemp={roomTemperatures[room.id]}
                       visitors={roomVisitors}
                       labelPrefix="Cage ID"
-                      mode="list"
+                      mode="grid"
                     />
                   );
                 })
@@ -500,6 +500,10 @@ const styles = StyleSheet.create({
     color: "#4b5563",
   },
   roomsContent: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignContent: "center",
     padding: 12,
     gap: 12,
   },
