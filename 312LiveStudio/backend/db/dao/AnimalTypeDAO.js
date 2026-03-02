@@ -23,6 +23,20 @@ class AnimalTypeDAO {
     return rows.length ? rows[0] : null;
   }
 
+  static async getAnimalTypeByRoomID(roomID){
+    return await executeQuery(
+      `
+      SELECT
+        r.roomName,
+        a.animalID,
+        a.name AS animalName
+      FROM room AS r
+      JOIN animal_types AS a
+        ON a.animalID = r.animalID
+      WHERE r.roomID = ?;`
+      [roomID], 
+    )
+  }
   static async listAnimalTypes() {
     return await executeQuery(
       `

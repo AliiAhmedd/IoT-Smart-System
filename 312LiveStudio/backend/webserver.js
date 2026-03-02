@@ -352,9 +352,55 @@ server.on("upgrade", (req, socket, head) => {
   });
 });
 
+async function broadcastWebSocketMsg(message){
+      wss.clients.forEach(function each(client) {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify(message));
+        }
+      });
+}
 // ------------------------
 // API Endpoints
 // ------------------------
+
+// Animal Tracking - Escaped
+app.post("/tracking/animal/escaped", async (req, res) => {
+  try {    
+    const { currRoomID,assignedRoomID } = req.body || {};
+    if(currRoomID === undefined || assignedRoomID === undefined) {
+      return res.status(400).json({ error: "currRoomID and assignedRoomID are required" });
+    }
+    if(currRoomID === assignedRoomID) {
+      return res.status(400).json({ error: "currRoomID and assignedRoomID cannot be the same" });
+    }
+    if(currRoomID !=assignedRoomID){
+      console.log("Animal Escaped from Room ID: ", currRoomID, " Assigned to Room ID: ", assignedRoomID);
+      // Fetch the Animal Type from assigned Room ID
+      const result = await AnimalTypeDAO.getAnimalTypeByRoomID(assignedRoomID);
+      if (result.length === 0) {
+        console.log("No animal found for this room");
+        return;
+      }
+
+    const { roomName, animalID, animalName } = result[0];
+      console.log("Animal Type for assigned room:", animalName, " in Room: ", roomName);
+      // Broadcast escape event with animal type & current Room to Websocket.
+      const messageToSend = { 
+        type: "ANIMAL_ESCAPED", 
+        currRoomID: currRoomID,
+        assignedRoomID: assignedRoomID,
+        animalType: animalName // e.g. Elephant
+      };
+      broadcastWebSocketMsg(messageToSend);
+    }
+  }
+  catch (error) {
+    console.error("Error handling animal escape:", error);
+    res.status(500).json({ error: "Failed to handle animal escape" });
+  }
+}
+);
+
 
 // Debug / Test
 app.get("/api/debug/wards", async (req, res) => {
