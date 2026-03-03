@@ -172,6 +172,13 @@ function getSchema() {
       maxTemperature REAL NOT NULL,
       updatedAt DATETIME NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS telegram_settings (
+      id INTEGER PRIMARY KEY CHECK(id = 1),
+      adminChatId TEXT,
+      staffChatId TEXT,
+      monitorChatId TEXT,
+      updatedAt DATETIME NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS workingHoursLog (
       logID INTEGER PRIMARY KEY AUTOINCREMENT,
       staffID INTEGER NOT NULL,
