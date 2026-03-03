@@ -7,6 +7,9 @@ services:
     environment:
       - DB_PATH=/data/hospital.db
       - DB_KEY=${DB_KEY}
+      - TELEGRAM_BOT_TOKEN=8653533331:AAEGYtmMt-pHkJYmxEczFrkRlnT-vgTroSc
+      - ADMIN_CHAT_ID=-5101863912
+      - STAFF_CHAT_ID=-5275456912
     volumes:
       - hospital_db:/data
       - ./backend:/app

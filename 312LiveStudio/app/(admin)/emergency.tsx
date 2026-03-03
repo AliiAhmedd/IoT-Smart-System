@@ -23,6 +23,7 @@ export default function AdminEmergency() {
       code,
       meaning,
       description,
+      action,
       category,
       scope: 'global',
     });
@@ -35,8 +36,9 @@ export default function AdminEmergency() {
       code,
       meaning,
       description,
+      action,
       category: 'medical',
-      scope: 'branch',
+      scope: 'global',
       branchName: activeBranch,
     });
     setCodeFeedback({ title: code, message: action ?? description });

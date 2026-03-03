@@ -19,6 +19,7 @@ const {
   LocationDAO,
   AnalyticsDAO,
   SettingsDAO,
+  TelegramSettingsDAO,
   WorkingHoursDAO,
   BranchDAO,
   PicoSensorDAO,
@@ -29,15 +30,166 @@ const {
 const sensorInfoStore = new Map();
 const temperatureAlertState = new Map();
 
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CHAT_IDS_ENV = {
+  admin: process.env.ADMIN_CHAT_ID || null,
+  staff: process.env.STAFF_CHAT_ID || null,
+};
+let telegramChatIds = {
+  admin: null,
+  staff: null,
+};
+
+function getRoleChatId(role) {
+  return telegramChatIds[role] || TELEGRAM_CHAT_IDS_ENV[role] || null;
+}
+
+function sendTelegramMessage(chatId, text) {
+  if (!TELEGRAM_BOT_TOKEN) {
+    console.warn("[Telegram] Missing TELEGRAM_BOT_TOKEN. Skipping send.");
+    return Promise.resolve(false);
+  }
+  if (!chatId) {
+    console.warn("[Telegram] Missing chatId. Skipping send.");
+    return Promise.resolve(false);
+  }
+
+  const postData = new URLSearchParams({
+    chat_id: chatId,
+    text,
+  }).toString();
+
+  const options = {
+    hostname: "api.telegram.org",
+    port: 443,
+    path: `/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Content-Length": Buffer.byteLength(postData),
+    },
+  };
+
+  return new Promise((resolve) => {
+    const req = https.request(options, (res) => {
+      let raw = "";
+      res.on("data", (chunk) => {
+        raw += chunk;
+      });
+      res.on("end", () => {
+        let parsed = null;
+        try {
+          parsed = raw ? JSON.parse(raw) : null;
+        } catch (error) {
+          parsed = null;
+        }
+        const ok = res.statusCode >= 200 && res.statusCode < 300;
+        resolve(ok);
+      });
+    });
+    req.on("error", (err) => {
+      console.error("[Telegram] Send failed:", err.message);
+      resolve(false);
+    });
+    req.write(postData);
+    req.end();
+  });
+}
+
+function notifyRoles(roles, text) {
+  const chatIds = Array.from(
+    new Set(
+      roles
+        .map((role) => getRoleChatId(role))
+        .filter((chatId) => Boolean(chatId)),
+    ),
+  );
+  if (chatIds.length === 0) {
+    console.warn("[Telegram] No chat IDs configured for roles:", roles);
+    return Promise.resolve([]);
+  }
+  return Promise.all(chatIds.map((chatId) => sendTelegramMessage(chatId, text)));
+}
+
+async function loadTelegramSettings() {
+  try {
+    const settings = await TelegramSettingsDAO.getSettings();
+    telegramChatIds = {
+      admin: settings.adminChatId || null,
+      staff: settings.staffChatId || null,
+    };
+  } catch (error) {
+    console.error("[Telegram] Failed to load settings:", error.message);
+  }
+}
+
+function notifyAlarmTelegram(roomID, roomName) {
+  const text = `ALARM: ${roomName || "Room"} (${roomID}) triggered.`;
+  return notifyRoles(["admin", "staff"], text);
+}
+
+function notifyTemperatureTelegram(payload) {
+  const text = `TEMP ${String(payload.status || "")
+    .toUpperCase()}: ${payload.roomName || "Room"} ${payload.temperature}C (safe ${payload.minSafeTemperature}-${payload.maxSafeTemperature}C).`;
+  return notifyRoles(["staff"], text);
+}
+
+function notifyStaffUpdateTelegram(message) {
+  return notifyRoles(["admin"], message);
+}
+
+function notifyAppointmentTelegram(message) {
+  return notifyRoles(["staff"], message);
+}
+
+function notifyThresholdAlertTelegram(occupancyBreaches, temperatureBreaches) {
+  if (!occupancyBreaches.length && !temperatureBreaches.length) return;
+  const occupancyText = occupancyBreaches.length
+    ? `Occupancy breaches: ${occupancyBreaches
+        .slice(0, 3)
+        .map((b) => `${b.roomName} (${b.occupancyPercent}%)`)
+        .join(", ")}${occupancyBreaches.length > 3 ? "…" : ""}`
+    : null;
+  const temperatureText = temperatureBreaches.length
+    ? `Temperature breaches: ${temperatureBreaches
+        .slice(0, 3)
+        .map((b) => `${b.roomName} (${b.temperature}C)`)
+        .join(", ")}${temperatureBreaches.length > 3 ? "…" : ""}`
+    : null;
+  const message = `THRESHOLD ALERTS${occupancyText ? `\n${occupancyText}` : ""}${
+    temperatureText ? `\n${temperatureText}` : ""
+  }`;
+  notifyRoles(["admin"], message).catch(() => {});
+}
+
+function notifyEmergencyTelegram(event) {
+  const scopeText =
+    event.scope === "branch"
+      ? `Branch: ${event.branchName || "Unknown"}`
+      : "All branches";
+  const roomText = event.roomId ? `Room: ${event.roomId}` : null;
+  const actionText = event.action ? `Action: ${event.action}` : null;
+  const message = `EMERGENCY ${event.code}\n${event.meaning}\n${event.description}${
+    actionText ? `\n${actionText}` : ""
+  }\n${scopeText}${roomText ? ` • ${roomText}` : ""}`;
+  notifyRoles(["admin", "staff"], message).catch(() => {});
+}
+
 const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
 const WAITING_AREA_NAME = "Waiting Area";
 
-initializeDatabase().catch((error) => {
-  console.error("Database initialization failed:", error);
-});
+initializeDatabase()
+  .then(() => loadTelegramSettings())
+  .catch((error) => {
+    console.error("Database initialization failed:", error);
+  });
 console.log("WEB SERVER FILE LOADED");
 
 function formatSqliteDate(date) {
@@ -79,6 +231,14 @@ function getBucketConfig(days, bucket, range) {
     step,
     startIso: formatSqliteDate(start),
   };
+}
+
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function randomInt(min, max) {
+  return Math.floor(randomBetween(min, max + 1));
 }
 
 //const hostname = "127.0.0.1";
@@ -214,9 +374,10 @@ async function broadcastAlarm(roomID, roomName) {
       console.log("Sent ALARM to clients on room:", roomID);
     }
   });
+  notifyAlarmTelegram(roomID, roomName).catch(() => {});
 }
 
-function broadcastStaffInOut(staffID, roomID, action) {
+async function broadcastStaffInOut(staffID, roomID, action) {
   wss.clients.forEach(function each(client) {
     if (client.readyState === WebSocket.OPEN) {
       client.send(
@@ -224,6 +385,16 @@ function broadcastStaffInOut(staffID, roomID, action) {
       );
     }
   });
+
+  try {
+    const staff = await StaffDAO.getStaffById(staffID);
+    const staffName = staff?.name || `Staff ${staffID}`;
+    const roomText = roomID ? ` room ${roomID}` : "";
+    const message = `STAFF ${action}: ${staffName}${roomText}`;
+    await notifyStaffUpdateTelegram(message);
+  } catch (error) {
+    console.error("[Telegram] Staff update lookup failed:", error.message);
+  }
 }
 
 function broadcastTemperatureAlert(payload) {
@@ -288,6 +459,14 @@ async function checkAndBroadcastTemperatureAlert(roomID, temperature) {
     maxSafeTemperature: max,
     timestamp: new Date().toISOString(),
   });
+  notifyTemperatureTelegram({
+    status: breached ? "breach" : "recovered",
+    roomID: Number(room.roomID),
+    roomName: room.roomName,
+    temperature: numericTemp,
+    minSafeTemperature: min,
+    maxSafeTemperature: max,
+  }).catch(() => {});
 
   try {
     await AlertLogDAO.logAlert({
@@ -471,6 +650,90 @@ app.post("/api/debug/clear-test-rooms", async (req, res) => {
   }
 });
 
+app.post("/api/debug/seed-demo-analytics", async (req, res) => {
+  try {
+    const days = Math.min(Math.max(Number(req.body?.days) || 30, 7), 90);
+    const rooms = await executeQuery(
+      `SELECT roomID, roomName, maxOccupancy FROM room ORDER BY roomID`,
+    );
+    if (!rooms.length) {
+      return res.status(400).json({ error: "No rooms found to seed." });
+    }
+
+    const now = new Date();
+    const results = {
+      temperatureLogs: 0,
+      picoLogs: 0,
+      visitorLogs: 0,
+    };
+
+    for (let dayOffset = days - 1; dayOffset >= 0; dayOffset -= 1) {
+      const day = new Date(now);
+      day.setDate(now.getDate() - dayOffset);
+      day.setHours(12, 0, 0, 0);
+
+      for (const room of rooms) {
+        const baseTemp = 20 + (room.roomID % 5);
+        const temp = Number((baseTemp + randomBetween(-2, 3)).toFixed(1));
+        await executeStatement(
+          `INSERT INTO temperature_logs (roomID, temperature, createdAt)
+           VALUES (?, ?, ?)`,
+          [room.roomID, temp, day.toISOString()],
+        );
+        results.temperatureLogs += 1;
+
+        await executeStatement(
+          `INSERT INTO pico_sensor_logs
+            (roomID, humidity, pressure, soundLevel, lightR, lightG, lightB, lightC, createdAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            room.roomID,
+            Number(randomBetween(35, 65).toFixed(1)),
+            Number(randomBetween(980, 1035).toFixed(1)),
+            randomInt(20, 90),
+            randomInt(50, 180),
+            randomInt(50, 180),
+            randomInt(50, 180),
+            randomInt(200, 900),
+            day.toISOString(),
+          ],
+        );
+        results.picoLogs += 1;
+
+        const visits = randomInt(0, Math.max(1, Math.round(room.maxOccupancy / 2)));
+        for (let i = 0; i < visits; i += 1) {
+          const checkIn = new Date(day);
+          checkIn.setHours(9 + randomInt(0, 7), randomInt(0, 59), 0, 0);
+          const durationMinutes = randomInt(20, 120);
+          const checkOut = new Date(checkIn.getTime() + durationMinutes * 60000);
+
+          await executeStatement(
+            `INSERT INTO visitor_logs
+              (externalId, visitorID, name, visitorName, phoneNumber, roomID, checkInTime, checkOutTime, duration)
+             VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              `DEMO_${room.roomID}_${checkIn.getTime()}_${i}`,
+              "Demo Visitor",
+              "Demo Visitor",
+              "0400000000",
+              room.roomID,
+              checkIn.toISOString(),
+              checkOut.toISOString(),
+              durationMinutes,
+            ],
+          );
+          results.visitorLogs += 1;
+        }
+      }
+    }
+
+    return res.json({ success: true, days, rooms: rooms.length, ...results });
+  } catch (error) {
+    console.error("Error seeding demo analytics:", error);
+    return res.status(500).json({ error: "Failed to seed demo analytics" });
+  }
+});
+
 app.delete("/api/rooms/:roomId", async (req, res) => {
   try {
     const roomId = parseInt(req.params.roomId);
@@ -594,6 +857,9 @@ app.post("/api/appointments", async (req, res) => {
     });
 
     console.log("Appointment created:", appointment);
+
+    const appointmentMessage = `APPOINTMENT: ${visitorIdOrName || "Visitor"} at ${startTime} for ${staffIdOrName || roomIdOrName || "staff"}`;
+    notifyAppointmentTelegram(appointmentMessage).catch(() => {});
 
     res.json(appointment);
   } catch (error) {
@@ -1224,6 +1490,11 @@ app.patch("/api/staff/:staffID/type", async (req, res) => {
     const updated = await StaffDAO.updateStaffType(staffID, staffType); // call DAO to update DB
     if (!updated) return res.status(404).json({ error: "STAFF_NOT_FOUND" });
 
+    const staff = await StaffDAO.getStaffById(staffID);
+    const staffName = staff?.name || `Staff ${staffID}`;
+    const message = `STAFF UPDATE: ${staffName} type set to ${staffType}`;
+    notifyStaffUpdateTelegram(message).catch(() => {});
+
     return res.json({ updated: true, staffID, staffType });
   } catch (err) {
     console.error("PATCH /api/staff/:staffID/type failed:", err);
@@ -1614,10 +1885,126 @@ app.get("/api/settings/thresholds", async (req, res) => {
       SettingsDAO.getOccupancyBreaches(thresholds.occupancyPercent),
       SettingsDAO.getTemperatureBreaches(thresholds.maxTemperature),
     ]);
+    notifyThresholdAlertTelegram(occupancyBreaches, temperatureBreaches);
     res.json({ thresholds, occupancyBreaches, temperatureBreaches });
   } catch (error) {
     console.error("Error fetching thresholds:", error);
     res.status(500).json({ error: "Failed to fetch thresholds" });
+  }
+});
+
+// Telegram settings
+app.get("/api/settings/telegram", async (req, res) => {
+  try {
+    const settings = await TelegramSettingsDAO.getSettings();
+    const effective = {
+      adminChatId: settings.adminChatId || TELEGRAM_CHAT_IDS_ENV.admin || null,
+      staffChatId: settings.staffChatId || TELEGRAM_CHAT_IDS_ENV.staff || null,
+    };
+    res.json({ settings: effective });
+  } catch (error) {
+    console.error("Error fetching telegram settings:", error);
+    res.status(500).json({ error: "Failed to fetch telegram settings" });
+  }
+});
+
+app.post("/api/settings/telegram", async (req, res) => {
+  try {
+    const normalize = (value) =>
+      typeof value === "string" ? value.trim() : "";
+
+    const adminChatId = normalize(req.body?.adminChatId) || null;
+    const staffChatId = normalize(req.body?.staffChatId) || null;
+
+    const settings = await TelegramSettingsDAO.updateSettings({
+      adminChatId,
+      staffChatId,
+    });
+
+    telegramChatIds = {
+      admin: settings.adminChatId || null,
+      staff: settings.staffChatId || null,
+    };
+
+    res.json({ settings });
+  } catch (error) {
+    console.error("Error updating telegram settings:", error);
+    res.status(500).json({ error: "Failed to update telegram settings" });
+  }
+});
+
+app.post("/api/settings/telegram/test", async (req, res) => {
+  try {
+    const adminMessage = "TELEGRAM TEST: Admin channel is configured.";
+    const staffMessage = "TELEGRAM TEST: Staff channel is configured.";
+    const [adminResult, staffResult] = await Promise.all([
+      notifyRoles(["admin"], adminMessage),
+      notifyRoles(["staff"], staffMessage),
+    ]);
+    res.json({ success: true, adminResult, staffResult });
+  } catch (error) {
+    console.error("Error sending telegram test:", error);
+    res.status(500).json({ error: "Failed to send telegram test" });
+  }
+});
+
+app.post("/api/telegram/admin-message", async (req, res) => {
+  try {
+    const messageRaw =
+      typeof req.body?.message === "string" ? req.body.message : "";
+    const trimmed = messageRaw.trim();
+    if (!trimmed) {
+      return res.status(400).json({ error: "Message is required" });
+    }
+    if (trimmed.length > 500) {
+      return res.status(400).json({ error: "Message is too long (max 500)" });
+    }
+
+    const recipientsRaw = Array.isArray(req.body?.recipients)
+      ? req.body.recipients
+      : [];
+    const recipients = recipientsRaw
+      .filter((role) => role === "admin" || role === "staff")
+      .filter((value, index, arr) => arr.indexOf(value) === index);
+    if (!recipients.length) {
+      return res.status(400).json({ error: "Recipients are required" });
+    }
+
+    await notifyRoles(recipients, `ADMIN MESSAGE: ${trimmed}`);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Error sending admin message:", error);
+    return res.status(500).json({ error: "Failed to send admin message" });
+  }
+});
+
+app.post("/api/emergency/alert", async (req, res) => {
+  try {
+    const {
+      code,
+      meaning,
+      description,
+      action,
+      scope,
+      branchName,
+      roomId,
+    } = req.body || {};
+    if (!code || !meaning || !description || !scope) {
+      return res.status(400).json({ error: "code, meaning, description, scope are required" });
+    }
+    notifyEmergencyTelegram({
+      code,
+      meaning,
+      description,
+      action,
+      scope,
+      branchName,
+      roomId,
+    });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Error sending emergency alert:", error);
+    return res.status(500).json({ error: "Failed to send emergency alert" });
   }
 });
 

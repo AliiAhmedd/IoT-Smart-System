@@ -13,6 +13,7 @@ const BranchDAO = require('./BranchDAO');
 const PicoSensorDAO = require('./PicoSensorDAO');
 const AnimalTypeDAO = require('./AnimalTypeDAO');
 const AlertLogDAO = require('./AlertLogDAO');
+const TelegramSettingsDAO = require('./TelegramSettingsDAO');
 
 module.exports = {
   MapDAO,
@@ -28,5 +29,6 @@ module.exports = {
   BranchDAO,
   PicoSensorDAO,
   AnimalTypeDAO,
-  AlertLogDAO
+  AlertLogDAO,
+  TelegramSettingsDAO
 };

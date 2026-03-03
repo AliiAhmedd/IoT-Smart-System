@@ -9,6 +9,7 @@ export interface EmergencyEvent {
   code: string;
   meaning: string;
   description: string;
+  action?: string;
   category: EmergencyCategory;
   scope: EmergencyScope;
   branchName?: string;
@@ -164,6 +165,19 @@ export function EmergencyProvider({ children }: { children: ReactNode }) {
       timestamp: Date.now(),
     };
     setEvents((prev) => [newEvent, ...prev]);
+    fetch(`${SERVER_URL}/api/emergency/alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: newEvent.code,
+        meaning: newEvent.meaning,
+        description: newEvent.description,
+        action: newEvent.action,
+        scope: newEvent.scope,
+        branchName: newEvent.branchName,
+        roomId: newEvent.roomId,
+      }),
+    }).catch(() => {});
   };
 
   const getBranchEvents = (branchName: string) =>

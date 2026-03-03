@@ -1,4 +1,4 @@
-const IP = "10.32.46.223:3000";
+const IP = "192.168.1.124:3000";
 const LOCAL_IP = `http://${IP}`;
 // 172.20.10.2 - harvey phone hotspot
 // For testing purposes only (until Eddie commits the domain button on the log-in page)

@@ -36,8 +36,9 @@ export default function StaffEmergency() {
       code,
       meaning,
       description,
+      action,
       category: 'medical',
-      scope: 'branch',
+      scope: 'global',
       branchName: activeBranch,
       roomId: selectedRoom.name,
     });
@@ -55,6 +56,7 @@ export default function StaffEmergency() {
       code,
       meaning,
       description,
+      action,
       category,
       scope: 'global',
     });
