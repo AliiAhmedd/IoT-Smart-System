@@ -334,20 +334,20 @@ export default function MapCreator() {
               <View style={styles.inputRow}>
                 <TextInput
                   style={styles.gridInput}
-                  placeholder="Rows"
+                  placeholder="Enter Rows"
                   keyboardType="numeric"
                   value={rows}
                   onChangeText={setDraftRows}
-                  editable={!hasExistingMap}
+                  //editable={!hasExistingMap}
                   defaultValue={rows}
                 />
                 <TextInput
                   style={styles.gridInput}
-                  placeholder="Columns"
+                  placeholder="Enter Columns"
                   keyboardType="numeric"
                   value={cols}
                   onChangeText={setDraftCols}
-                  editable={!hasExistingMap}
+                  //editable={!hasExistingMap}
                   defaultValue={cols}
                 />
               </View>
