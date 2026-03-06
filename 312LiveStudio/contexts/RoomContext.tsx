@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import React, {
   createContext,
   ReactNode,
@@ -10,9 +10,6 @@ import React, {
 } from "react";
 import { Platform } from "react-native";
 import { useBranch } from "./BranchContext";
-
-
-
 
 export interface Room {
   id: number;
@@ -120,7 +117,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     try {
       console.log("[RoomContext] Saving rooms:", updatedRooms);
       await AsyncStorage.setItem(getRoomsKey(), JSON.stringify(updatedRooms));
-      
+
       setRooms(updatedRooms);
     } catch (error) {
       console.error("Error saving rooms:", error);
@@ -133,7 +130,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       console.log("[RoomContext] SERVER_URL:", SERVER_URL);
       console.log("[RoomContext] activeBranch:", activeBranch);
       console.log("[RoomContext] Saving map layout to server:", layout);
-      
+
       await AsyncStorage.setItem(getRoomsKey(), JSON.stringify(layout.rooms));
       setRooms(layout.rooms);
       setMapDetails({ rows: layout.rows, columns: layout.columns });
@@ -146,16 +143,22 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         rooms: layout.rooms,
       };
 
-      console.log("[RoomContext] saveMap request payload:", JSON.stringify(payload, null, 2));
-      console.log("[RoomContext] Making POST request to:", SERVER_URL + "/api/saveMapLayout");
-      
+      console.log(
+        "[RoomContext] saveMap request payload:",
+        JSON.stringify(payload, null, 2),
+      );
+      console.log(
+        "[RoomContext] Making POST request to:",
+        SERVER_URL + "/api/saveMapLayout",
+      );
+
       const response = await axios.post(
         SERVER_URL + "/api/saveMapLayout",
         payload,
       );
 
       console.log("[RoomContext] Map saved successfully:", response.data);
-      
+
       // Reload rooms from server after save (same as appointments do)
       await loadRooms();
       console.log("[RoomContext] Rooms reloaded after save");
@@ -168,7 +171,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         console.error("[RoomContext] Response status:", error.response.status);
       }
       if (error.request) {
-        console.error("[RoomContext] Request was made but no response:", error.request);
+        console.error(
+          "[RoomContext] Request was made but no response:",
+          error.request,
+        );
       }
       // Re-throw the error so the button handler can catch it
       throw error;
@@ -182,7 +188,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     animalTypeId: number | null = null,
   ) => {
     const newRoom: Room = {
-      id:0,
+      id: 0,
       name,
       maxCapacity,
       cells: cells,
@@ -194,7 +200,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   const removeRoom = async (roomId: number) => {
     const updated = rooms.filter((r) => r.id !== roomId);
-    console.log("[RoomContext] Removing room:", roomId, "Updated rooms:", updated);
+    console.log(
+      "[RoomContext] Removing room:",
+      roomId,
+      "Updated rooms:",
+      updated,
+    );
     //remove from DB
     try {
       const response = await axios.post(SERVER_URL + "/api/removeRoom", {
@@ -202,10 +213,19 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       });
       console.log("[RoomContext] Removed from DB:", response.data);
     } catch (error: any) {
-      console.error("[RoomContext] Error removing room:", error?.message || error);
+      console.error(
+        "[RoomContext] Error removing room:",
+        error?.message || error,
+      );
       if (error.response) {
-        console.error("[RoomContext] Remove room response:", error.response.data);
-        console.error("[RoomContext] Remove room status:", error.response.status);
+        console.error(
+          "[RoomContext] Remove room response:",
+          error.response.data,
+        );
+        console.error(
+          "[RoomContext] Remove room status:",
+          error.response.status,
+        );
       }
     }
     await saveRooms(updated);
@@ -227,12 +247,28 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   };
 
   const updateRoomOccupancy = (roomId: number, currentOccupancy: number) => {
-    console.log(`[RoomContext] Updating room ${roomId} occupancy to ${currentOccupancy}`);
-    console.log(`[RoomContext] Current rooms before update:`, rooms.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy })));
+    console.log(
+      `[RoomContext] Updating room ${roomId} occupancy to ${currentOccupancy}`,
+    );
+    console.log(
+      `[RoomContext] Current rooms before update:`,
+      rooms.map((r) => ({
+        id: r.id,
+        name: r.name,
+        occupancy: r.currentOccupancy,
+      })),
+    );
     const updated = rooms.map((r) =>
       r.id === roomId ? { ...r, currentOccupancy } : r,
     );
-    console.log(`[RoomContext] Updated rooms:`, updated.map(r => ({ id: r.id, name: r.name, occupancy: r.currentOccupancy })));
+    console.log(
+      `[RoomContext] Updated rooms:`,
+      updated.map((r) => ({
+        id: r.id,
+        name: r.name,
+        occupancy: r.currentOccupancy,
+      })),
+    );
     setRooms(updated);
     console.log(`[RoomContext] Room state updated`);
   };

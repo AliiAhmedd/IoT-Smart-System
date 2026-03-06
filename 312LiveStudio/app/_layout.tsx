@@ -9,6 +9,7 @@ import { VisitorProvider } from "@/contexts/VisitorContext";
 import { WorkingHoursProvider } from "@/contexts/WorkingHoursContext";
 import { Stack } from "expo-router";
 import type { ReactNode } from "react";
+import { DomainProvider } from "@/contexts/DomainContext";
 
 type DebugStackMarkerProps = {
   id: string;
@@ -21,7 +22,6 @@ function DebugStackMarker({ id, children }: DebugStackMarkerProps) {
   // #endregion agent log
   //return <>{children}</>;
 }
-
 
 export default function RootLayout() {
   // #region agent log
@@ -47,16 +47,17 @@ export default function RootLayout() {
   } */
 
   return (
-    <StaffProvider>
-      <AuthProvider>
-        <BranchProvider>
-          <EmergencyProvider>
-            <RoomProvider>
-              <SocketProvider>
-                <AppointmentProvider>
-                  <VisitorProvider>
-                    <WorkingHoursProvider>
-                      {/* <DebugStackMarker id="root-stack-1"> */}
+    <DomainProvider>
+      <StaffProvider>
+        <AuthProvider>
+          <BranchProvider>
+            <EmergencyProvider>
+              <RoomProvider>
+                <SocketProvider>
+                  <AppointmentProvider>
+                    <VisitorProvider>
+                      <WorkingHoursProvider>
+                        {/* <DebugStackMarker id="root-stack-1"> */}
                         <Stack screenOptions={{ headerShown: false }}>
                           <Stack.Screen name="index" />
                           <Stack.Screen name="(auth)/signin" />
@@ -64,12 +65,12 @@ export default function RootLayout() {
                           <Stack.Screen name="(staff)" />
                           <Stack.Screen name="(tabs)" />
                         </Stack>
-                      {/* </DebugStackMarker> */}
-                    </WorkingHoursProvider>
-                  </VisitorProvider>
-                </AppointmentProvider>
-              </SocketProvider>
-{/*               <VisitorProvider>
+                        {/* </DebugStackMarker> */}
+                      </WorkingHoursProvider>
+                    </VisitorProvider>
+                  </AppointmentProvider>
+                </SocketProvider>
+                {/*               <VisitorProvider>
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="index" />
                   <Stack.Screen name="(auth)/signin" />
@@ -78,10 +79,11 @@ export default function RootLayout() {
                   <Stack.Screen name="(tabs)" />
                 </Stack>
               </VisitorProvider> */}
-            </RoomProvider>
-          </EmergencyProvider>
-        </BranchProvider>
-      </AuthProvider>
-    </StaffProvider>
+              </RoomProvider>
+            </EmergencyProvider>
+          </BranchProvider>
+        </AuthProvider>
+      </StaffProvider>
+    </DomainProvider>
   );
 }

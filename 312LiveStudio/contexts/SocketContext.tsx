@@ -1,6 +1,7 @@
 import AlarmPopup from "@/components/AlarmPopup";
+import BatteryPopup from "@/components/BatteryPopup";
 import ConfirmModal from "@/components/ConfirmModal";
-import { SERVER_URL,SERVER_IP } from "@/data/config";
+import { SERVER_URL, SERVER_IP } from "@/data/config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, {
   createContext,
@@ -19,15 +20,15 @@ type Alarm = {
   roomID: string;
   roomName: string;
   ts: number;
-  closestStaff : ClosestStaff[]; 
+  closestStaff: ClosestStaff[];
 };
 type ClosestStaff = {
-  staffID:number;
-  name:string;
-  currentRoomID:number;
-  staffType:string;
-  distance:number;
-}
+  staffID: number;
+  name: string;
+  currentRoomID: number;
+  staffType: string;
+  distance: number;
+};
 type LiveAlert = {
   id: string;
   code: string; // PATIENT ALARM
@@ -42,7 +43,9 @@ type SocketContextValue = {
   activeAlarm: Alarm | null;
   liveAlerts: LiveAlert[];
   lastAlarmRoomID: string | null;
+  activeBatteryAlert: LiveAlert | null; //
   acknowledgeAlarm: () => void;
+  acknowledgeBatteryAlert: () => void;
   send: (message: any) => void;
   staffLocations: Record<string, StaffLocation>; // new
 };
@@ -55,19 +58,13 @@ type StaffLocation = {
 
 const ACKNOWLEDGED_ALERTS_KEY = "@acknowledged_alerts_v2";
 
-
-
 async function readAcknowledgedAlarms() {
-
-
   const raw = await AsyncStorage.getItem(ACKNOWLEDGED_ALERTS_KEY);
   return raw ? JSON.parse(raw) : [];
 }
 
 async function writeAcknowledgedAlarms(keys: string[]) {
   const serialized = JSON.stringify(keys.slice(-300));
-
-
 
   await AsyncStorage.setItem(ACKNOWLEDGED_ALERTS_KEY, serialized);
 }
@@ -83,7 +80,8 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
   >({});
   const { updateRoomOccupancy } = useRooms();
   const acknowledgedAlarmKeysRef = useRef<Set<string>>(new Set());
-
+  const [activeBatteryAlert, setActiveBatteryAlert] =
+    useState<LiveAlert | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -102,6 +100,10 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
       isMounted = false;
     };
   }, []);
+
+  const acknowledgeBatteryAlert = () => {
+    setActiveBatteryAlert(null);
+  };
 
   const acknowledgeAlarm = () => {
     setActiveAlarm(null);
@@ -130,11 +132,11 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
     };
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      console.log("[SOCKET] Received message:", data);  
+      console.log("[SOCKET] Received message:", data);
       switch (data.type) {
         case "ALARM":
           console.log(`Alarm received: ${data.roomID}`);
-          console.log("Closest Staff: ",data.closestStaff);
+          console.log("Closest Staff: ", data.closestStaff);
           const AlarmroomID = String(data.roomID ?? data.payload?.roomID ?? "");
           //const ackKey = `ALARM:${AlarmroomID}`;
           const ackKey = `ALARM:${AlarmroomID}:${data.ts ?? Date.now()}`;
@@ -143,7 +145,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
             roomID: AlarmroomID,
             roomName: data.roomName,
             ts: Date.now(),
-            closestStaff :data.closestStaff ?? [],
+            closestStaff: data.closestStaff ?? [],
           };
           setLastAlarmRoomID(AlarmroomID);
           if (!acknowledgedAlarmKeysRef.current.has(ackKey)) {
@@ -201,9 +203,13 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           break;
         case "ROOM_OCCUPANCY_UPDATE":
           console.log("[SOCKET] Room occupancy update received:", data);
-          console.log(`[SOCKET] Room ${data.roomID} (${data.roomName}): ${data.currentOccupancy}/${data.maxOccupancy}`);
+          console.log(
+            `[SOCKET] Room ${data.roomID} (${data.roomName}): ${data.currentOccupancy}/${data.maxOccupancy}`,
+          );
           // Update occupancy in RoomContext
-          console.log(`[SOCKET] Calling updateRoomOccupancy(${data.roomID}, ${data.currentOccupancy})`);
+          console.log(
+            `[SOCKET] Calling updateRoomOccupancy(${data.roomID}, ${data.currentOccupancy})`,
+          );
           updateRoomOccupancy(data.roomID, data.currentOccupancy);
           console.log(`[SOCKET] updateRoomOccupancy called successfully`);
           break;
@@ -224,11 +230,29 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
           break;
         }
+        case "BATTERY_ALERT": {
+          const alertTs = Date.now();
+
+          const alertItem: LiveAlert = {
+            id: `battery_${data.roomID}_${alertTs}`,
+            code: "Battery Alert",
+            meaning: "Sensor battery depleted",
+            description: `${data.roomName || "Room"} (${data.roomID}) - ${
+              data.sensorName || "Sensor"
+            } battery has died${data.batteryLevel !== undefined ? ` (${data.batteryLevel}%)` : ""}`,
+            roomId: String(data.roomID ?? ""),
+            timestamp: alertTs,
+            scope: "global",
+          };
+
+          setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
+          setActiveBatteryAlert(alertItem);
+          break;
+        }
         default:
           console.warn("Unknown msg type received ", data);
           break;
       }
-
     };
     ws.onclose = () => {
       console.log("Socket closed");
@@ -258,12 +282,15 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
         activeAlarm,
         lastAlarmRoomID,
         liveAlerts,
+        activeBatteryAlert,
         acknowledgeAlarm,
+        acknowledgeBatteryAlert,
         staffLocations,
       }}
     >
       {children}
       <AlarmPopup />
+      <BatteryPopup />
       <ConfirmModal
         visible={showPopup}
         title="Connection Lost"

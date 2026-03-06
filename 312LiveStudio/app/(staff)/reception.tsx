@@ -21,12 +21,13 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { useDomain } from "@/contexts/DomainContext";
 
 export default function Reception() {
   const { checkIn, checkOut, activeVisitors, visitorLogs, loadData } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, loadRooms } = useRooms();
+  const { domain, theme } = useDomain();
   const { appointments, getAppointmentById } = useAppointments();
   const { refreshWorkingHours } = useWorkingHours();
   const { activeBranch } = useBranch();
@@ -44,7 +45,8 @@ export default function Reception() {
     null,
   );
   const [roomDropdownVisible, setRoomDropdownVisible] = useState(false);
-  const [appointmentDropdownVisible, setAppointmentDropdownVisible] = useState(false);
+  const [appointmentDropdownVisible, setAppointmentDropdownVisible] =
+    useState(false);
 
   React.useEffect(() => { //this is needed to load staff for zoo keeper lookup
     if (isZooDomain) {
@@ -225,7 +227,12 @@ export default function Reception() {
     }
 
     try {
-      await checkIn(visitorName.trim(), phoneNumber.trim(), selectedRoom.id, appointmentId || undefined);
+      await checkIn(
+        visitorName.trim(),
+        phoneNumber.trim(),
+        selectedRoom.id,
+        appointmentId || undefined,
+      );
       await loadData();
       await refreshWorkingHours();
       await loadRooms();
@@ -381,7 +388,9 @@ export default function Reception() {
             onPress={() => setAppointmentDropdownVisible(true)}
           >
             <Text
-              style={appointmentId ? styles.dropdownText : styles.dropdownPlaceholder}
+              style={
+                appointmentId ? styles.dropdownText : styles.dropdownPlaceholder
+              }
             >
               {appointmentId ? (() => {
                 const selectedAppointment = getAppointmentById(appointmentId);
@@ -399,11 +408,17 @@ export default function Reception() {
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
-          <Pressable style={styles.checkInButton} onPress={handleCheckIn}>
+          <Pressable
+            style={[styles.checkInButton, { backgroundColor: theme.primary }]}
+            onPress={handleCheckIn}
+          >
             <Text style={styles.buttonText}>Check In</Text>
           </Pressable>
           <Pressable
-            style={styles.saveToServerButton}
+            style={[
+              styles.saveToServerButton,
+              { backgroundColor: theme.primary },
+            ]}
             onPress={async () => {
               try {
                 console.log("Saving visitors to server");
@@ -426,7 +441,7 @@ export default function Reception() {
                   "Success",
                   `${response.data.synced} visitors saved to database for ${activeBranch}`,
                 );
-                
+
                 // Reload visitor data after save (same pattern as map layout)
                 await loadData();
               } catch (error) {
@@ -450,7 +465,9 @@ export default function Reception() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>{isZooDomain ? "Select Cage" : "Select Room"}</Text>
+              <Text style={styles.modalTitle}>
+                {isZooDomain ? "Select Cage" : "Select Room"}
+              </Text>
               <FlatList
                 data={availableRooms}
                 keyExtractor={(item) => item.id.toString()}
@@ -602,18 +619,26 @@ export default function Reception() {
 
         {/* Cage Availability */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Cage Availability</Text>
+          <Text style={styles.sectionTitle}>
+            {domain == "hospital" ? "Ward Availability" : "Cage Availability"}
+          </Text>
           <View style={styles.roomStats}>
             <View style={styles.roomStat}>
-              <Text style={styles.roomStatValue}>{occupiedRooms.size}</Text>
+              <Text style={[styles.roomStatValue, { color: theme.primary }]}>
+                {occupiedRooms.size}
+              </Text>
               <Text style={styles.roomStatLabel}>Occupied</Text>
             </View>
             <View style={styles.roomStat}>
-              <Text style={styles.roomStatValue}>{availableRooms.length}</Text>
+              <Text style={[styles.roomStatValue, { color: theme.primary }]}>
+                {availableRooms.length}
+              </Text>
               <Text style={styles.roomStatLabel}>Available</Text>
             </View>
             <View style={styles.roomStat}>
-              <Text style={styles.roomStatValue}>{rooms.length}</Text>
+              <Text style={[styles.roomStatValue, { color: theme.primary }]}>
+                {rooms.length}
+              </Text>
               <Text style={styles.roomStatLabel}>Total Cages</Text>
             </View>
           </View>
