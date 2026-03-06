@@ -1,5 +1,5 @@
 import axios from "axios";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import React, {
   createContext,
   ReactNode,
@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import { useBranch } from "./BranchContext";
 import { Platform } from "react-native";
-
+import { useDomain } from "./DomainContext";
 
 console.log(
   "[AppointmentContext] SERVER_URL:",
@@ -46,19 +46,24 @@ interface AppointmentContextType {
     endTime: string,
   ) => Promise<void>;
   removeAppointment: (appointmentId: string) => Promise<void>;
-  
+
   getAppointmentById: (appointmentId: string) => Appointment | undefined;
 }
 
-const AppointmentContext = createContext<AppointmentContextType | undefined>(undefined);
+const AppointmentContext = createContext<AppointmentContextType | undefined>(
+  undefined,
+);
 
 export function AppointmentProvider({ children }: { children: ReactNode }) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const { domain, theme } = useDomain();
   const { activeBranch } = useBranch();
-  
+
   //Check domain for zoo-specific behavior
-  const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase();
-  const isZooDomain = domainName === "zoo";
+  const domainName = (
+    (globalThis as { domainName?: string }).domainName || ""
+  ).toLowerCase();
+  const isZooDomain = domain === "zoo";
 
   useEffect(() => {
     loadAppointments();
@@ -99,18 +104,35 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
             endTime,
             isPrivate: 0, // Hospital visitors are not private
           };
-      console.log("[AppointmentContext] addAppointment payload:", payload, "isZooDomain:", isZooDomain);
+      console.log(
+        "[AppointmentContext] addAppointment payload:",
+        payload,
+        "isZooDomain:",
+        isZooDomain,
+      );
       const response = await axios.post(
         `${SERVER_URL}/api/appointments`,
         payload,
       );
-      console.log("[AppointmentContext] addAppointment response:", response.data);
+      console.log(
+        "[AppointmentContext] addAppointment response:",
+        response.data,
+      );
       await loadAppointments();
     } catch (error: any) {
-      console.error("[AppointmentContext] Failed to add appointment:", error?.message || error);
+      console.error(
+        "[AppointmentContext] Failed to add appointment:",
+        error?.message || error,
+      );
       if (error?.response) {
-        console.error("[AppointmentContext] Response error:", error.response.data);
-        console.error("[AppointmentContext] Response status:", error.response.status);
+        console.error(
+          "[AppointmentContext] Response error:",
+          error.response.data,
+        );
+        console.error(
+          "[AppointmentContext] Response status:",
+          error.response.status,
+        );
       }
       throw error;
     }
@@ -122,13 +144,25 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
       const response = await axios.delete(
         `${SERVER_URL}/api/appointments/${appointmentId}`,
       );
-      console.log("[AppointmentContext] removeAppointment response:", response.data);
+      console.log(
+        "[AppointmentContext] removeAppointment response:",
+        response.data,
+      );
       await loadAppointments();
     } catch (error: any) {
-      console.error("[AppointmentContext] Failed to remove appointment:", error?.message || error);
+      console.error(
+        "[AppointmentContext] Failed to remove appointment:",
+        error?.message || error,
+      );
       if (error?.response) {
-        console.error("[AppointmentContext] Response error:", error.response.data);
-        console.error("[AppointmentContext] Response status:", error.response.status);
+        console.error(
+          "[AppointmentContext] Response error:",
+          error.response.data,
+        );
+        console.error(
+          "[AppointmentContext] Response status:",
+          error.response.status,
+        );
       }
       throw error;
     }
@@ -136,10 +170,16 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
 
   const loadAppointments = async () => {
     try {
-      console.log("[AppointmentContext] loadAppointments from:", `${SERVER_URL}/api/appointments`);
+      console.log(
+        "[AppointmentContext] loadAppointments from:",
+        `${SERVER_URL}/api/appointments`,
+      );
       const response = await axios.get(`${SERVER_URL}/api/appointments`);
       const list = Array.isArray(response.data) ? response.data : [];
-      console.log("[AppointmentContext] Loaded appointments from server:", list);
+      console.log(
+        "[AppointmentContext] Loaded appointments from server:",
+        list,
+      );
       setAppointments(
         list.map((item) => ({
           id: String(item.appointmentID ?? item.id),
@@ -156,12 +196,25 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
           endTime: item.endTime ?? undefined,
         })),
       );
-      console.log("[AppointmentContext] Mapped appointments:", list.length, "items");
+      console.log(
+        "[AppointmentContext] Mapped appointments:",
+        list.length,
+        "items",
+      );
     } catch (error: any) {
-      console.error("[AppointmentContext] Failed to load appointments:", error?.message || error);
+      console.error(
+        "[AppointmentContext] Failed to load appointments:",
+        error?.message || error,
+      );
       if (error?.response) {
-        console.error("[AppointmentContext] Response error:", error.response.data);
-        console.error("[AppointmentContext] Response status:", error.response.status);
+        console.error(
+          "[AppointmentContext] Response error:",
+          error.response.data,
+        );
+        console.error(
+          "[AppointmentContext] Response status:",
+          error.response.status,
+        );
       }
       setAppointments([]);
     }
@@ -182,11 +235,14 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
 }
 
 export function useAppointments() {
-    const context = useContext(AppointmentContext);
-    if (context === undefined) {
-        throw new Error("useAppointments must be used within an AppointmentProvider");
-    }
-    return context;
+  const context = useContext(AppointmentContext);
+  if (context === undefined) {
+    throw new Error(
+      "useAppointments must be used within an AppointmentProvider",
+    );
+  }
+  return context;
 }
 
 export default AppointmentProvider;
+
