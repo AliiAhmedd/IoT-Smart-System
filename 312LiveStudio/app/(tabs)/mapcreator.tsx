@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import GridMap from "../../components/GridMap";
 import Ionicons from "@expo/vector-icons/build/Ionicons";
 import { useDomain } from "@/contexts/DomainContext";
+import { router } from "expo-router";
 
 export default function mapCreator() {
   const [rows, setRows] = useState("");
