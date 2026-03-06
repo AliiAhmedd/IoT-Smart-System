@@ -35,6 +35,7 @@ type LiveAlert = {
   meaning: string; // Patient alarm triggered
   description: string; // Alarm triggered in Room X
   roomId?: string;
+  roomName?: string;
   timestamp: number;
   scope: "branch" | "global";
 };
@@ -153,10 +154,11 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           }
           const alertItem: LiveAlert = {
             id: alarm.id,
-            code: "Patient ALARM",
-            meaning: "Patient alarm triggered",
+            code: "ALARM",
+            meaning: "Alarm triggered",
             description: `Alarm triggered in ${alarm.roomName || "room"} (${alarm.roomID})`,
             roomId: alarm.roomID,
+            roomName: alarm.roomName,
             timestamp: alarm.ts,
             scope: "global", // change if you want to differentiate
           };
@@ -173,6 +175,31 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
             }
             return updated;
           });
+          break;
+        case "ANIMAL_ESCAPED":
+          console.log("Animal Escaped event received:", data);
+          const { currRoomID, assignedRoomID, animalType, roomName:currRoomName,closestStaff } = data;
+          const escapeAlert: LiveAlert = {
+            id: `escape_${currRoomID}_${Date.now()}`,
+            code: "ANIMAL ESCAPED",
+            meaning: "An animal has escaped its enclosure",
+            description: `${animalType} escaped from its Enclosure ${assignedRoomID} and is now in ${currRoomName?currRoomName:currRoomID}`,
+            roomId: String(currRoomID),
+            roomName: currRoomName,
+            timestamp: Date.now(),
+            scope: "global",
+          };
+          const animalAlarm: Alarm = {
+            id: `alarm_${currRoomID}_${Date.now()}`,
+            roomID: String(currRoomID), // current room ID where the animal is now
+            roomName: currRoomName, // new Current Room
+            ts: Date.now(),
+            closestStaff : closestStaff ?? [], // normal - use []
+          };
+          //setActiveAlarm(escapeAlert);
+          setActiveAlarm(animalAlarm);
+
+          setLiveAlerts((prev) => [escapeAlert, ...prev]);
           break;
         case "ROOM_OCCUPANCY_UPDATE":
           console.log("[SOCKET] Room occupancy update received:", data);

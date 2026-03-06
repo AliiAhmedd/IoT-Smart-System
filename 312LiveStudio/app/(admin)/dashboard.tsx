@@ -391,7 +391,26 @@ export default function AdminDashboard() {
   const [animalTypeError, setAnimalTypeError] = useState<string | null>(null);
   const [animalTypeLoading, setAnimalTypeLoading] = useState(false);
   const [animalTypeSaving, setAnimalTypeSaving] = useState(false);
-  const { domain, theme } = useDomain();
+  const [telegramSettings, setTelegramSettings] = useState({
+    adminChatId: "",
+    staffChatId: "",
+  });
+  const [telegramError, setTelegramError] = useState<string | null>(null);
+  const [telegramLoading, setTelegramLoading] = useState(false);
+  const [telegramSaving, setTelegramSaving] = useState(false);
+  const [telegramTesting, setTelegramTesting] = useState(false);
+  const [demoSeedLoading, setDemoSeedLoading] = useState(false);
+  const [demoSeedError, setDemoSeedError] = useState<string | null>(null);
+  const [demoSeedSuccess, setDemoSeedSuccess] = useState<string | null>(null);
+  const [adminMessage, setAdminMessage] = useState("");
+  const [adminMessageError, setAdminMessageError] = useState<string | null>(
+    null,
+  );
+  const [adminMessageSending, setAdminMessageSending] = useState(false);
+  const [adminRecipients, setAdminRecipients] = useState({
+    admin: false,
+    staff: true,
+  });
 
   const [sensors, setSensors] = useState<SensorInfo[]>([]);
   const [sensorLoading, setSensorLoading] = useState(true);
@@ -810,9 +829,15 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const loadHistoricalAnalytics = async () => {
-      setHistoricalLoading(true);
+      //setHistoricalLoading(true);
       setHistoricalError(null);
       try {
+        console.log("Loading data - is it here - DEBUG"); 
+        console.log(
+  "[HIST] fetch start",
+  new Date().toISOString(),
+  { selectedBranch, parsedOccupancyDays, bucketType, timeRange, selectedRoomId }
+);
         const roomParam =
           selectedRoomId !== "all" ? `&roomId=${selectedRoomId}` : "";
         const [logsRes, temperatureRes, picoRes] = await Promise.all([
@@ -842,12 +867,12 @@ export default function AdminDashboard() {
         console.error("Error loading historical analytics:", error);
         setHistoricalError("Failed to load historical analytics.");
       } finally {
-        setHistoricalLoading(false);
+        //setHistoricalLoading(false);
       }
     };
 
     loadHistoricalAnalytics();
-    const intervalId = setInterval(loadHistoricalAnalytics, 10000);
+    const intervalId = setInterval(loadHistoricalAnalytics, 120000); // refresh every 2 minutes 120,000 ms
     return () => clearInterval(intervalId);
   }, [
     selectedBranch,
@@ -879,6 +904,29 @@ export default function AdminDashboard() {
     };
 
     loadThresholds();
+  }, []);
+
+  const loadTelegramSettings = async () => {
+    setTelegramLoading(true);
+    setTelegramError(null);
+    try {
+      const res = await fetch(`${SERVER_URL}/api/settings/telegram`);
+      const data = await res.json();
+      const settings = data?.settings || {};
+      setTelegramSettings({
+        adminChatId: settings.adminChatId || "",
+        staffChatId: settings.staffChatId || "",
+      });
+    } catch (error) {
+      console.error("Error loading telegram settings:", error);
+      setTelegramError("Failed to load telegram settings.");
+    } finally {
+      setTelegramLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadTelegramSettings();
   }, []);
 
   const loadAnimalTypes = async () => {
@@ -991,6 +1039,123 @@ export default function AdminDashboard() {
       setThresholdError("Failed to save thresholds.");
     } finally {
       setSavingThresholds(false);
+    }
+  };
+
+  const saveTelegramSettings = async () => {
+    setTelegramSaving(true);
+    setTelegramError(null);
+    try {
+      const res = await fetch(`${SERVER_URL}/api/settings/telegram`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminChatId: telegramSettings.adminChatId,
+          staffChatId: telegramSettings.staffChatId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTelegramError(data?.error || "Failed to save telegram settings.");
+        return;
+      }
+      const settings = data?.settings || {};
+      setTelegramSettings({
+        adminChatId: settings.adminChatId || "",
+        staffChatId: settings.staffChatId || "",
+      });
+    } catch (error) {
+      console.error("Error saving telegram settings:", error);
+      setTelegramError("Failed to save telegram settings.");
+    } finally {
+      setTelegramSaving(false);
+    }
+  };
+
+  const seedDemoAnalytics = async () => {
+    setDemoSeedLoading(true);
+    setDemoSeedError(null);
+    setDemoSeedSuccess(null);
+    try {
+      const res = await fetch(`${SERVER_URL}/api/debug/seed-demo-analytics`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days: 30 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDemoSeedError(data?.error || "Failed to seed demo analytics.");
+        return;
+      }
+      setDemoSeedSuccess(
+        `Seeded ${data.rooms} rooms for ${data.days} days.`,
+      );
+    } catch (error) {
+      console.error("Error seeding demo analytics:", error);
+      setDemoSeedError("Failed to seed demo analytics.");
+    } finally {
+      setDemoSeedLoading(false);
+    }
+  };
+
+  const testTelegramSettings = async () => {
+    setTelegramTesting(true);
+    setTelegramError(null);
+    try {
+      const res = await fetch(`${SERVER_URL}/api/settings/telegram/test`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTelegramError(data?.error || "Failed to send telegram test.");
+        return;
+      }
+    } catch (error) {
+      console.error("Error testing telegram settings:", error);
+      setTelegramError("Failed to send telegram test.");
+    } finally {
+      setTelegramTesting(false);
+    }
+  };
+
+  const sendAdminMessage = async () => {
+    const trimmed = adminMessage.trim();
+    const recipients = Object.entries(adminRecipients)
+      .filter(([, enabled]) => enabled)
+      .map(([role]) => role);
+
+    if (!trimmed) {
+      setAdminMessageError("Message is required.");
+      return;
+    }
+    if (!recipients.length) {
+      setAdminMessageError("Select at least one recipient.");
+      return;
+    }
+    if (trimmed.length > 500) {
+      setAdminMessageError("Message is too long (max 500).");
+      return;
+    }
+
+    setAdminMessageSending(true);
+    setAdminMessageError(null);
+    try {
+      const res = await fetch(`${SERVER_URL}/api/telegram/admin-message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: trimmed, recipients }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAdminMessageError(data?.error || "Failed to send message.");
+        return;
+      }
+      setAdminMessage("");
+    } catch (error) {
+      console.error("Error sending admin message:", error);
+      setAdminMessageError("Failed to send message.");
+    } finally {
+      setAdminMessageSending(false);
     }
   };
 
@@ -1176,7 +1341,7 @@ export default function AdminDashboard() {
                   {log.roomId}
                 </Text>
                 <Text style={styles.activityTime}>
-                  {log.checkInTime.toLocaleString()}
+                  {log.checkInTime instanceof Date ? log.checkInTime.toLocaleString() : log.checkInTime}
                 </Text>
               </View>
             ))
@@ -1190,11 +1355,11 @@ export default function AdminDashboard() {
           {getActiveVisitors().length > 0 ? (
             getActiveVisitors().map((visitor) => (
               <View key={visitor.id} style={styles.visitorItem}>
-                <Text style={styles.visitorName}>{visitor.visitorName}</Text>
+                <Text style={styles.visitorName}>{visitor.name}</Text>
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                 <Text style={styles.visitorRoom}>Cage {visitor.roomId}</Text>
                 <Text style={styles.visitorTime}>
-                  Since {visitor.checkInTime.toLocaleTimeString()}
+                  Since {visitor.checkInTime instanceof Date ? visitor.checkInTime.toLocaleTimeString() : visitor.checkInTime}
                 </Text>
               </View>
             ))
@@ -1205,6 +1370,23 @@ export default function AdminDashboard() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Historical Analytics</Text>
+          <View style={styles.csvRow}>
+            <Pressable
+              style={styles.csvButton}
+              onPress={seedDemoAnalytics}
+              disabled={demoSeedLoading}
+            >
+              <Text style={styles.csvButtonText}>
+                {demoSeedLoading ? "Seeding..." : "Seed Demo Data (1 Month)"}
+              </Text>
+            </Pressable>
+            {demoSeedSuccess ? (
+              <Text style={styles.csvHint}>{demoSeedSuccess}</Text>
+            ) : null}
+            {demoSeedError ? (
+              <Text style={styles.errorText}>{demoSeedError}</Text>
+            ) : null}
+          </View>
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Branch</Text>
             <View style={styles.chipRow}>
@@ -1665,6 +1847,144 @@ export default function AdminDashboard() {
             </Text>
           </Pressable>
         </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Telegram Notifications</Text>
+          {telegramLoading ? (
+            <Text style={styles.emptyText}>Loading telegram settings...</Text>
+          ) : (
+            <>
+              <View style={styles.inputRow}>
+                <Text style={styles.inputLabel}>Admin Chat ID</Text>
+                <TextInput
+                  style={styles.inputField}
+                  value={telegramSettings.adminChatId}
+                  onChangeText={(value) =>
+                    setTelegramSettings((prev) => ({
+                      ...prev,
+                      adminChatId: value,
+                    }))
+                  }
+                  placeholder="e.g. 123456789"
+                />
+              </View>
+              <View style={styles.inputRow}>
+                <Text style={styles.inputLabel}>Staff Chat ID</Text>
+                <TextInput
+                  style={styles.inputField}
+                  value={telegramSettings.staffChatId}
+                  onChangeText={(value) =>
+                    setTelegramSettings((prev) => ({
+                      ...prev,
+                      staffChatId: value,
+                    }))
+                  }
+                  placeholder="e.g. -1001234567890"
+                />
+              </View>
+            </>
+          )}
+
+          {telegramError ? (
+            <Text style={styles.errorText}>{telegramError}</Text>
+          ) : null}
+          <Pressable
+            style={[
+              styles.saveButton,
+              telegramSaving ? styles.saveButtonDisabled : null,
+            ]}
+            onPress={saveTelegramSettings}
+            disabled={telegramSaving}
+          >
+            <Text style={styles.saveButtonText}>
+              {telegramSaving ? "Saving..." : "Save Telegram Settings"}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[
+              styles.saveButton,
+              telegramTesting ? styles.saveButtonDisabled : null,
+            ]}
+            onPress={testTelegramSettings}
+            disabled={telegramTesting}
+          >
+            <Text style={styles.saveButtonText}>
+              {telegramTesting ? "Sending..." : "Test Telegram"}
+            </Text>
+          </Pressable>
+
+          <View style={[styles.inputRow, styles.adminMessageRow]}>
+            <Text style={[styles.inputLabel, styles.adminMessageLabel]}>
+              Admin Message
+            </Text>
+            <TextInput
+              style={styles.inputField}
+              value={adminMessage}
+              onChangeText={setAdminMessage}
+              placeholder="Type message to send..."
+              multiline
+            />
+          </View>
+          <View style={styles.toggleRow}>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                adminRecipients.staff ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() =>
+                setAdminRecipients((prev) => ({
+                  ...prev,
+                  staff: !prev.staff,
+                }))
+              }
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  adminRecipients.staff ? styles.toggleTextActive : null,
+                ]}
+              >
+                Staff
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.toggleButton,
+                adminRecipients.admin ? styles.toggleButtonActive : null,
+              ]}
+              onPress={() =>
+                setAdminRecipients((prev) => ({
+                  ...prev,
+                  admin: !prev.admin,
+                }))
+              }
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  adminRecipients.admin ? styles.toggleTextActive : null,
+                ]}
+              >
+                Admin
+              </Text>
+            </Pressable>
+          </View>
+          {adminMessageError ? (
+            <Text style={styles.errorText}>{adminMessageError}</Text>
+          ) : null}
+          <Pressable
+            style={[
+              styles.saveButton,
+              adminMessageSending ? styles.saveButtonDisabled : null,
+            ]}
+            onPress={sendAdminMessage}
+            disabled={adminMessageSending}
+          >
+            <Text style={styles.saveButtonText}>
+              {adminMessageSending ? "Sending..." : "Send Message"}
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -2033,6 +2353,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#666",
     marginBottom: 6,
+  },
+  adminMessageRow: {
+    marginTop: 12,
+  },
+  adminMessageLabel: {
+    fontWeight: "700",
   },
   inputField: {
     borderWidth: 1,

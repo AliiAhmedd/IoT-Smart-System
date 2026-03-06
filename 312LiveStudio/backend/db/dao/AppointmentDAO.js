@@ -106,27 +106,27 @@ class AppointmentDAO {
   static async createAppointment({
     visitorIdOrName,
     staffIdOrName,
-    roomIdOrName, // For zoo sessions - cage name goes here instead of staffIdOrName
+    roomIdOrName, //for zoo sessions (cage name)
     title,
     durationMinutes,
     startTime,
     endTime,
-    isPrivate = 0, //private attribute is used for zoo sessions only
+    isPrivate = 0, //private attribute is used for zoo sessions only to show that the photography session is private
   }) {
     const visitor = await this.findVisitor(visitorIdOrName, isPrivate);
     
-    // For zoo sessions (when roomIdOrName is provided), use room instead of staff
     let staffId = null;
     let roomId = null;
     
-    if (roomIdOrName) {
-      //Zoo mode: cage goes into roomID, no staff assignment
-      const room = await this.findRoom(roomIdOrName);
-      roomId = room ? room.roomID : null;
-    } else if (staffIdOrName) {
-      //Hospital mode: staff member assigned
+    if (staffIdOrName) {
+      // Both domains use staff for monitoring
       const staff = await this.findStaff(staffIdOrName);
       staffId = staff ? staff.staffID : null;
+    }
+    
+    if (roomIdOrName) {
+      const room = await this.findRoom(roomIdOrName);
+      roomId = room ? room.roomID : null;
     }
 
     const durationValue = Number(durationMinutes);

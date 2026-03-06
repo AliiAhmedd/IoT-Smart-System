@@ -4,7 +4,8 @@ import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
 import { useAppointments } from "@/contexts/AppointmentContext";
 import { useWorkingHours } from "@/contexts/WorkingHoursContext";
-import { SERVER_URL } from "@/data/config";
+import { useStaff } from "@/contexts/StaffContext";
+import {SERVER_URL} from '@/data/config';
 import axios from "axios";
 import React, { useState } from "react";
 import {
@@ -23,29 +24,67 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDomain } from "@/contexts/DomainContext";
 
 export default function Reception() {
-  const { checkIn, checkOut, activeVisitors, loadData } = useVisitors();
+  const { checkIn, checkOut, activeVisitors, visitorLogs, loadData } = useVisitors();
   const { signOut, role } = useAuth();
   const { rooms, getRoomById, loadRooms } = useRooms();
   const { domain, theme } = useDomain();
   const { appointments, getAppointmentById } = useAppointments();
   const { refreshWorkingHours } = useWorkingHours();
   const { activeBranch } = useBranch();
-
-  // domain check for zoo-specific labels for testing
-  // const domainName = (
-  //   (globalThis as { domainName?: string }).domainName || ""
-  // ).toLowerCase();
-  const isZooDomain = domain === "zoo";
+  const { staff, loadStaff, createStaff } = useStaff();
+  
+  //domain check for zoo-specific labels for testing
+  const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase();
+  const isZooDomain = domainName === "zoo";
   const [visitorName, setVisitorName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roomId, setRoomId] = useState("");
   const [appointmentId, setAppointmentId] = useState("");
+  const [zooKeeperName, setZooKeeperName] = useState("");
   const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(
     null,
   );
   const [roomDropdownVisible, setRoomDropdownVisible] = useState(false);
   const [appointmentDropdownVisible, setAppointmentDropdownVisible] =
     useState(false);
+
+  React.useEffect(() => { //this is needed to load staff for zoo keeper lookup
+    if (isZooDomain) {
+      loadStaff();
+    }
+  }, [isZooDomain]);
+
+  // Find or create zoo keeper by name
+  const findOrCreateZooKeeper = async (name: string): Promise<number | null> => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return null;
+    
+    // Check if staff already exists (case-insensitive)
+    const existingStaff = staff.find(
+      s => s.name.toLowerCase() === trimmedName.toLowerCase()
+    );
+    
+    if (existingStaff) {
+      console.log("Found existing zoo keeper:", existingStaff.staffID, existingStaff.name);
+      return existingStaff.staffID;
+    }
+    
+    // Create new zoo keeper
+    try {
+      const result = await createStaff({
+        name: trimmedName,
+        staffType: "zoo_keeper"
+      });
+      // createStaff returns staffID (number) despite type saying Staff
+      const newStaffId = typeof result === 'number' ? result : (result as any)?.staffID ?? (result as any);
+      console.log("Created new zoo keeper:", newStaffId, trimmedName);
+      await loadStaff(); // Refresh staff list
+      return newStaffId;
+    } catch (error) {
+      console.error("Failed to create zoo keeper:", error);
+      return null;
+    }
+  };
 
   const showAlert = (title: string, message: string) => {
     if (Platform.OS === "web") {
@@ -55,7 +94,6 @@ export default function Reception() {
     Alert.alert(title, message);
   };
 
-  // Get available rooms (not at max capacity)
   const getAvailableRooms = () => {
     return rooms.filter((room) => {
       const roomVisitors = activeVisitors.filter(
@@ -69,21 +107,102 @@ export default function Reception() {
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
 
   const handleCheckIn = async () => {
-    if (
-      !visitorName.toString().trim() ||
-      !phoneNumber.toString().trim() ||
-      !roomId.toString().trim()
-    ) {
-      showAlert(
-        "Error",
-        "Please enter visitor name, phone number, and select a cage",
-      );
+    // Zoo mode: cage required, session optional
+    if (isZooDomain) {
+      if (!visitorName.toString().trim() || !phoneNumber.toString().trim()) {
+        showAlert("Error", "Please enter visitor name and phone number");
+        return;
+      }
+      
+      let targetRoomId: number | null = null;
+      let zooKeeperStaffId: number | null = null;
+      
+      // If session is selected, use session's cage
+      if (appointmentId) {
+        const selectedAppointment = getAppointmentById(appointmentId);
+        if (!selectedAppointment) {
+          showAlert("Error", "Invalid session selected");
+          return;
+        }
+        const sessionRoomId = selectedAppointment.roomId;
+        if (!sessionRoomId) {
+          showAlert("Error", "Session has no cage assigned");
+          return;
+        }
+        targetRoomId = typeof sessionRoomId === 'string' ? parseInt(sessionRoomId, 10) : sessionRoomId;
+      } else {
+        // No session - require manual cage selection for regular visitor
+        if (!roomId.toString().trim()) {
+          showAlert("Error", "Please select a cage");
+          return;
+        }
+        targetRoomId = typeof roomId === 'string' ? parseInt(roomId, 10) : roomId;
+      }
+      
+      const selectedRoom = getRoomById(targetRoomId);
+      if (!selectedRoom) {
+        showAlert("Error", "Cage not found");
+        return;
+      }
+      
+      // If zoo keeper name is provided, find or create them
+      if (zooKeeperName.trim()) {
+        zooKeeperStaffId = await findOrCreateZooKeeper(zooKeeperName);
+        if (!zooKeeperStaffId) {
+          showAlert("Error", "Failed to register zoo keeper"); 
+          return;
+        }
+      }
+
+      try {
+        // Pass zoo keeper staff ID to check-in for hour tracking
+        await checkIn(visitorName.trim(), phoneNumber.trim(), selectedRoom.id, appointmentId || undefined, zooKeeperStaffId || undefined);
+        await loadData();
+        await refreshWorkingHours();
+        await loadRooms();
+        showAlert("Success", "Visitor checked in successfully");
+        setVisitorName("");
+        setPhoneNumber("");
+        setRoomId("");
+        setAppointmentId("");
+        setZooKeeperName("");
+      } catch (error: any) {
+        const errorCode = error?.response?.data?.error;
+        const errorMessage = error?.response?.data?.message;
+
+        if (errorCode === "room_full") {
+          showAlert("Cage Full", errorMessage || `Cage is at capacity. Visitor has been sent to the Waiting Area.`);
+          await loadData();
+          await refreshWorkingHours();
+          await loadRooms();
+        } else if (errorCode === "private_session") {
+          showAlert("Private Session in Progress", errorMessage || `A private photography session is currently in progress. Visitor has been sent to the Waiting Area.`);
+          await loadData();
+          await refreshWorkingHours();
+          await loadRooms();
+        } else if (errorCode === "private_session_needs_empty") {
+          showAlert("Cage Not Empty", errorMessage || `This private session requires an empty cage but there are still visitors inside. Visitor has been sent to the Waiting Area.`);
+          await loadData();
+          await refreshWorkingHours();
+          await loadRooms();
+        } else if (errorCode === "waiting_area_missing") {
+          showAlert("Cannot Check-In", errorMessage || "Waiting Area was not found.");
+        } else {
+          showAlert("Error", errorMessage || "Failed to check in visitor");
+        }
+      }
       return;
     }
 
-    const selectedRoom = getRoomById(roomId);
+    if (!visitorName.toString().trim() || !phoneNumber.toString().trim() || !roomId.toString().trim()) {
+      showAlert("Error", "Please enter visitor name, phone number, and select a room");
+      return;
+    }
+
+    const roomIdNumber = typeof roomId === 'string' ? parseInt(roomId, 10) : roomId;
+    const selectedRoom = getRoomById(roomIdNumber);
     if (!selectedRoom) {
-      showAlert("Error", "Invalid cage selected");
+      showAlert("Error", "Invalid room selected");
       return;
     }
 
@@ -123,30 +242,60 @@ export default function Reception() {
       setRoomId("");
       setAppointmentId("");
     } catch (error: any) {
-      //check if the error is due to staff unavailability
-      if (error?.response?.data?.error === "staff_unavailable") {
-        const fallbackMessage = `Can't check-in visitor, "${visitorName.trim()}" as their doctor is busy. Visitor has been sent to the Waiting Area.`;
-        showAlert(
-          "Cannot Check-In",
-          error?.response?.data?.message || fallbackMessage,
-        );
-        //reloads data to show visitor in Waiting Area and update occupancy
+      const errorCode = error?.response?.data?.error;
+      const errorMessage = error?.response?.data?.message;
+
+      // Handle room full - visitor sent to waiting area
+      if (errorCode === "room_full") {
+        const title = isZooDomain ? "Cage Full" : "Room Full";
+        const fallback = isZooDomain 
+          ? `Cage is at capacity. Visitor has been sent to the Waiting Area.`
+          : `Room is at capacity. Visitor has been sent to the Waiting Area.`;
+        showAlert(title, errorMessage || fallback);
         await loadData();
         await refreshWorkingHours();
         await loadRooms();
-      } else if (error?.response?.data?.error === "waiting_area_missing") {
-        showAlert(
-          "Cannot Check-In",
-          error?.response?.data?.message || "Waiting Area cage was not found.",
-        );
-      } else {
-        showAlert("Error", "Failed to check in visitor");
+      }
+      // Handle private session blocking normal visitor - visitor sent to waiting area (zoo domain)
+      else if (errorCode === "private_session") {
+        showAlert("Private Session in Progress", errorMessage || `A private photography session is currently in progress. Visitor has been sent to the Waiting Area.`);
+        await loadData();
+        await refreshWorkingHours();
+        await loadRooms();
+      }
+      // Handle private visitor trying to enter occupied cage - visitor sent to waiting area (zoo domain)
+      else if (errorCode === "private_session_needs_empty") {
+        showAlert("Cage Not Empty", errorMessage || `This private session requires an empty cage but there are still visitors inside. Visitor has been sent to the Waiting Area.`);
+        await loadData();
+        await refreshWorkingHours();
+        await loadRooms();
+      }
+      // Handle staff unavailable (hospital domain)
+      else if (errorCode === "staff_unavailable") {
+        const fallbackMessage = isZooDomain
+          ? `Can't check-in visitor, "${visitorName.trim()}" as their photographer is busy. Visitor has been sent to the Waiting Area.`
+          : `Can't check-in visitor, "${visitorName.trim()}" as their doctor is busy. Visitor has been sent to the Waiting Area.`;
+        showAlert("Cannot Check-In", errorMessage || fallbackMessage);
+        await loadData();
+        await refreshWorkingHours();
+        await loadRooms();
+      }
+      // Handle waiting area not found
+      else if (errorCode === "waiting_area_missing") {
+        const fallback = isZooDomain
+          ? "Waiting Area cage was not found."
+          : "Waiting Area room was not found.";
+        showAlert("Cannot Check-In", errorMessage || fallback);
+      }
+      // Generic error
+      else {
+        showAlert("Error", errorMessage || "Failed to check in visitor");
       }
     }
   };
 
-  const selectRoom = (room: { id: string; name: string }) => {
-    setRoomId(room.id);
+  const selectRoom = (room: { id: number; name: string }) => {
+    setRoomId(room.id.toString());
     setRoomDropdownVisible(false);
   };
 
@@ -210,6 +359,8 @@ export default function Reception() {
             onChangeText={setPhoneNumber}
             keyboardType="phone-pad"
           />
+
+          {/* Cage dropdown - always shown */}
           <Pressable
             style={styles.dropdownButton}
             onPress={() => setRoomDropdownVisible(true)}
@@ -217,14 +368,20 @@ export default function Reception() {
             <Text
               style={roomId ? styles.dropdownText : styles.dropdownPlaceholder}
             >
-              {roomId
-                ? getRoomById(roomId)?.name || roomId
-                : isZooDomain
-                  ? "Select Cage"
-                  : "Select Room"}
+              {roomId ? getRoomById(typeof roomId === 'string' ? parseInt(roomId, 10) : roomId)?.name || roomId : (isZooDomain ? "Select Cage" : "Select Room")}
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
+
+          {/* Zoo Mode: Zoo Keeper name input */}
+          {isZooDomain && (
+            <TextInput
+              style={styles.input}
+              placeholder="Zoo Keeper Name (Optional)"
+              value={zooKeeperName}
+              onChangeText={setZooKeeperName}
+            />
+          )}
 
           <Pressable
             style={styles.dropdownButton}
@@ -235,11 +392,19 @@ export default function Reception() {
                 appointmentId ? styles.dropdownText : styles.dropdownPlaceholder
               }
             >
-              {appointmentId
-                ? getAppointmentById(appointmentId)?.name || appointmentId
-                : isZooDomain
-                  ? "Select Session"
-                  : "Select Appointment"}
+              {appointmentId ? (() => {
+                const selectedAppointment = getAppointmentById(appointmentId);
+                if (!selectedAppointment) return appointmentId;
+                
+                // For zoo domain, display "{visitorName} Photography Session"
+                if (isZooDomain) {
+                  const visitorName = selectedAppointment.visitorName || selectedAppointment.visitorId || "Unknown";
+                  return `${visitorName} Photography Session`;
+                }
+                
+                // For hospital domain, display appointment name (difficulty level)
+                return selectedAppointment.name || appointmentId;
+              })() : (isZooDomain ? "Select Session (Optional)" : "Select Appointment")}
             </Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </Pressable>
@@ -305,7 +470,7 @@ export default function Reception() {
               </Text>
               <FlatList
                 data={availableRooms}
-                keyExtractor={(item) => item.id}
+                keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => {
                   const roomVisitors = activeVisitors.filter(
                     (v) => v.roomId === item.id || v.roomId === item.name,
@@ -347,60 +512,54 @@ export default function Reception() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>
-                {isZooDomain ? "Select Session" : "Select Appointment"}
-              </Text>
-              {!appointments || appointments.length === 0 ? (
-                <View style={styles.emptyAppointmentContainer}>
-                  <Text style={styles.emptyAppointmentText}>
-                    {isZooDomain
-                      ? "No sessions available"
-                      : "No appointments available"}
-                  </Text>
-                  <Text style={styles.emptyAppointmentSubtext}>
-                    {isZooDomain
-                      ? "Create a session in the admin panel first"
-                      : "Create an appointment in the admin panel first"}
-                  </Text>
-                </View>
-              ) : (
-                <FlatList
-                  data={appointments || []}
-                  keyExtractor={(item) => item.id}
-                  renderItem={({ item }) => (
-                    <Pressable
-                      style={styles.appointmentOption}
-                      onPress={() => {
-                        console.log(
-                          "Selected appointment:",
-                          item.id,
-                          item.name,
-                        );
-                        setAppointmentId(item.id);
-                        setAppointmentDropdownVisible(false);
-                      }}
-                    >
-                      <View style={styles.appointmentContent}>
-                        <Text style={styles.appointmentOptionText}>
-                          {isZooDomain
-                            ? "Private Photography Session"
-                            : item.name || "No title"}
-                        </Text>
-                        <Text style={styles.appointmentMeta}>
-                          {isZooDomain
-                            ? `Visitor: ${item.visitorName || item.visitorId}`
-                            : `Staff: ${item.staffName || item.staffId}`}
-                        </Text>
-                        <Text style={styles.appointmentMeta}>
-                          {isZooDomain
-                            ? `Cage: ${item.roomName || item.roomId || "N/A"}`
-                            : `Staff: ${item.staffName || item.staffId}`}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  )}
-                />
-              )}
+              <Text style={styles.modalTitle}>{isZooDomain ? "Select Session (Optional)" : "Select Appointment"}</Text>
+              {(() => {
+                if (!appointments || appointments.length === 0) {
+                  return (
+                    <View style={styles.emptyAppointmentContainer}>
+                      <Text style={styles.emptyAppointmentText}>
+                        {isZooDomain ? "No sessions available" : "No appointments available"}
+                      </Text>
+                      <Text style={styles.emptyAppointmentSubtext}>
+                        {isZooDomain ? "Create a session in the admin panel first" : "Create an appointment in the admin panel first"}
+                      </Text>
+                    </View>
+                  );
+                }
+                return (
+                  <FlatList
+                    data={appointments}
+                    keyExtractor={(item) => item.id}
+                    renderItem={({ item }) => (
+                      <Pressable
+                        style={styles.appointmentOption}
+                        onPress={() => {
+                          console.log("Selected appointment:", item.id, item.name);
+                          setAppointmentId(item.id);
+                          setAppointmentDropdownVisible(false);
+                        }}
+                      >
+                        <View style={styles.appointmentContent}>
+                          <Text style={styles.appointmentOptionText}>
+                            {isZooDomain ? "Private Photography Session" : (item.name || 'No title')}
+                          </Text>
+                          <Text style={styles.appointmentMeta}>
+                            {isZooDomain ? `Visitor: ${item.visitorName || item.visitorId}` : `Staff: ${item.staffName || item.staffId}`}
+                          </Text>
+                          <Text style={styles.appointmentMeta}>
+                            {isZooDomain ? `Cage: ${item.roomName || item.roomId || 'N/A'}` : `Room: ${item.roomName || item.roomId || 'N/A'}`}
+                          </Text>
+                          {isZooDomain && (
+                            <Text style={styles.appointmentMeta}>
+                              Zoo Keeper: {item.staffName || item.staffId || 'N/A'}
+                            </Text>
+                          )}
+                        </View>
+                      </Pressable>
+                    )}
+                  />
+                );
+              })()}
               <Pressable
                 style={styles.closeButton}
                 onPress={() => setAppointmentDropdownVisible(false)}
@@ -414,31 +573,29 @@ export default function Reception() {
         {/* Check Out Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Check Out Visitor</Text>
-          {activeVisitors.length > 0 ? (
+          {visitorLogs.filter(log => log.checkOutTime === null).length > 0 ? (
             <>
               <ScrollView style={styles.visitorList}>
-                {activeVisitors.map((visitor) => (
+                {visitorLogs.filter(log => log.checkOutTime === null).map((log) => (
                   <Pressable
-                    key={visitor.id}
+                    key={log.id}
                     style={[
                       styles.visitorItem,
-                      selectedVisitorId === visitor.id &&
+                      selectedVisitorId === log.visitorId &&
                         styles.visitorItemSelected,
                     ]}
-                    onPress={() => setSelectedVisitorId(visitor.id)}
+                    onPress={() => setSelectedVisitorId(log.visitorId)}
                   >
                     <View>
-                      <Text style={styles.visitorName}>
-                        {visitor.visitorName}
-                      </Text>
+                      <Text style={styles.visitorName}>{log.visitorName}</Text>
                       <Text style={styles.visitorPhone}>
-                        {visitor.phoneNumber}
+                        {log.phoneNumber}
                       </Text>
                       <Text style={styles.visitorRoom}>
-                        Cage {visitor.roomId}
+                        Cage {log.roomId}
                       </Text>
                       <Text style={styles.visitorTime}>
-                        Since {visitor.checkInTime.toLocaleTimeString()}
+                        Since {log.checkInTime instanceof Date ? log.checkInTime.toLocaleTimeString() : log.checkInTime}
                       </Text>
                     </View>
                   </Pressable>

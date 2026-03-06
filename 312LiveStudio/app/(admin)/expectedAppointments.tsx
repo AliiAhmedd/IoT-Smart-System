@@ -170,6 +170,7 @@ export default function ExpectedAppointments() {
   const handleAddSession = async () => {
     if (
       !visitorIdOrName.trim() ||
+      !staffIdOrName.trim() ||
       !selectedCageName.trim() ||
       !durationMinutes.trim() ||
       !startTime.trim() ||
@@ -181,12 +182,13 @@ export default function ExpectedAppointments() {
     try {
       await addAppointment(
         visitorIdOrName.trim(),
-        selectedCageName.trim(),
-        "Private Photography Session",
+        staffIdOrName.trim(), 
+        "Private Photography Session", 
         durationMinutes.trim(),
-        "Low", //zoo sessions don't use difficulty but it must nut be null when creating a session so we can default it to "Low" or any value since it will be ignored anyways
+        "Low", // Difficulty will be calculated based on occupancy at check-in, else it defaults to Low
         startTime.trim(),
         endTime.trim(),
+        selectedCageName.trim(), // Cage name passed as additional param for zoo
       );
       resetForm();
       setModalVisible(false);
@@ -250,15 +252,12 @@ export default function ExpectedAppointments() {
                 Visitor:{" "}
                 {appointment.visitorName || appointment.visitorId || "Unknown"}
               </Text>
-              {isZooDomain ? (
+              <Text style={styles.cardDetail}>
+                Staff: {appointment.staffName || appointment.staffId || "Unknown"}
+              </Text>
+              {isZooDomain && (
                 <Text style={styles.cardDetail}>
-                  Cage Name:{" "}
-                  {appointment.roomName || appointment.roomId || "Unknown"}
-                </Text>
-              ) : (
-                <Text style={styles.cardDetail}>
-                  Staff:{" "}
-                  {appointment.staffName || appointment.staffId || "Unknown"}
+                  Cage: {appointment.roomName || appointment.roomId || "Unknown"}
                 </Text>
               )}
               <Text style={styles.cardDetail}>
@@ -314,8 +313,14 @@ export default function ExpectedAppointments() {
               value={visitorIdOrName}
               onChangeText={setVisitorIdOrName}
             />
-            {isZooDomain ? (
-              // Cage dropdown for zoo mode
+            <TextInput
+              style={styles.input}
+              placeholder="Staff ID / Name"
+              value={staffIdOrName}
+              onChangeText={setStaffIdOrName}
+            />
+            {isZooDomain && (
+              // Cage dropdown for zoo mode (in addition to staff)
               <Pressable
                 style={styles.dropdownButton}
                 onPress={() => setCageDropdownVisible(true)}
@@ -331,13 +336,6 @@ export default function ExpectedAppointments() {
                 </Text>
                 <Ionicons name="chevron-down" size={20} color="#666" />
               </Pressable>
-            ) : (
-              <TextInput
-                style={styles.input}
-                placeholder="Staff ID / Name"
-                value={staffIdOrName}
-                onChangeText={setStaffIdOrName}
-              />
             )}
             {!isZooDomain ? (
               <TextInput

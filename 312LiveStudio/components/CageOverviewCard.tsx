@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-
+import { useSocket } from "@/contexts/SocketContext"; // adjust path to your actual file
 type VisitorLite = {
   id: string | number;
   visitorName: string;
@@ -36,6 +36,7 @@ function CageOverviewCardBase({
   labelPrefix = "Cage ID",
   mode = "grid",
 }: Props) {
+  const { activeAlarm } = useSocket();
   const currentOccupancy = room.currentOccupancy ?? 0;
 
   const { isOccupied, isFull } = useMemo(() => {
@@ -58,14 +59,19 @@ function CageOverviewCardBase({
   }, [isFull, isOccupied]);
 
   const statusText = isFull ? "Full" : isOccupied ? "Occupied" : "Available";
+  const isAlarmActive = activeAlarm?.roomID === String(room.id);
 
-  return (
+  return (    
     <View style={containerStyle}>
       <Text style={[styles.roomName, mode === "list" ? styles.roomNameList : null]}>{room.name}</Text>
 
+    <View style={{ flexDirection:"row", alignItems:"center" }}>
       <Text style={[styles.roomCapacity, mode === "list" ? styles.roomCapacityList : null]}>
-        {currentOccupancy}/{room.maxCapacity}
+        {currentOccupancy}/{room.maxCapacity}   
       </Text>
+      
+    </View>
+    <Text style={styles.visitorStylingType }>Visitors & Staff</Text>
 
       <Text style={[statusStyle, mode === "list" ? styles.roomStatusList : null]}>{statusText}</Text>
 
@@ -86,6 +92,8 @@ function CageOverviewCardBase({
       <Text style={[styles.idText, mode === "list" ? styles.roomMetaList : null]}>
         {labelPrefix}: {room.id}
       </Text>
+      <Text style={styles.AlarmText}>{isAlarmActive ? "ALARM TRIGGERED" : ""}</Text>
+      
     </View>
   );
 }
@@ -98,13 +106,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
   },
+    AlarmText:{
+    color:'red',
+    fontWeight:'bold',
+    fontSize:20,
+  },
   roomCardGrid: {
-    width: "30%",
+    //width: "30%",
+    width: 240,          // ✅ makes them look like proper cards
     minWidth: 120,
     padding: 16,
+    alignSelf:'center',
   },
   roomCardList: {
     width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
     padding: 14,
     borderColor: "#7abd80",
     backgroundColor: "#eef8ee",
@@ -116,6 +133,11 @@ const styles = StyleSheet.create({
   roomOccupied: {
     backgroundColor: "#eef8ee",
     borderColor: "#7abd80",
+  },
+  visitorStylingType:{
+    fontSize: 12,
+    color: "#1f2937",
+    marginLeft: 6,
   },
   roomFull: {
     backgroundColor: "#eef8ee",

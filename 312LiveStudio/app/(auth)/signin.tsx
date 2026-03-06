@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "expo-router";
 import { DomainDropdown } from "@/components/DomainDropdown";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +12,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDomain } from "@/contexts/DomainContext";
+import { SERVER_URL } from "@/data/config";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -21,7 +23,7 @@ export default function SignIn() {
   const [isLoading, setIsLoading] = useState(false);
   const { signIn } = useAuth();
   const router = useRouter();
-
+  const previousDomain = useRef(domain);
   const handleSignIn = async () => {
     if (!email.trim() || !password.trim()) {
       setError("Please enter both email and password");
@@ -45,7 +47,6 @@ export default function SignIn() {
       setIsLoading(false);
     }
   };
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
@@ -79,7 +80,6 @@ export default function SignIn() {
           />
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
           <Pressable
             style={[
               styles.button,

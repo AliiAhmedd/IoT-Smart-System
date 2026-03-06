@@ -79,7 +79,14 @@ class VisitorDAO {
 
   static async getActiveVisitors() {
     return await executeQuery(`
-      SELECT * FROM visitors WHERE currentRoomID IS NOT NULL ORDER BY name
+      SELECT 
+        v.*,
+        vl.phoneNumber,
+        vl.checkInTime
+      FROM visitors v
+      LEFT JOIN visitor_logs vl ON v.visitorID = vl.visitorID AND vl.checkOutTime IS NULL
+      WHERE v.currentRoomID IS NOT NULL 
+      ORDER BY v.name
     `);
   }
 

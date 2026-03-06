@@ -18,8 +18,9 @@ import {
   TextInput,
   View,
   useWindowDimensions,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSocket } from "@/contexts/SocketContext"; // adjust path to your actual file
 
 type AnimalType = {
   animalID: number;
@@ -55,6 +56,7 @@ export default function MapCreator() {
   const { branches, activeBranch, addBranch, setActiveBranch } = useBranch();
   const { width } = useWindowDimensions();
   const isWide = width >= 1100;
+  const { activeAlarm } = useSocket();
 
   const [draftRows, setDraftRows] = useState<string>("");
   const [draftCols, setDraftCols] = useState<string>("");
@@ -294,7 +296,7 @@ export default function MapCreator() {
         })),
       };
       await saveMap(mapLayout);
-      Alert.alert("Success", `Map saved for ${activeBranch}`);
+      //Alert.alert('Success', `Map saved for ${activeBranch}`);
       setSuccessPopup(true);
     } catch (error) {
       popupError("Failed to save map layout");
@@ -329,8 +331,12 @@ export default function MapCreator() {
           >
             <Ionicons name="help-circle-outline" size={20} color="#374151" />
           </Pressable>
-        </View>
-        {/*           <Pressable style={styles.topPillActive}>
+          <Pressable style={styles.topPillActive} onPress={() => router.push("/(admin)/map")}>
+            <Ionicons name="create-outline" size={12} color="#15803d" />
+            <Text style={styles.topPillText}>Edit Map</Text>
+          </Pressable>
+          </View>
+{/*           <Pressable style={styles.topPillActive}>
             <Ionicons name="create-outline" size={12} color="#15803d" />
             <Text style={styles.topPillText}>Edit Map</Text>
           </Pressable>
@@ -375,18 +381,21 @@ export default function MapCreator() {
               <View style={styles.inputRow}>
                 <TextInput
                   style={styles.gridInput}
-                  placeholder="Rows"
+                  placeholder="Enter Rows"
                   keyboardType="numeric"
                   value={rows}
                   onChangeText={setDraftRows}
+                  //editable={!hasExistingMap}
                   defaultValue={rows}
                   // editable={!hasExistingMap}
                 />
                 <TextInput
                   style={styles.gridInput}
-                  placeholder="Columns"
+                  placeholder="Enter Columns"
                   keyboardType="numeric"
                   value={cols}
+                  onChangeText={setDraftCols}
+                  //editable={!hasExistingMap}
                   defaultValue={cols}
                   onChangeText={setDraftCols}
                   // editable={!hasExistingMap}
@@ -445,10 +454,12 @@ export default function MapCreator() {
               <View style={styles.keyContainer}>
                 <View style={styles.keyItem}>
                   <View style={[styles.keyBox, styles.selected]} />
+                  <Ionicons  name="triangle"/>
                   <Text style={styles.keyLabel}>Selected</Text>
                 </View>
                 <View style={styles.keyItem}>
                   <View style={[styles.keyBox, styles.saved]} />
+                  <Ionicons  name="square"/>
                   <Text style={styles.keyLabel}>Saved</Text>
                 </View>
               </View>
@@ -653,6 +664,7 @@ export default function MapCreator() {
                   const cageInfo =
                     cageAnimalInfo[room.name.trim().toLowerCase()];
                   const isAvailable = currentOccupancy < room.maxCapacity;
+                  const isAlarmActive = activeAlarm?.roomID === String(room.id);
                   return (
                     <View key={room.id} style={styles.roomCard}>
                       <Text style={styles.roomName}>
@@ -678,7 +690,7 @@ export default function MapCreator() {
                           Animal: {cageInfo.animalType} ({cageInfo.count})
                         </Text>
                       ) : null}
-
+                      <Text style={styles.AlarmText}>{isAlarmActive ? "ALARM TRIGGERED" : ""}</Text>
                       {editingRoomId === room.id ? (
                         <View style={styles.editForm}>
                           <TextInput
@@ -830,11 +842,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#f2f3f5",
   },
   topBar: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
+    //flex:1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: "#e5e7eb",
     paddingHorizontal: 16,
@@ -846,6 +858,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     flex: 1,
+  },
+  AlarmText:{
+    color:'red',
+    fontWeight:'bold',
+    fontSize:25,
   },
   helpButton: {
     width: 30,
@@ -1023,7 +1040,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: "#22c55e",
+    backgroundColor: '#0000ff',
   },
   saved: {
     backgroundColor: "#4ade80",
