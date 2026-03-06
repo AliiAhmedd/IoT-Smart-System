@@ -34,6 +34,9 @@ app.use(cors());
 app.use(express.json());
 
 const WAITING_AREA_NAME = "Waiting Area";
+const batteryAlertState = new Map();
+// key: sensorID
+// value: true (low) or false (normal)
 
 initializeDatabase().catch((error) => {
   console.error("Database initialization failed:", error);
@@ -385,6 +388,16 @@ server.on("upgrade", (req, socket, head) => {
 // API Endpoints
 // ------------------------
 
+//clear database
+app.post("/clear-database", async (req, res) => {
+  try {
+    await clearAllData();
+    res.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false });
+  }
+});
 // Debug / Test
 app.get("/api/debug/wards", async (req, res) => {
   try {
@@ -521,7 +534,7 @@ app.delete("/api/rooms/:roomId", async (req, res) => {
 app.get("/api/rooms", async (req, res) => {
   try {
     const rooms = await executeQuery(
-      `SELECT roomID, roomName, roomStatus, maxOccupancy, currentOccupancy FROM room ORDER BY roomName`
+      `SELECT roomID, roomName, roomStatus, maxOccupancy, currentOccupancy FROM room ORDER BY roomName`,
     );
     res.json(rooms);
   } catch (error) {
@@ -862,7 +875,42 @@ app.post("/api/sensorInfo", async (req, res) => {
       ...data,
       lastSeen: new Date().toISOString(),
     });
+    const test = 10;
 
+    const previousState = batteryAlertState.get(data.id);
+
+    // Only act if state changed
+    if (previousState) {
+      batteryAlertState.set(data.id, isLow);
+
+      if (test < 20) {
+        try {
+          await AlertLogDAO.logAlert({
+            type: "BATTERY_ROOM",
+            code: "Battery Alert",
+            meaning: "Sensor battery low",
+            description: `Battery low in ${data.roomName || "room"} (${data.roomID}) - Sensor ${data.id}: ${data.battery}%`,
+            roomID: Number(data.roomID) || null,
+            roomName: data.roomName || null,
+          });
+        } catch (error) {
+          console.error("Failed to persist BATTERY log:", error);
+        }
+        const batteryMessage = {
+          type: "BATTERY_ALERT",
+          roomID: data.roomID,
+          roomName: data.roomName,
+          sensorID: data.id,
+          batteryLevel: data.battery,
+          ts: Date.now(),
+        };
+        wss.clients.forEach((client) => {
+          if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(batteryMessage));
+          }
+        });
+      }
+    }
     res.json({ status: "ok" });
   } catch (err) {
     console.error("sensorInfo error:", err);
