@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SERVER_URL } from "@/data/config";
 
 type Domain = "hospital" | "zoo" | "university";
 
@@ -10,7 +12,6 @@ interface Props {
 
 export function DomainDropdown({ value, onChange }: Props) {
   const [visible, setVisible] = useState(false);
-
   const options: Domain[] = ["hospital", "zoo", "university"];
 
   return (
