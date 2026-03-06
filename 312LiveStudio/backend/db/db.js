@@ -39,6 +39,46 @@ function openDatabase() {
   });
 }
 
+async function clearAllData() {
+  try {
+    const db = await openDatabase();
+
+    await new Promise((resolve, reject) => {
+      db.serialize(() => {
+        db.run("PRAGMA foreign_keys = OFF");
+
+        db.all(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+          async (err, tables) => {
+            if (err) return reject(err);
+
+            for (const table of tables) {
+              await new Promise((res, rej) => {
+                db.run(`DELETE FROM ${table.name}`, (err) => {
+                  if (err) rej(err);
+                  else res();
+                });
+              });
+            }
+
+            // Reset AUTOINCREMENT counters
+            db.run("DELETE FROM sqlite_sequence", (err) => {
+              if (err) return reject(err);
+
+              db.run("PRAGMA foreign_keys = ON");
+              console.log("All table data cleared successfully");
+              resolve();
+            });
+          },
+        );
+      });
+    });
+  } catch (error) {
+    console.error("Error clearing database:", error);
+    throw error;
+  }
+}
+
 function getSchema() {
   return `
     CREATE TABLE IF NOT EXISTS branches (
@@ -384,8 +424,9 @@ async function ensureRoomColumns(db) {
 }
 
 //migration to allow NULL staffID for zoo sessions because they use roomID instead)
-async function ensureAppointmentsStaffNullable(db) { //the function just checks if the staffID columns is NULL or not and if not it migrates the table to allow NULL values for staffID
-                                                    //since we don't include staffID in Zoo sessions
+async function ensureAppointmentsStaffNullable(db) {
+  //the function just checks if the staffID columns is NULL or not and if not it migrates the table to allow NULL values for staffID
+  //since we don't include staffID in Zoo sessions
   const columns = await new Promise((resolve, reject) => {
     db.all("PRAGMA table_info(appointments)", (err, rows) => {
       if (err) reject(err);
@@ -393,7 +434,7 @@ async function ensureAppointmentsStaffNullable(db) { //the function just checks 
     });
   });
 
-  const staffIdCol = columns.find(col => col.name === 'staffID');
+  const staffIdCol = columns.find((col) => col.name === "staffID");
   if (staffIdCol && staffIdCol.notnull === 1) {
     console.log("Migrating appointments table to allow NULL staffID...");
     await new Promise((resolve, reject) => {
@@ -734,4 +775,5 @@ module.exports = {
   executeStatement,
   closeDatabase,
   resetDatabase,
+  clearAllData,
 };
