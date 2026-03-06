@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "expo-router";
 import { DomainDropdown } from "@/components/DomainDropdown";
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -23,7 +23,11 @@ export default function SignIn() {
   const [isLoading, setIsLoading] = useState(false);
   const { signIn } = useAuth();
   const router = useRouter();
-  const previousDomain = useRef(domain);
+
+  /** Handle domain selection from dropdown */
+  const handleDomainChange = async (newDomain: typeof domain) => {
+    setDomain(newDomain);
+  };
   const handleSignIn = async () => {
     if (!email.trim() || !password.trim()) {
       setError("Please enter both email and password");
@@ -35,8 +39,33 @@ export default function SignIn() {
 
     try {
       const result = await signIn(email.trim(), password);
+
       if (result.success) {
-        // Navigation will be handled by root index based on role
+        const lastDomain = await AsyncStorage.getItem("lastDomain");
+        console.log("lastDomain", lastDomain);
+        console.log("domain", domain);
+
+        if (lastDomain && lastDomain !== domain) {
+          try {
+            const response = await fetch(`${SERVER_URL}/clear-database`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ domain }),
+            });
+
+            const data = await response.json();
+
+            if (!data.success) {
+              console.warn("Failed to clear domain data:", data.message);
+            }
+          } catch (err) {
+            console.error("Error clearing domain data:", err);
+          }
+        }
+
+        // Save domain for next login
+        await AsyncStorage.setItem("lastDomain", domain);
+
         router.replace("/");
       } else {
         setError(result.error || "Invalid credentials");
@@ -100,7 +129,7 @@ export default function SignIn() {
 
         <Text>Select Domain</Text>
 
-        <DomainDropdown value={domain} onChange={setDomain} />
+        <DomainDropdown value={domain} onChange={handleDomainChange} />
 
         <View style={styles.info}>
           <Text>**** DEMO PURPOSES ONLY ****</Text>
