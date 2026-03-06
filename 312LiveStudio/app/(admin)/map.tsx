@@ -133,13 +133,15 @@ export default function Map() {
     });
   }, [staff]);
 
-  useEffect(() => {
+  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
+
+  /*useEffect(() => {
     setFilteredRooms(rooms);
   }, [rooms]); */
-const filteredRooms = useMemo(() => {
-  if (selectedRoomId === null) return rooms;
-  return rooms.filter(r => r.id === selectedRoomId);
-}, [rooms, selectedRoomId]);
+  const filteredRooms = useMemo(() => {
+    if (selectedRoomId === null) return rooms;
+    return rooms.filter((r) => r.id === selectedRoomId);
+  }, [rooms, selectedRoomId]);
   useEffect(() => {
     let isCancelled = false;
     const pollTemperatures = async () => {
@@ -329,7 +331,9 @@ const filteredRooms = useMemo(() => {
                     onCellPress={(index: number) => {
                       if (showHeatmap) return;
                       if (rooms.some((room) => room.cells.includes(index))) {
-                        const room = rooms.find((item) => item.cells.includes(index));
+                        const room = rooms.find((item) =>
+                          item.cells.includes(index),
+                        );
                         setSelectedRoomId(room ? room.id : null);
                         //setFilteredRooms(room ? [room] : []);
                       } else {

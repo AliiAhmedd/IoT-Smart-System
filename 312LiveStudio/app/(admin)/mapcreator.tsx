@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import ConfirmModal from "@/components/ConfirmModal";
 import GridMap from "@/components/GridMap";
 import HelpModal from "@/components/HelpModal";
@@ -18,8 +19,8 @@ import {
   TextInput,
   View,
   useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useSocket } from "@/contexts/SocketContext"; // adjust path to your actual file
 
 type AnimalType = {
@@ -163,7 +164,7 @@ export default function MapCreator() {
       return;
     }
 
-    if (!animalType) {
+    if (!animalType && domain === "zoo") {
       popupError("Please select an animal type");
       return;
     }
@@ -191,24 +192,27 @@ export default function MapCreator() {
         roomName.trim(),
         capacity,
         Array.from(selected),
-        animalType.animalID,
+        domain === "zoo" ? animalType.animalID : null,
       );
-      const cageKey = roomName.trim().toLowerCase();
-      setCageAnimalInfo((prev) => ({
-        ...prev,
-        [cageKey]: {
-          animalType: animalType.name,
-          count: parsedAnimalCount,
-        },
-      }));
+
+      if (domain === "zoo") {
+        const cageKey = roomName.trim().toLowerCase();
+        setCageAnimalInfo((prev) => ({
+          ...prev,
+          [cageKey]: {
+            animalType: animalType.name,
+            count: parsedAnimalCount,
+          },
+        }));
+        setAnimalType(null);
+        setAnimalCount("");
+        setShowAnimalOptions(false);
+      }
       setSaved((prev) => new Set([...prev, ...selected]));
       setSelected(new Set());
       setSuccessPopup(true);
       setRoomName("");
       setMaxCapacity("");
-      setAnimalType(null);
-      setAnimalCount("");
-      setShowAnimalOptions(false);
       setShowAddForm(false);
     } catch (error) {
       popupError("Failed to add cage");
@@ -331,12 +335,15 @@ export default function MapCreator() {
           >
             <Ionicons name="help-circle-outline" size={20} color="#374151" />
           </Pressable>
-          <Pressable style={styles.topPillActive} onPress={() => router.push("/(admin)/map")}>
+          <Pressable
+            style={styles.topPillActive}
+            onPress={() => router.push("/(admin)/map")}
+          >
             <Ionicons name="create-outline" size={12} color="#15803d" />
             <Text style={styles.topPillText}>Edit Map</Text>
           </Pressable>
-          </View>
-{/*           <Pressable style={styles.topPillActive}>
+        </View>
+        {/*           <Pressable style={styles.topPillActive}>
             <Ionicons name="create-outline" size={12} color="#15803d" />
             <Text style={styles.topPillText}>Edit Map</Text>
           </Pressable>
@@ -454,12 +461,12 @@ export default function MapCreator() {
               <View style={styles.keyContainer}>
                 <View style={styles.keyItem}>
                   <View style={[styles.keyBox, styles.selected]} />
-                  <Ionicons  name="triangle"/>
+                  <Ionicons name="triangle" />
                   <Text style={styles.keyLabel}>Selected</Text>
                 </View>
                 <View style={styles.keyItem}>
                   <View style={[styles.keyBox, styles.saved]} />
-                  <Ionicons  name="square"/>
+                  <Ionicons name="square" />
                   <Text style={styles.keyLabel}>Saved</Text>
                 </View>
               </View>
@@ -690,7 +697,9 @@ export default function MapCreator() {
                           Animal: {cageInfo.animalType} ({cageInfo.count})
                         </Text>
                       ) : null}
-                      <Text style={styles.AlarmText}>{isAlarmActive ? "ALARM TRIGGERED" : ""}</Text>
+                      <Text style={styles.AlarmText}>
+                        {isAlarmActive ? "ALARM TRIGGERED" : ""}
+                      </Text>
                       {editingRoomId === room.id ? (
                         <View style={styles.editForm}>
                           <TextInput
@@ -843,10 +852,10 @@ const styles = StyleSheet.create({
   },
   topBar: {
     //flex:1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#fff',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#e5e7eb",
     paddingHorizontal: 16,
@@ -859,10 +868,10 @@ const styles = StyleSheet.create({
     gap: 8,
     flex: 1,
   },
-  AlarmText:{
-    color:'red',
-    fontWeight:'bold',
-    fontSize:25,
+  AlarmText: {
+    color: "red",
+    fontWeight: "bold",
+    fontSize: 25,
   },
   helpButton: {
     width: 30,
@@ -1040,7 +1049,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   selected: {
-    backgroundColor: '#0000ff',
+    backgroundColor: "#0000ff",
   },
   saved: {
     backgroundColor: "#4ade80",

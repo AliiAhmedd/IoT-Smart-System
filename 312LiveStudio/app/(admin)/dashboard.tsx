@@ -412,6 +412,7 @@ export default function AdminDashboard() {
     staff: true,
   });
 
+  const { domain, theme, setDomain } = useDomain();
   const [sensors, setSensors] = useState<SensorInfo[]>([]);
   const [sensorLoading, setSensorLoading] = useState(true);
 
@@ -832,12 +833,14 @@ export default function AdminDashboard() {
       //setHistoricalLoading(true);
       setHistoricalError(null);
       try {
-        console.log("Loading data - is it here - DEBUG"); 
-        console.log(
-  "[HIST] fetch start",
-  new Date().toISOString(),
-  { selectedBranch, parsedOccupancyDays, bucketType, timeRange, selectedRoomId }
-);
+        console.log("Loading data - is it here - DEBUG");
+        console.log("[HIST] fetch start", new Date().toISOString(), {
+          selectedBranch,
+          parsedOccupancyDays,
+          bucketType,
+          timeRange,
+          selectedRoomId,
+        });
         const roomParam =
           selectedRoomId !== "all" ? `&roomId=${selectedRoomId}` : "";
         const [logsRes, temperatureRes, picoRes] = await Promise.all([
@@ -1087,9 +1090,7 @@ export default function AdminDashboard() {
         setDemoSeedError(data?.error || "Failed to seed demo analytics.");
         return;
       }
-      setDemoSeedSuccess(
-        `Seeded ${data.rooms} rooms for ${data.days} days.`,
-      );
+      setDemoSeedSuccess(`Seeded ${data.rooms} rooms for ${data.days} days.`);
     } catch (error) {
       console.error("Error seeding demo analytics:", error);
       setDemoSeedError("Failed to seed demo analytics.");
@@ -1341,7 +1342,9 @@ export default function AdminDashboard() {
                   {log.roomId}
                 </Text>
                 <Text style={styles.activityTime}>
-                  {log.checkInTime instanceof Date ? log.checkInTime.toLocaleString() : log.checkInTime}
+                  {log.checkInTime instanceof Date
+                    ? log.checkInTime.toLocaleString()
+                    : log.checkInTime}
                 </Text>
               </View>
             ))
@@ -1359,7 +1362,10 @@ export default function AdminDashboard() {
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                 <Text style={styles.visitorRoom}>Cage {visitor.roomId}</Text>
                 <Text style={styles.visitorTime}>
-                  Since {visitor.checkInTime instanceof Date ? visitor.checkInTime.toLocaleTimeString() : visitor.checkInTime}
+                  Since{" "}
+                  {visitor.checkInTime instanceof Date
+                    ? visitor.checkInTime.toLocaleTimeString()
+                    : visitor.checkInTime}
                 </Text>
               </View>
             ))
@@ -1372,7 +1378,7 @@ export default function AdminDashboard() {
           <Text style={styles.sectionTitle}>Historical Analytics</Text>
           <View style={styles.csvRow}>
             <Pressable
-              style={styles.csvButton}
+              style={[styles.csvButton, { backgroundColor: theme.primary }]}
               onPress={seedDemoAnalytics}
               disabled={demoSeedLoading}
             >
@@ -1395,7 +1401,10 @@ export default function AdminDashboard() {
                   key={branch}
                   style={[
                     styles.filterChip,
-                    selectedBranch === branch ? styles.filterChipActive : null,
+                    {
+                      backgroundColor:
+                        selectedBranch === branch ? theme.primary : theme.light,
+                    },
                   ]}
                   onPress={() => {
                     setSelectedBranch(branch);
@@ -1426,9 +1435,11 @@ export default function AdminDashboard() {
                   key={room.id}
                   style={[
                     styles.filterChip,
-                    selectedRoomId === room.id ? styles.filterChipActive : null,
                     {
-                      backgroundColor: theme.primary,
+                      backgroundColor:
+                        selectedRoomId === room.id
+                          ? theme.primary
+                          : theme.light,
                     },
                   ]}
                   onPress={() => setSelectedRoomId(room.id)}
@@ -1450,7 +1461,7 @@ export default function AdminDashboard() {
 
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Time range</Text>
-            <View style={styles.chipRow}>
+            <View style={[styles.chipRow]}>
               {[
                 { id: "1d", label: "1 Day" },
                 { id: "7d", label: "7 Days" },
@@ -1461,7 +1472,10 @@ export default function AdminDashboard() {
                   key={range.id}
                   style={[
                     styles.filterChip,
-                    timeRange === range.id ? styles.filterChipActive : null,
+                    {
+                      backgroundColor:
+                        timeRange === range.id ? theme.primary : theme.light,
+                    },
                   ]}
                   onPress={() => setTimeRange(range.id as typeof timeRange)}
                 >
@@ -1484,7 +1498,11 @@ export default function AdminDashboard() {
             <Pressable
               style={[
                 styles.toggleButton,
-                showTemperatureLine ? styles.toggleButtonActive : null,
+                {
+                  backgroundColor: showTemperatureLine
+                    ? theme.primary
+                    : theme.light,
+                },
               ]}
               onPress={() => setShowTemperatureLine((prev) => !prev)}
             >
@@ -1500,7 +1518,11 @@ export default function AdminDashboard() {
             <Pressable
               style={[
                 styles.toggleButton,
-                showOccupancyLine ? styles.toggleButtonActive : null,
+                {
+                  backgroundColor: showOccupancyLine
+                    ? theme.primary
+                    : theme.light,
+                },
               ]}
               onPress={() => setShowOccupancyLine((prev) => !prev)}
             >
@@ -1583,7 +1605,7 @@ export default function AdminDashboard() {
 
           <View style={styles.csvRow}>
             <Pressable
-              style={styles.csvButton}
+              style={[styles.csvButton, { backgroundColor: theme.primary }]}
               onPress={() => {
                 const csv = buildHistoricalCsv(
                   csvLabels,
@@ -2160,7 +2182,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   filterChipTextActive: {
-    color: "#15803d",
+    color: "black",
   },
   toggleRow: {
     flexDirection: "row",
@@ -2183,7 +2205,7 @@ const styles = StyleSheet.create({
     color: "#64748b",
   },
   toggleTextActive: {
-    color: "#15803d",
+    color: "white",
   },
   csvRow: {
     marginBottom: 12,
@@ -2199,7 +2221,7 @@ const styles = StyleSheet.create({
   csvButtonText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#15803d",
+    color: "white",
   },
   csvHint: {
     fontSize: 11,
