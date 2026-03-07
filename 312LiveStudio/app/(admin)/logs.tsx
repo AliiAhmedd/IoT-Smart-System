@@ -5,6 +5,7 @@ import { useVisitors } from '@/contexts/VisitorContext';
 import { useBranch } from '@/contexts/BranchContext';
 import ConfirmModal from '@/components/ConfirmModal';
 import { SERVER_URL } from '@/data/config';
+import { useDomain } from '@/contexts/DomainContext';
 
 type UnifiedLog = {
   logID: number;
@@ -24,6 +25,9 @@ type UnifiedLog = {
 };
 
 export default function VisitorLogs() {
+  const { domain, theme, setDomain } = useDomain();
+  const roomType = domain == "zoo" ? "cage" : domain == "hospital" ? "ward" : "room";
+
   const { clearLogs } = useVisitors();
   const { activeBranch } = useBranch();
   const [searchQuery, setSearchQuery] = useState('');
@@ -99,9 +103,10 @@ const clearingLogsPopup = () => {
         </View>
 
         <View style={styles.filters}>
+          
           <TextInput
             style={styles.searchInput}
-            placeholder="Search by visitor, alert, or cage..."
+            placeholder={`Search by visitor, alert, or ${roomType}...`}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
