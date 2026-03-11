@@ -137,28 +137,8 @@ class AppointmentDAO {
 
     const appointmentDate = startTimeValue || new Date().toISOString();
 
-    const validTypes = ['Low', 'Medium', 'High'];
-    let appointmentType = title || 'Medium'; // Default to 'Medium' if no title provided
-    
-    // Check if title matches a valid type (case-insensitive)
-    const normalized = validTypes.find(
-      (type) => type.toLowerCase() === appointmentType.trim().toLowerCase()
-    );
-    
-    if (normalized) {
-      appointmentType = normalized; // Use the properly cased value
-    } else {
-      // Map common difficulty names to the valid types
-      const titleLower = appointmentType.trim().toLowerCase();
-      if (titleLower.includes('surgery') || titleLower.includes('high') || titleLower.includes('complex')) {
-        appointmentType = 'High';
-      } else if (titleLower.includes('moderate') || titleLower.includes('medium')) {
-        appointmentType = 'Medium';
-      } else {
-        // Default to 'Low' for unknown types
-        appointmentType = 'Low';
-      }
-    }
+    //stores the actual appointment title as it is
+    let appointmentType = (title || 'Appointment').trim();
 
     const result = await executeStatement(
       `INSERT INTO appointments (

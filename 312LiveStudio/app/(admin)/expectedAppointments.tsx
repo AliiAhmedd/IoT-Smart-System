@@ -7,7 +7,7 @@ import { useRooms } from "@/contexts/RoomContext";
 
 const deriveDifficulty = (title: string) => {
   const normalized = title.toLowerCase(); //normalize appointment title for easier matching
-  if (/(surgery|critical-condition|complex|trauma|high)/.test(normalized)) {
+  if (/(surgery|critical-condition|complex|trauma|high|intensive therapy|nerosurgery)/.test(normalized)) {
     return "High";
   }
   if (/(assessment|procedure|follow-up|consultation|medium)/.test(normalized)) {
@@ -189,7 +189,7 @@ export default function ExpectedAppointments() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>{isZooDomain ? "Private Photography Sessions" : "Expected Appointments"}</Text>
-        <Pressable style={styles.addButton} onPress={() => setModalVisible(true)}>
+        <Pressable style={[styles.addButton, !isZooDomain && { backgroundColor: "#2926dc" }]} onPress={() => setModalVisible(true)}>
           <Ionicons name="add" size={18} color="#fff" />
           <Text style={styles.addButtonText}>{isZooDomain ? "Add Session" : "Add Appointment"}</Text>
         </Pressable>
@@ -318,7 +318,7 @@ export default function ExpectedAppointments() {
               onChangeText={setEndTime}
             />
 
-            <Pressable style={styles.saveButton} onPress={isZooDomain ? handleAddSession : handleAddAppointment}>
+            <Pressable style={[styles.saveButton, !isZooDomain && { backgroundColor: "#2926dc" }]} onPress={isZooDomain ? handleAddSession : handleAddAppointment}>
               <Text style={styles.saveButtonText}>{isZooDomain ? "Save Session" : "Save Appointment"}</Text>
             </Pressable>
             <Pressable

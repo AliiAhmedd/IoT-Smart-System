@@ -944,8 +944,7 @@ app.post("/api/appointments", async (req, res) => {
       });
     }
 
-    // Use difficulty if provided, otherwise use title
-    const appointmentTypeValue = difficulty || title;
+    const appointmentTypeValue = title;
 
     const appointment = await AppointmentDAO.createAppointment({
       visitorIdOrName,
@@ -2376,10 +2375,6 @@ app.post("/api/visitors/check-in", async (req, res) => {
       //Case 1: Private session visitor trying to enter occupied cage
       //they need the cage to be empty for their private session
       if (isIncomingPrivate && room.currentOccupancy > 0) {
-        console.log(
-          `[Check-in] Private session visitor "${name}" cannot enter ${room.roomName} - cage occupied (${room.currentOccupancy}/${room.maxOccupancy})`
-        );
-
         const waitingRooms = await executeQuery(
           `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
           [WAITING_AREA_NAME]
@@ -2432,10 +2427,6 @@ app.post("/api/visitors/check-in", async (req, res) => {
       );
 
       if (privateVisitorInRoom && privateVisitorInRoom.length > 0) {
-        console.log(
-          `[Check-in] Private session in progress at ${room.roomName} (visitor: ${privateVisitorInRoom[0].name}), routing "${name}" to waiting area`
-        );
-
         const waitingRooms = await executeQuery(
           `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
           [WAITING_AREA_NAME]
