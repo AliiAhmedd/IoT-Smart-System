@@ -2555,13 +2555,10 @@ app.post("/api/visitors/check-in", async (req, res) => {
       //Case 1: Private session visitor trying to enter occupied cage
       //they need the cage to be empty for their private session
       if (isIncomingPrivate && room.currentOccupancy > 0) {
-<<<<<<< HEAD
-=======
         console.log(
           `[Check-in] Private session visitor "${name}" cannot enter ${room.roomName} - cage occupied (${room.currentOccupancy}/${room.maxOccupancy})`,
         );
 
->>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
         const waitingRooms = await executeQuery(
           `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
           [WAITING_AREA_NAME],
@@ -2614,13 +2611,10 @@ app.post("/api/visitors/check-in", async (req, res) => {
       );
 
       if (privateVisitorInRoom && privateVisitorInRoom.length > 0) {
-<<<<<<< HEAD
-=======
         console.log(
           `[Check-in] Private session in progress at ${room.roomName} (visitor: ${privateVisitorInRoom[0].name}), routing "${name}" to waiting area`,
         );
 
->>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
         const waitingRooms = await executeQuery(
           `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
           [WAITING_AREA_NAME],

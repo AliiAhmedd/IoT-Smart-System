@@ -53,9 +53,6 @@ export default function ExpectedAppointments() {
   const { appointments, addAppointment, removeAppointment } = useAppointments();
   const { rooms } = useRooms();
   const { domain, theme } = useDomain();
-  const domainName = (
-    (globalThis as { domainName?: string }).domainName || ""
-  ).toLowerCase(); //for testing my zoo features, can be deleted once eddie adds the domain button on the log-in page
   const isZooDomain = domain === "zoo";
   const [modalVisible, setModalVisible] = useState(false);
   const [visitorIdOrName, setVisitorIdOrName] = useState("");
@@ -208,10 +205,6 @@ export default function ExpectedAppointments() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-<<<<<<< HEAD
-        <Text style={styles.title}>{isZooDomain ? "Private Photography Sessions" : "Expected Appointments"}</Text>
-        <Pressable style={[styles.addButton, !isZooDomain && { backgroundColor: "#2926dc" }]} onPress={() => setModalVisible(true)}>
-=======
         <Text style={styles.title}>
           {isZooDomain
             ? "Private Photography Sessions"
@@ -221,7 +214,6 @@ export default function ExpectedAppointments() {
           style={styles.addButton}
           onPress={() => setModalVisible(true)}
         >
->>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
           <Ionicons name="add" size={18} color="#fff" />
           <Text style={styles.addButtonText}>
             {isZooDomain ? "Add Session" : "Add Appointment"}
@@ -378,10 +370,6 @@ export default function ExpectedAppointments() {
               onChangeText={setEndTime}
             />
 
-<<<<<<< HEAD
-            <Pressable style={[styles.saveButton, !isZooDomain && { backgroundColor: "#2926dc" }]} onPress={isZooDomain ? handleAddSession : handleAddAppointment}>
-              <Text style={styles.saveButtonText}>{isZooDomain ? "Save Session" : "Save Appointment"}</Text>
-=======
             <Pressable
               style={styles.saveButton}
               onPress={isZooDomain ? handleAddSession : handleAddAppointment}
@@ -389,7 +377,6 @@ export default function ExpectedAppointments() {
               <Text style={styles.saveButtonText}>
                 {isZooDomain ? "Save Session" : "Save Appointment"}
               </Text>
->>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
             </Pressable>
             <Pressable
               style={styles.cancelButton}
