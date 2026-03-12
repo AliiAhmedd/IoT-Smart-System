@@ -1,9 +1,20 @@
 import React, { useMemo, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppointments } from "@/contexts/AppointmentContext";
 import { useRooms } from "@/contexts/RoomContext";
+import { useDomain } from "@/contexts/DomainContext";
 
 const deriveDifficulty = (title: string) => {
   const normalized = title.toLowerCase(); //normalize appointment title for easier matching
@@ -19,14 +30,16 @@ const deriveDifficulty = (title: string) => {
   return title.trim() ? "Low" : "";
 };
 
-const formatDateTime = (value?: string) => {  //this function formats date time strings into a readable format
+const formatDateTime = (value?: string) => {
+  //this function formats date time strings into a readable format
   if (!value) return "";
   const parsed = Date.parse(value);
   if (Number.isNaN(parsed)) return value;
   return new Date(parsed).toLocaleString();
 };
 
-const computeEndTime = (start?: string, duration?: string) => {  //this function computes the end time based on start time and duration
+const computeEndTime = (start?: string, duration?: string) => {
+  //this function computes the end time based on start time and duration
   const parsed = start ? Date.parse(start) : NaN;
   const minutes = Number(duration);
   if (Number.isNaN(parsed) || !Number.isFinite(minutes)) {
@@ -38,9 +51,12 @@ const computeEndTime = (start?: string, duration?: string) => {  //this function
 
 export default function ExpectedAppointments() {
   const { appointments, addAppointment, removeAppointment } = useAppointments();
-  const { rooms } = useRooms(); 
-  const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase(); //for testing my zoo features, can be deleted once eddie adds the domain button on the log-in page
-  const isZooDomain = domainName === "zoo";
+  const { rooms } = useRooms();
+  const { domain, theme } = useDomain();
+  const domainName = (
+    (globalThis as { domainName?: string }).domainName || ""
+  ).toLowerCase(); //for testing my zoo features, can be deleted once eddie adds the domain button on the log-in page
+  const isZooDomain = domain === "zoo";
   const [modalVisible, setModalVisible] = useState(false);
   const [visitorIdOrName, setVisitorIdOrName] = useState("");
   const [staffIdOrName, setStaffIdOrName] = useState("");
@@ -50,7 +66,7 @@ export default function ExpectedAppointments() {
   const [endTime, setEndTime] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStaff, setFilterStaff] = useState("");
-  
+
   //Zoo-specific state for cage dropdown
   const [cageDropdownVisible, setCageDropdownVisible] = useState(false);
   const [selectedCageName, setSelectedCageName] = useState("");
@@ -76,13 +92,19 @@ export default function ExpectedAppointments() {
     const query = searchQuery.toLowerCase();
 
     const matchesSearch = isZooDomain
-      ? appointmentName.includes(query) || visitorName.includes(query) || visitorId.includes(query)
-      : appointmentName.includes(query) || visitorName.includes(query) || staffName.includes(query) || staffId.includes(query);
+      ? appointmentName.includes(query) ||
+        visitorName.includes(query) ||
+        visitorId.includes(query)
+      : appointmentName.includes(query) ||
+        visitorName.includes(query) ||
+        staffName.includes(query) ||
+        staffId.includes(query);
 
     const matchesStaff = isZooDomain
       ? !filterStaff ||
         visitorName.includes(filterStaff.toLowerCase()) ||
-        String(appointment.visitorId ?? "").toLowerCase() === filterStaff.toLowerCase()
+        String(appointment.visitorId ?? "").toLowerCase() ===
+          filterStaff.toLowerCase()
       : !filterStaff ||
         staffName.includes(filterStaff.toLowerCase()) ||
         String(appointment.staffId) === filterStaff;
@@ -93,10 +115,8 @@ export default function ExpectedAppointments() {
   //get unique staff for filter
   const uniqueStaff = Array.from(
     new Set(
-      appointments
-        .map((a) => a.staffName || String(a.staffId))
-        .filter(Boolean)
-    )
+      appointments.map((a) => a.staffName || String(a.staffId)).filter(Boolean),
+    ),
   ).sort();
 
   const resetForm = () => {
@@ -146,7 +166,7 @@ export default function ExpectedAppointments() {
     }
   };
 
-  //Zoo sessions have different entries so they'll require different handling functions 
+  //Zoo sessions have different entries so they'll require different handling functions
   const handleAddSession = async () => {
     if (
       !visitorIdOrName.trim() ||
@@ -188,17 +208,35 @@ export default function ExpectedAppointments() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
+<<<<<<< HEAD
         <Text style={styles.title}>{isZooDomain ? "Private Photography Sessions" : "Expected Appointments"}</Text>
         <Pressable style={[styles.addButton, !isZooDomain && { backgroundColor: "#2926dc" }]} onPress={() => setModalVisible(true)}>
+=======
+        <Text style={styles.title}>
+          {isZooDomain
+            ? "Private Photography Sessions"
+            : "Expected Appointments"}
+        </Text>
+        <Pressable
+          style={styles.addButton}
+          onPress={() => setModalVisible(true)}
+        >
+>>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
           <Ionicons name="add" size={18} color="#fff" />
-          <Text style={styles.addButtonText}>{isZooDomain ? "Add Session" : "Add Appointment"}</Text>
+          <Text style={styles.addButtonText}>
+            {isZooDomain ? "Add Session" : "Add Appointment"}
+          </Text>
         </Pressable>
       </View>
 
       <View style={styles.filters}>
         <TextInput
           style={styles.filterInput}
-          placeholder={isZooDomain ? "Filter by visitor name/ID..." : "Filter by staff name/ID..."}
+          placeholder={
+            isZooDomain
+              ? "Filter by visitor name/ID..."
+              : "Filter by staff name/ID..."
+          }
           value={filterStaff}
           onChangeText={setFilterStaff}
         />
@@ -212,9 +250,12 @@ export default function ExpectedAppointments() {
         {filteredAppointments.length > 0 ? (
           filteredAppointments.map((appointment) => (
             <View key={appointment.id} style={styles.card}>
-              <Text style={styles.cardTitle}>{isZooDomain ? "Private Photography Session" : appointment.name}</Text>
+              <Text style={styles.cardTitle}>
+                {isZooDomain ? "Private Photography Session" : appointment.name}
+              </Text>
               <Text style={styles.cardDetail}>
-                Visitor: {appointment.visitorName || appointment.visitorId || "Unknown"}
+                Visitor:{" "}
+                {appointment.visitorName || appointment.visitorId || "Unknown"}
               </Text>
               <Text style={styles.cardDetail}>
                 Staff: {appointment.staffName || appointment.staffId || "Unknown"}
@@ -233,18 +274,29 @@ export default function ExpectedAppointments() {
                 </Text>
               )}
               <Text style={styles.cardDetail}>
-                Start Time: {formatDateTime(appointment.startTime || appointment.date)}
+                Start Time:{" "}
+                {formatDateTime(appointment.startTime || appointment.date)}
               </Text>
               <Pressable
                 style={styles.removeButton}
-                onPress={() => isZooDomain ? handleRemoveSession(appointment.id) : handleRemoveAppointment(appointment.id)}
+                onPress={() =>
+                  isZooDomain
+                    ? handleRemoveSession(appointment.id)
+                    : handleRemoveAppointment(appointment.id)
+                }
               >
-                <Text style={styles.removeButtonText}>{isZooDomain ? "Remove Session" : "Remove Appointment"}</Text>
+                <Text style={styles.removeButtonText}>
+                  {isZooDomain ? "Remove Session" : "Remove Appointment"}
+                </Text>
               </Pressable>
             </View>
           ))
         ) : (
-          <Text style={styles.emptyText}>{isZooDomain ? "No photography sessions yet." : "No expected appointments yet."}</Text>
+          <Text style={styles.emptyText}>
+            {isZooDomain
+              ? "No photography sessions yet."
+              : "No expected appointments yet."}
+          </Text>
         )}
       </ScrollView>
 
@@ -256,7 +308,9 @@ export default function ExpectedAppointments() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{isZooDomain ? "Add Session" : "Add Appointment"}</Text>
+            <Text style={styles.modalTitle}>
+              {isZooDomain ? "Add Session" : "Add Appointment"}
+            </Text>
 
             <TextInput
               style={styles.input}
@@ -276,7 +330,13 @@ export default function ExpectedAppointments() {
                 style={styles.dropdownButton}
                 onPress={() => setCageDropdownVisible(true)}
               >
-                <Text style={selectedCageName ? styles.dropdownText : styles.dropdownPlaceholder}>
+                <Text
+                  style={
+                    selectedCageName
+                      ? styles.dropdownText
+                      : styles.dropdownPlaceholder
+                  }
+                >
                   {selectedCageName || "Select Cage"}
                 </Text>
                 <Ionicons name="chevron-down" size={20} color="#666" />
@@ -318,8 +378,18 @@ export default function ExpectedAppointments() {
               onChangeText={setEndTime}
             />
 
+<<<<<<< HEAD
             <Pressable style={[styles.saveButton, !isZooDomain && { backgroundColor: "#2926dc" }]} onPress={isZooDomain ? handleAddSession : handleAddAppointment}>
               <Text style={styles.saveButtonText}>{isZooDomain ? "Save Session" : "Save Appointment"}</Text>
+=======
+            <Pressable
+              style={styles.saveButton}
+              onPress={isZooDomain ? handleAddSession : handleAddAppointment}
+            >
+              <Text style={styles.saveButtonText}>
+                {isZooDomain ? "Save Session" : "Save Appointment"}
+              </Text>
+>>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
             </Pressable>
             <Pressable
               style={styles.cancelButton}
@@ -345,7 +415,9 @@ export default function ExpectedAppointments() {
           <View style={styles.dropdownModalContent}>
             <Text style={styles.dropdownModalTitle}>Select Cage</Text>
             {rooms.length === 0 ? (
-              <Text style={styles.noRoomsText}>No cages available. Please add cages to the map first.</Text>
+              <Text style={styles.noRoomsText}>
+                No cages available. Please add cages to the map first.
+              </Text>
             ) : (
               <FlatList
                 data={rooms}

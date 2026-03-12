@@ -3,70 +3,73 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import GridMap from "../../components/GridMap";
 import Ionicons from "@expo/vector-icons/build/Ionicons";
+import { useDomain } from "@/contexts/DomainContext";
+import { router } from "expo-router";
 
 export default function mapCreator() {
   const [rows, setRows] = useState("");
   const [cols, setCols] = useState("");
-  const [roomName,setRoomName] = useState("");
-  const [maxOccupancy,setMaxOccupancy] = useState("");
-  const [showForm,setShowForm] = useState(false);
-  const [selected,setSelected] = useState<Set<number>>(new Set());
-  const [saved,setSaved] = useState<Set<number>>(new Set());
-  const cellSize=16;
-  const handleCellPress = useCallback((index:number)=>{
-    console.log("Saved Cells:", Array.from(saved));
-    console.log("Cell pressed:", index);
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if(saved.has(index)) {
-        console.log("Cell is saved, cannot select:", index);
-        return next; 
-      }
-      if(next.has(index) ) next.delete(index); // deselect
-      else next.add(index);
-      console.log("Selected cells:", Array.from(next));
-      //next(index).style.backgroundColor = "#2069f1";
-      return next;
-      
-    });
-  },[saved]);
-  const clearSelection = ()=>{
+  const [roomName, setRoomName] = useState("");
+  const [maxOccupancy, setMaxOccupancy] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [saved, setSaved] = useState<Set<number>>(new Set());
+  const cellSize = 16;
+  const { domain, setDomain } = useDomain();
+  const handleCellPress = useCallback(
+    (index: number) => {
+      console.log("Saved Cells:", Array.from(saved));
+      console.log("Cell pressed:", index);
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (saved.has(index)) {
+          console.log("Cell is saved, cannot select:", index);
+          return next;
+        }
+        if (next.has(index))
+          next.delete(index); // deselect
+        else next.add(index);
+        console.log("Selected cells:", Array.from(next));
+        //next(index).style.backgroundColor = "#2069f1";
+        return next;
+      });
+    },
+    [saved],
+  );
+  const clearSelection = () => {
     console.log("Clearing selection");
     setSelected(new Set());
-  }
-  const saveRoom = ()=>{
+  };
+  const saveRoom = () => {
     console.log("Saving Room");
     console.log("Room Name:", roomName);
     console.log("Max Occupancy:", maxOccupancy);
     console.log("Selected Cells:", Array.from(selected));
-    setSaved(prev => new Set([...prev, ...selected]));
-    
+    setSaved((prev) => new Set([...prev, ...selected]));
+
     // clear form.
     setRoomName("");
     setMaxOccupancy("");
     setSelected(new Set());
     setShowForm(false);
-    
-  }
-  const checkVals = ()=>{
+  };
+  const checkVals = () => {
     console.log("Saved Cells:", Array.from(saved));
     console.log("Room Name:", roomName);
     console.log("Max Occupancy:", maxOccupancy);
     console.log("Selected Cells:", Array.from(selected));
-  }
+  };
   return (
-    <SafeAreaView
-      style={styles.page}
-    >
+    <SafeAreaView style={styles.page}>
       <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Map Creator</Text>
-        <Text style={styles.subtitle}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Map Creator</Text>
+          <Text style={styles.subtitle}>
             Pick a map size, select cells for a cage, then save it.
-        </Text>
-      </View>
-      {/*Instructions*/}
-      <View style={styles.card}>
+          </Text>
+        </View>
+        {/*Instructions*/}
+        <View style={styles.card}>
           <Text style={styles.cardTitle}>How it works</Text>
           <View style={styles.steps}>
             <Text style={styles.stepText}>1. Select the map size</Text>
@@ -79,7 +82,7 @@ export default function mapCreator() {
           </View>
         </View>
         {/*Map Size Entry*/}
-      <View style={styles.card}>
+        <View style={styles.card}>
           <Text style={styles.cardTitle}>Map Size</Text>
 
           <View style={styles.inputRow}>
@@ -113,7 +116,7 @@ export default function mapCreator() {
             </View>
           </View>
         </View>
-      {/* <Text>Map</Text>
+        {/* <Text>Map</Text>
       <TextInput 
         accessible={true}
         accessibilityLabel="Rows Input"
@@ -134,102 +137,89 @@ export default function mapCreator() {
         placeholder="Columns:"
       /> */}
 
-      {/*add validation -> before submitting*/}
-      <View style={styles.gridWrap}>
-        <GridMap
-          rows = {parseInt(rows) || 0}
-          cols = {parseInt(cols) || 0}
-          cellSize= {48}
-          selected = {selected}
-          saved = {saved}
-          onCellPress = {handleCellPress}
-        />
-      </View>
+        {/*add validation -> before submitting*/}
+        <View style={styles.gridWrap}>
+          <GridMap
+            rows={parseInt(rows) || 0}
+            cols={parseInt(cols) || 0}
+            cellSize={48}
+            selected={selected}
+            saved={saved}
+            onCellPress={handleCellPress}
+          />
+        </View>
 
-      <View style={styles.actionsRow}>
-        <Pressable
-          style={styles.primaryBtn}
-          onPress={()=>setShowForm(true)}
-        >
-          <Text style={styles.primaryBtnText}>
-            Add Cage
-          </Text>
-        </Pressable>      
-      <Pressable
-        style={styles.ghostBtn}
-        onPress={clearSelection}
-        >
-          <Text style={styles.ghostBtnText}>
-            Clear Selection
-          </Text>
-        </Pressable>
-      </View>
-      {showForm && (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Cage Details</Text>
-          <View style={styles.formGroup}>
-          <Text style={styles.inputLabel}>Cage Name:
-            <TextInput
-                value={roomName}
-                accessible={true}
-                accessibilityLabel="Cage Name Input"
-                onChangeText={(roomName)=>setRoomName(roomName)}
-                placeholder='e.g. Cage A'
-                style={styles.input}
-            ></TextInput>
-        </Text>
+        <View style={styles.actionsRow}>
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={() => setShowForm(true)}
+          >
+            <Text style={styles.primaryBtnText}>Add Cage</Text>
+          </Pressable>
+          <Pressable style={styles.ghostBtn} onPress={clearSelection}>
+            <Text style={styles.ghostBtnText}>Clear Selection</Text>
+          </Pressable>
         </View>
-        <View style={styles.formGroup}>
-        <Text style={styles.inputLabel}> Max Occupancy:
-            <TextInput
-                value={maxOccupancy}
-                accessible={true}
-                accessibilityLabel="Cage Max Occupancy Input"
-                onChangeText={(maxOccupancy)=>setMaxOccupancy(maxOccupancy)}
-                placeholder='e.g. 4'
-                keyboardType="numeric"
-                style={styles.input}
-            ></TextInput>
-        </Text>
-        </View>
-        <Pressable
-          style={styles.primaryBtn}
-          onPress={saveRoom}
-        >
-          <Text style={styles.primaryBtnText}>
-            Save Cage
-          </Text>
-        </Pressable>
-        
-        </View>)}
+        {showForm && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Cage Details</Text>
+            <View style={styles.formGroup}>
+              <Text style={styles.inputLabel}>
+                Cage Name:
+                <TextInput
+                  value={roomName}
+                  accessible={true}
+                  accessibilityLabel="Cage Name Input"
+                  onChangeText={(roomName) => setRoomName(roomName)}
+                  placeholder="e.g. Cage A"
+                  style={styles.input}
+                ></TextInput>
+              </Text>
+            </View>
+            <View style={styles.formGroup}>
+              <Text style={styles.inputLabel}>
+                {" "}
+                Max Occupancy:
+                <TextInput
+                  value={maxOccupancy}
+                  accessible={true}
+                  accessibilityLabel="Cage Max Occupancy Input"
+                  onChangeText={(maxOccupancy) => setMaxOccupancy(maxOccupancy)}
+                  placeholder="e.g. 4"
+                  keyboardType="numeric"
+                  style={styles.input}
+                ></TextInput>
+              </Text>
+            </View>
+            <Pressable style={styles.primaryBtn} onPress={saveRoom}>
+              <Text style={styles.primaryBtnText}>Save Cage</Text>
+            </Pressable>
+          </View>
+        )}
 
-        <Pressable
-          onPress={checkVals}
-        >
-          <Text>
-            Check Values
-          </Text>
+        <Pressable onPress={checkVals}>
+          <Text>Check Values</Text>
         </Pressable>
-      <View style={styles.keyContainer}>
-      <View style={styles.keyItem}>
-        <View style={[styles.keyBox, styles.selected]}>
-          <Ionicons name="triangle"/>
+        <View style={styles.keyContainer}>
+          <View style={styles.keyItem}>
+            <View style={[styles.keyBox, styles.selected]}>
+              <Ionicons name="triangle" />
+            </View>
+            <Text style={styles.label}> Selected</Text>
+          </View>
+          <View></View>
+          <View style={styles.keyItem}>
+            <View style={[styles.keyBox, styles.saved]} />
+            <Text style={styles.label}>Saved</Text>
+          </View>
         </View>
-        <Text style={styles.label}> Selected</Text>
       </View>
-        <View></View>
-      <View style={styles.keyItem}>
-        <View style={[styles.keyBox, styles.saved]} />
-        <Text style={styles.label}>Saved</Text>
-      </View>
-    </View>
-    </View>
     </SafeAreaView>
   );
 }
 const styles = StyleSheet.create({
-  clearBtn:{
-    color:'red'
+  clearBtn: {
+    color: "red",
   },
   keyContainer: {
     flexDirection: "row",
@@ -399,4 +389,4 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#111827",
   },
-})
+});

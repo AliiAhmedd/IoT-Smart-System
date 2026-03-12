@@ -1,8 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
+import { useDomain } from "@/contexts/DomainContext";
 import { useRooms } from "@/contexts/RoomContext";
 import { useVisitors } from "@/contexts/VisitorContext";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -15,9 +16,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-
-
 
 type OccupancyBreach = {
   roomID: number;
@@ -110,10 +108,7 @@ function computePoints(
 
 function computeXAxisX(index: number, count: number, width: number) {
   if (count <= 1) return width / 2;
-  return (
-    CHART_PADDING +
-    (index / (count - 1)) * (width - CHART_PADDING * 2)
-  );
+  return CHART_PADDING + (index / (count - 1)) * (width - CHART_PADDING * 2);
 }
 
 function formatBucketTimestamp(date: Date) {
@@ -252,17 +247,17 @@ function DualLineChart({
         return points.map((point, index) => {
           if (!point.isValid) return null;
           return (
-          <View
-            key={`${item.id}-point-${index}`}
-            style={[
-              styles.linePoint,
-              {
-                backgroundColor: item.color,
-                left: point.x - 3,
-                top: point.y - 3,
-              },
-            ]}
-          />
+            <View
+              key={`${item.id}-point-${index}`}
+              style={[
+                styles.linePoint,
+                {
+                  backgroundColor: item.color,
+                  left: point.x - 3,
+                  top: point.y - 3,
+                },
+              ]}
+            />
           );
         });
       })}
@@ -417,6 +412,7 @@ export default function AdminDashboard() {
     staff: true,
   });
 
+  const { domain, theme, setDomain } = useDomain();
   const [sensors, setSensors] = useState<SensorInfo[]>([]);
   const [sensorLoading, setSensorLoading] = useState(true);
 
@@ -456,12 +452,13 @@ export default function AdminDashboard() {
   const today = new Date();
   const monthDay = today.getDate();
   const timeRangeConfig = useMemo(
-    () => ({
-      "1d": { days: 1, bucket: "hour" },
-      "7d": { days: 7, bucket: "day" },
-      "14d": { days: 14, bucket: "day" },
-      "1m": { days: monthDay, bucket: "day" },
-    } as const),
+    () =>
+      ({
+        "1d": { days: 1, bucket: "hour" },
+        "7d": { days: 7, bucket: "day" },
+        "14d": { days: 14, bucket: "day" },
+        "1m": { days: monthDay, bucket: "day" },
+      }) as const,
     [monthDay],
   );
   const parsedOccupancyDays = timeRangeConfig[timeRange].days;
@@ -504,9 +501,7 @@ export default function AdminDashboard() {
         if (!allowedRoomIds.has(Number(log.roomID))) return;
         const checkIn = log.checkInTime ? new Date(log.checkInTime) : null;
         if (!checkIn || Number.isNaN(checkIn.getTime())) return;
-        const checkOut = log.checkOutTime
-          ? new Date(log.checkOutTime)
-          : now;
+        const checkOut = log.checkOutTime ? new Date(log.checkOutTime) : now;
         if (Number.isNaN(checkOut.getTime())) return;
         if (checkIn < end && checkOut >= start) {
           count += 1;
@@ -538,10 +533,10 @@ export default function AdminDashboard() {
         bucket.averageTemperature,
       ]),
     );
-      return {
+    return {
       labels: baseBuckets.map((bucket, index) =>
         formatXAxisLabel(bucket.timestamp, timeRange, index, `#${index + 1}`),
-        ),
+      ),
       values: baseBuckets.map(
         (bucket) => temperatureByTimestamp.get(bucket.timestamp) ?? null,
       ),
@@ -798,7 +793,11 @@ export default function AdminDashboard() {
       });
     }
     if (showOccupancyLine) {
-      items.push({ id: "occupancy", label: "Occupancy (visits)", color: "#16a34a" });
+      items.push({
+        id: "occupancy",
+        label: "Occupancy (visits)",
+        color: "#16a34a",
+      });
     }
     if (showSoundLine) {
       items.push({ id: "sound", label: "Sound level", color: "#f59e0b" });
@@ -834,12 +833,14 @@ export default function AdminDashboard() {
       //setHistoricalLoading(true);
       setHistoricalError(null);
       try {
-        console.log("Loading data - is it here - DEBUG"); 
-        console.log(
-  "[HIST] fetch start",
-  new Date().toISOString(),
-  { selectedBranch, parsedOccupancyDays, bucketType, timeRange, selectedRoomId }
-);
+        console.log("Loading data - is it here - DEBUG");
+        console.log("[HIST] fetch start", new Date().toISOString(), {
+          selectedBranch,
+          parsedOccupancyDays,
+          bucketType,
+          timeRange,
+          selectedRoomId,
+        });
         const roomParam =
           selectedRoomId !== "all" ? `&roomId=${selectedRoomId}` : "";
         const [logsRes, temperatureRes, picoRes] = await Promise.all([
@@ -970,15 +971,18 @@ export default function AdminDashboard() {
       setAnimalTypeError("Min safe temp cannot be greater than max safe temp.");
       return;
     }
-    if(animalTypes.some(animal => animal.name===trimmedName))
-    {
-      setAnimalTypeError("Name cannot be the same as an Existing Animal - Must be Unique");
+    if (animalTypes.some((animal) => animal.name === trimmedName)) {
+      setAnimalTypeError(
+        "Name cannot be the same as an Existing Animal - Must be Unique",
+      );
     }
 
     try {
       setAnimalTypeSaving(true);
       setAnimalTypeError(null);
-      console.log(`(DEBUG - dashboard.ts) Name ${trimmedName} minTemp ${min} maxTemp ${max}`);
+      console.log(
+        `(DEBUG - dashboard.ts) Name ${trimmedName} minTemp ${min} maxTemp ${max}`,
+      );
       const res = await fetch(`${SERVER_URL}/api/animal-types`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1086,9 +1090,7 @@ export default function AdminDashboard() {
         setDemoSeedError(data?.error || "Failed to seed demo analytics.");
         return;
       }
-      setDemoSeedSuccess(
-        `Seeded ${data.rooms} rooms for ${data.days} days.`,
-      );
+      setDemoSeedSuccess(`Seeded ${data.rooms} rooms for ${data.days} days.`);
     } catch (error) {
       console.error("Error seeding demo analytics:", error);
       setDemoSeedError("Failed to seed demo analytics.");
@@ -1219,7 +1221,9 @@ export default function AdminDashboard() {
               Welcome, {user?.name || user?.email}
             </Text>
             <Text style={styles.roleText}>Administrator</Text>
-            <Text style={styles.branchText}>{activeBranch}</Text>
+            <Text style={[styles.branchText, { color: theme.primary }]}>
+              {activeBranch}
+            </Text>
           </View>
           <Pressable onPress={signOut} style={styles.signOutButton}>
             <Text style={styles.signOutText}>Sign Out</Text>
@@ -1228,22 +1232,30 @@ export default function AdminDashboard() {
 
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{getActiveVisitors().length}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {getActiveVisitors().length}
+            </Text>
             <Text style={styles.statLabel}>Active Visitors</Text>
           </View>
 
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{activeRooms}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {activeRooms}
+            </Text>
             <Text style={styles.statLabel}>Occupied Cages</Text>
           </View>
 
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{totalStaff}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {totalStaff}
+            </Text>
             <Text style={styles.statLabel}>Staff Members</Text>
           </View>
 
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{visitorLogs.length}</Text>
+            <Text style={[styles.statValue, { color: theme.primary }]}>
+              {visitorLogs.length}
+            </Text>
             <Text style={styles.statLabel}>Total Logs</Text>
           </View>
         </View>
@@ -1330,7 +1342,9 @@ export default function AdminDashboard() {
                   {log.roomId}
                 </Text>
                 <Text style={styles.activityTime}>
-                  {log.checkInTime instanceof Date ? log.checkInTime.toLocaleString() : log.checkInTime}
+                  {log.checkInTime instanceof Date
+                    ? log.checkInTime.toLocaleString()
+                    : log.checkInTime}
                 </Text>
               </View>
             ))
@@ -1348,7 +1362,10 @@ export default function AdminDashboard() {
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                 <Text style={styles.visitorRoom}>Cage {visitor.roomId}</Text>
                 <Text style={styles.visitorTime}>
-                  Since {visitor.checkInTime instanceof Date ? visitor.checkInTime.toLocaleTimeString() : visitor.checkInTime}
+                  Since{" "}
+                  {visitor.checkInTime instanceof Date
+                    ? visitor.checkInTime.toLocaleTimeString()
+                    : visitor.checkInTime}
                 </Text>
               </View>
             ))
@@ -1361,7 +1378,7 @@ export default function AdminDashboard() {
           <Text style={styles.sectionTitle}>Historical Analytics</Text>
           <View style={styles.csvRow}>
             <Pressable
-              style={styles.csvButton}
+              style={[styles.csvButton, { backgroundColor: theme.primary }]}
               onPress={seedDemoAnalytics}
               disabled={demoSeedLoading}
             >
@@ -1384,7 +1401,10 @@ export default function AdminDashboard() {
                   key={branch}
                   style={[
                     styles.filterChip,
-                    selectedBranch === branch ? styles.filterChipActive : null,
+                    {
+                      backgroundColor:
+                        selectedBranch === branch ? theme.primary : theme.light,
+                    },
                   ]}
                   onPress={() => {
                     setSelectedBranch(branch);
@@ -1415,7 +1435,12 @@ export default function AdminDashboard() {
                   key={room.id}
                   style={[
                     styles.filterChip,
-                    selectedRoomId === room.id ? styles.filterChipActive : null,
+                    {
+                      backgroundColor:
+                        selectedRoomId === room.id
+                          ? theme.primary
+                          : theme.light,
+                    },
                   ]}
                   onPress={() => setSelectedRoomId(room.id)}
                 >
@@ -1436,7 +1461,7 @@ export default function AdminDashboard() {
 
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>Time range</Text>
-            <View style={styles.chipRow}>
+            <View style={[styles.chipRow]}>
               {[
                 { id: "1d", label: "1 Day" },
                 { id: "7d", label: "7 Days" },
@@ -1447,7 +1472,10 @@ export default function AdminDashboard() {
                   key={range.id}
                   style={[
                     styles.filterChip,
-                    timeRange === range.id ? styles.filterChipActive : null,
+                    {
+                      backgroundColor:
+                        timeRange === range.id ? theme.primary : theme.light,
+                    },
                   ]}
                   onPress={() => setTimeRange(range.id as typeof timeRange)}
                 >
@@ -1470,7 +1498,11 @@ export default function AdminDashboard() {
             <Pressable
               style={[
                 styles.toggleButton,
-                showTemperatureLine ? styles.toggleButtonActive : null,
+                {
+                  backgroundColor: showTemperatureLine
+                    ? theme.primary
+                    : theme.light,
+                },
               ]}
               onPress={() => setShowTemperatureLine((prev) => !prev)}
             >
@@ -1486,7 +1518,11 @@ export default function AdminDashboard() {
             <Pressable
               style={[
                 styles.toggleButton,
-                showOccupancyLine ? styles.toggleButtonActive : null,
+                {
+                  backgroundColor: showOccupancyLine
+                    ? theme.primary
+                    : theme.light,
+                },
               ]}
               onPress={() => setShowOccupancyLine((prev) => !prev)}
             >
@@ -1569,7 +1605,7 @@ export default function AdminDashboard() {
 
           <View style={styles.csvRow}>
             <Pressable
-              style={styles.csvButton}
+              style={[styles.csvButton, { backgroundColor: theme.primary }]}
               onPress={() => {
                 const csv = buildHistoricalCsv(
                   csvLabels,
@@ -1703,69 +1739,74 @@ export default function AdminDashboard() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Animal Type Settings</Text>
-          <View style={styles.inputRow}>
-            <Text style={styles.inputLabel}>Animal Name/Type</Text>
-            <TextInput
-              style={styles.inputField}
-              value={animalNameInput}
-              onChangeText={setAnimalNameInput}
-              placeholder="Elephant"
-            />
-          </View>
-          <View style={styles.inputRow}>
-            <Text style={styles.inputLabel}>Min Safe Temperature (°C)</Text>
-            <TextInput
-              style={styles.inputField}
-              value={animalMinTempInput}
-              onChangeText={setAnimalMinTempInput}
-              keyboardType="numeric"
-              placeholder="18"
-            />
-          </View>
-          <View style={styles.inputRow}>
-            <Text style={styles.inputLabel}>Max Safe Temperature (°C)</Text>
-            <TextInput
-              style={styles.inputField}
-              value={animalMaxTempInput}
-              onChangeText={setAnimalMaxTempInput}
-              keyboardType="numeric"
-              placeholder="27"
-            />
-          </View>
-          {animalTypeError ? (
-            <Text style={styles.errorText}>{animalTypeError}</Text>
-          ) : null}
-          <Pressable
-            style={[
-              styles.saveButton,
-              animalTypeSaving ? styles.saveButtonDisabled : null,
-            ]}
-            onPress={createAnimalType}
-            disabled={animalTypeSaving}
-          >
-            <Text style={styles.saveButtonText}>
-              {animalTypeSaving ? "Saving..." : "Create Animal Type"}
-            </Text>
-          </Pressable>
-
-          {animalTypeLoading ? (
-            <Text style={styles.emptyText}>Loading animal types...</Text>
-          ) : animalTypes.length === 0 ? (
-            <Text style={styles.emptyText}>No animal types configured yet.</Text>
-          ) : (
-            <View style={styles.alertBanner}>
-              <Text style={styles.alertTitle}>Configured Animal Types</Text>
-              {animalTypes.map((animal) => (
-                <Text key={String(animal.animalID)} style={styles.alertItem}>
-                  {animal.name}: {animal.minSafeTemperature}°C to{" "}
-                  {animal.maxSafeTemperature}°C
-                </Text>
-              ))}
+        {domain === "zoo" && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Animal Type Settings</Text>
+            <View style={styles.inputRow}>
+              <Text style={styles.inputLabel}>Animal Name/Type</Text>
+              <TextInput
+                style={styles.inputField}
+                value={animalNameInput}
+                onChangeText={setAnimalNameInput}
+                placeholder="Elephant"
+              />
             </View>
-          )}
-        </View>
+            <View style={styles.inputRow}>
+              <Text style={styles.inputLabel}>Min Safe Temperature (°C)</Text>
+              <TextInput
+                style={styles.inputField}
+                value={animalMinTempInput}
+                onChangeText={setAnimalMinTempInput}
+                keyboardType="numeric"
+                placeholder="18"
+              />
+            </View>
+            <View style={styles.inputRow}>
+              <Text style={styles.inputLabel}>Max Safe Temperature (°C)</Text>
+              <TextInput
+                style={styles.inputField}
+                value={animalMaxTempInput}
+                onChangeText={setAnimalMaxTempInput}
+                keyboardType="numeric"
+                placeholder="27"
+              />
+            </View>
+            {animalTypeError ? (
+              <Text style={styles.errorText}>{animalTypeError}</Text>
+            ) : null}
+            <Pressable
+              style={[
+                styles.saveButton,
+                animalTypeSaving ? styles.saveButtonDisabled : null,
+              ]}
+              onPress={createAnimalType}
+              disabled={animalTypeSaving}
+            >
+              <Text style={styles.saveButtonText}>
+                {animalTypeSaving ? "Saving..." : "Create Animal Type"}
+              </Text>
+            </Pressable>
+
+            {animalTypeLoading ? (
+              <Text style={styles.emptyText}>Loading animal types...</Text>
+            ) : animalTypes.length === 0 ? (
+              <Text style={styles.emptyText}>
+                No animal types configured yet.
+              </Text>
+            ) : (
+              <View style={styles.alertBanner}>
+                <Text style={styles.alertTitle}>Configured Animal Types</Text>
+                {animalTypes.map((animal) => (
+                  <Text key={String(animal.animalID)} style={styles.alertItem}>
+                    {animal.animalID}
+                    {animal.name}: {animal.minSafeTemperature}°C to{" "}
+                    {animal.maxSafeTemperature}°C
+                  </Text>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Threshold Settings</Text>
@@ -1818,6 +1859,7 @@ export default function AdminDashboard() {
             style={[
               styles.saveButton,
               savingThresholds ? styles.saveButtonDisabled : null,
+              { backgroundColor: theme.primary },
             ]}
             onPress={saveThresholds}
             disabled={savingThresholds}
@@ -2136,11 +2178,11 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    color: "#15803d",
+    color: "black",
     fontWeight: "600",
   },
   filterChipTextActive: {
-    color: "#15803d",
+    color: "black",
   },
   toggleRow: {
     flexDirection: "row",
@@ -2163,7 +2205,7 @@ const styles = StyleSheet.create({
     color: "#64748b",
   },
   toggleTextActive: {
-    color: "#15803d",
+    color: "white",
   },
   csvRow: {
     marginBottom: 12,
@@ -2179,7 +2221,7 @@ const styles = StyleSheet.create({
   csvButtonText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#15803d",
+    color: "white",
   },
   csvHint: {
     fontSize: 11,
@@ -2367,7 +2409,7 @@ const styles = StyleSheet.create({
     color: "#d32f2f",
     fontSize: 16,
     marginBottom: 8,
-    fontWeight:'bold',
+    fontWeight: "bold",
   },
   sensorItem: {
     paddingVertical: 12,

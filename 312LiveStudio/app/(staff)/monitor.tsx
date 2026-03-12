@@ -2,7 +2,7 @@ import GridMap from "@/components/GridMap";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
 import { useEmergency } from "@/contexts/EmergencyContext";
-import {SERVER_URL} from '@/data/config';
+import { SERVER_URL } from "@/data/config";
 import { useRooms } from "@/contexts/RoomContext";
 import { useSocket } from "@/contexts/SocketContext";
 import { useVisitors } from "@/contexts/VisitorContext";
@@ -34,7 +34,6 @@ export default function Monitor() {
     Record<string, number | null>
   >({});
   const { liveAlerts } = useSocket();
-
 
   const occupiedRooms = new Set(activeVisitors.map((v) => v.roomId));
   const branchAlerts = getBranchEvents(activeBranch);
@@ -360,7 +359,7 @@ export default function Monitor() {
         </View>
 
         {/* Temperature Monitoring Section */}
-{/*         <View style={styles.section}>
+        {/*         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Temperature Monitoring</Text>
           <View style={styles.tempGrid}>
             {rooms.length === 0 ? (

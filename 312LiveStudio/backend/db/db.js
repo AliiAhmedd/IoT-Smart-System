@@ -1,44 +1,82 @@
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+const sqlite3 = require("sqlite3").verbose();
+const path = require("path");
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "hospital.db");
-const DB_KEY  = process.env.DB_KEY;
+const DB_KEY = process.env.DB_KEY;
 if (!DB_KEY) throw new Error("DB_KEY not set");
 
-const DB = DB_PATH;//path.join(__dirname, 'hospital.db');
-console.log("[DB.js] DB Path Running: ",DB_PATH);
+const DB = DB_PATH; //path.join(__dirname, 'hospital.db');
+console.log("[DB.js] DB Path Running: ", DB_PATH);
 let database = null;
-
-
 
 function openDatabase() {
   if (database) {
     return database;
   }
 
-  return new Promise((resolve, reject) => { // returns a promise which is used to handle async db opening
+  return new Promise((resolve, reject) => {
+    // returns a promise which is used to handle async db opening
     database = new sqlite3.Database(DB, (err) => {
       if (err) {
-        console.error('Error opening DB:', err);
+        console.error("Error opening DB:", err);
         reject(err); // reject the promise on error
       } else {
-        console.log('DB successfully opened');
-        if(DB_KEY){
+        console.log("DB successfully opened");
+        if (DB_KEY) {
           database.serialize(() => {
-          database.run("PRAGMA key = ?", [DB_KEY], (keyErr) => {
-            console.log("Key Set");
-          if (keyErr) return reject(keyErr);
-            return resolve(database);
+            database.run("PRAGMA key = ?", [DB_KEY], (keyErr) => {
+              console.log("Key Set");
+              if (keyErr) return reject(keyErr);
+              return resolve(database);
+            });
           });
-        });
-        }
-          else{
+        } else {
           return resolve(database);
         }
         resolve(database); // resolve the promise with the db object
       }
     });
   });
+}
+
+async function clearAllData() {
+  try {
+    const db = await openDatabase();
+
+    await new Promise((resolve, reject) => {
+      db.serialize(() => {
+        db.run("PRAGMA foreign_keys = OFF");
+
+        db.all(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+          async (err, tables) => {
+            if (err) return reject(err);
+
+            for (const table of tables) {
+              await new Promise((res, rej) => {
+                db.run(`DELETE FROM ${table.name}`, (err) => {
+                  if (err) rej(err);
+                  else res();
+                });
+              });
+            }
+
+            // Reset AUTOINCREMENT counters
+            db.run("DELETE FROM sqlite_sequence", (err) => {
+              if (err) return reject(err);
+
+              db.run("PRAGMA foreign_keys = ON");
+              console.log("All table data cleared successfully");
+              resolve();
+            });
+          },
+        );
+      });
+    });
+  } catch (error) {
+    console.error("Error clearing database:", error);
+    throw error;
+  }
 }
 
 function getSchema() {
@@ -207,18 +245,18 @@ async function initializeDatabase() {
   try {
     const db = await openDatabase(); // makes sure db is opened before proceeding
     const schema = getSchema();
-    
-    const statements = schema 
-      .split(';') //splits schemas into individual statements
-      .map(stmt => stmt.trim()) // trims whitespace
-      .filter(stmt => stmt.length > 0 && !stmt.startsWith('--')); // filters out empty statements and comments
+
+    const statements = schema
+      .split(";") //splits schemas into individual statements
+      .map((stmt) => stmt.trim()) // trims whitespace
+      .filter((stmt) => stmt.length > 0 && !stmt.startsWith("--")); // filters out empty statements and comments
 
     // execute each statement
     for (const statement of statements) {
       await new Promise((resolve, reject) => {
         db.run(statement, (err) => {
           if (err) {
-            console.error('Error with the following statement:', err);
+            console.error("Error with the following statement:", err);
             reject(err);
           } else {
             resolve();
@@ -240,10 +278,10 @@ async function initializeDatabase() {
     await ensureRoomColumns(db);
     await ensureAppointmentsStaffNullable(db);
 
-    console.log('Database initialised successfully');
+    console.log("Database initialised successfully");
     return true;
   } catch (error) {
-    console.error('Error initialising database:', error);
+    console.error("Error initialising database:", error);
     throw error;
   }
 }
@@ -393,8 +431,9 @@ async function ensureRoomColumns(db) {
 }
 
 //migration to allow NULL staffID for zoo sessions because they use roomID instead)
-async function ensureAppointmentsStaffNullable(db) { //the function just checks if the staffID columns is NULL or not and if not it migrates the table to allow NULL values for staffID
-                                                    //since we don't include staffID in Zoo sessions
+async function ensureAppointmentsStaffNullable(db) {
+  //the function just checks if the staffID columns is NULL or not and if not it migrates the table to allow NULL values for staffID
+  //since we don't include staffID in Zoo sessions
   const columns = await new Promise((resolve, reject) => {
     db.all("PRAGMA table_info(appointments)", (err, rows) => {
       if (err) reject(err);
@@ -402,7 +441,7 @@ async function ensureAppointmentsStaffNullable(db) { //the function just checks 
     });
   });
 
-  const staffIdCol = columns.find(col => col.name === 'staffID');
+  const staffIdCol = columns.find((col) => col.name === "staffID");
   if (staffIdCol && staffIdCol.notnull === 1) {
     console.log("Migrating appointments table to allow NULL staffID...");
     await new Promise((resolve, reject) => {
@@ -458,10 +497,13 @@ async function ensureTemperatureLogsColumns(db) {
   const existing = new Set(columns.map((column) => column.name));
   if (!existing.has("createdAt")) {
     await new Promise((resolve, reject) => {
-      db.run("ALTER TABLE temperature_logs ADD COLUMN createdAt DATETIME", (err) => {
-        if (err) reject(err);
-        else resolve();
-      });
+      db.run(
+        "ALTER TABLE temperature_logs ADD COLUMN createdAt DATETIME",
+        (err) => {
+          if (err) reject(err);
+          else resolve();
+        },
+      );
     });
   }
 }
@@ -506,7 +548,7 @@ async function ensureWorkingHoursSchema(db) {
         (err, row) => {
           if (err) reject(err);
           else resolve(row?.sql || "");
-        }
+        },
       );
     });
 
@@ -555,7 +597,7 @@ async function ensureWorkingHoursSchema(db) {
               console.log("Migration: workingHoursLog table fixed");
               resolve();
             }
-          }
+          },
         );
       });
     }
@@ -629,14 +671,16 @@ async function ensureAlertLogsSchema(db) {
   await addColumn("createdAt", "createdAt DATETIME");
 }
 
-async function executeQuery(sql, params = []) { // executes a raw SQL SELECT query
+async function executeQuery(sql, params = []) {
+  // executes a raw SQL SELECT query
   try {
     const db = await openDatabase();
-    
+
     return new Promise((resolve, reject) => {
-      db.all(sql, params, (err, rows) => { // use db.all to get all rows 
+      db.all(sql, params, (err, rows) => {
+        // use db.all to get all rows
         if (err) {
-          console.error('Error executing query:', err);
+          console.error("Error executing query:", err);
           reject(err);
         } else {
           resolve(rows);
@@ -644,35 +688,37 @@ async function executeQuery(sql, params = []) { // executes a raw SQL SELECT que
       });
     });
   } catch (error) {
-    console.error('Error executing query:', error);
+    console.error("Error executing query:", error);
     throw error;
   }
 }
 
-async function executeStatement(sql, params = []) { // executes a raw SQL statement (INSERT, UPDATE, DELETE)
+async function executeStatement(sql, params = []) {
+  // executes a raw SQL statement (INSERT, UPDATE, DELETE)
   try {
     const db = await openDatabase();
-    
+
     return new Promise((resolve, reject) => {
-      db.run(sql, params, function(err) {
+      db.run(sql, params, function (err) {
         if (err) {
-          console.error('Error executing statement:', err);
+          console.error("Error executing statement:", err);
           reject(err);
         } else {
           resolve({
             lastInsertRowId: this.lastID,
-            changes: this.changes
+            changes: this.changes,
           });
         }
       });
     });
   } catch (error) {
-    console.error('Error executing statement:', error);
+    console.error("Error executing statement:", error);
     throw error;
   }
 }
 
-async function closeDatabase() { // closes the db connection so that resources are freed
+async function closeDatabase() {
+  // closes the db connection so that resources are freed
   if (database) {
     return new Promise((resolve, reject) => {
       database.close((err) => {
@@ -680,7 +726,7 @@ async function closeDatabase() { // closes the db connection so that resources a
           reject(err);
         } else {
           database = null;
-          console.log('Database closed');
+          console.log("Database closed");
           resolve();
         }
       });
@@ -688,10 +734,11 @@ async function closeDatabase() { // closes the db connection so that resources a
   }
 }
 
-async function resetDatabase() { // drops all tables and re-initializes the database to clean the it
+async function resetDatabase() {
+  // drops all tables and re-initializes the database to clean the it
   try {
     const db = await openDatabase();
-    
+
     const dropStatements = `
       DROP TABLE IF EXISTS workingHoursLog;
       DROP TABLE IF EXISTS appointments;
@@ -704,11 +751,11 @@ async function resetDatabase() { // drops all tables and re-initializes the data
       DROP TABLE IF EXISTS maps;
       DROP TABLE IF EXISTS branches;
     `;
-    
+
     const statements = dropStatements
-      .split(';')
-      .map(stmt => stmt.trim())
-      .filter(stmt => stmt.length > 0);
+      .split(";")
+      .map((stmt) => stmt.trim())
+      .filter((stmt) => stmt.length > 0);
 
     for (const statement of statements) {
       await new Promise((resolve, reject) => {
@@ -718,11 +765,11 @@ async function resetDatabase() { // drops all tables and re-initializes the data
         });
       });
     }
-    
-    console.log('Database reset successfully');
+
+    console.log("Database reset successfully");
     await initializeDatabase();
   } catch (error) {
-    console.error('Error resetting database:', error);
+    console.error("Error resetting database:", error);
     throw error;
   }
 }
@@ -734,5 +781,6 @@ module.exports = {
   executeQuery,
   executeStatement,
   closeDatabase,
-  resetDatabase
+  resetDatabase,
+  clearAllData,
 };

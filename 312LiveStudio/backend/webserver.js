@@ -5,6 +5,7 @@ const {
   initializeDatabase,
   executeQuery,
   executeStatement,
+  clearAllData,
 } = require("./db/db");
 const fs = require("fs");
 const https = require("https");
@@ -108,7 +109,9 @@ function notifyRoles(roles, text) {
     console.warn("[Telegram] No chat IDs configured for roles:", roles);
     return Promise.resolve([]);
   }
-  return Promise.all(chatIds.map((chatId) => sendTelegramMessage(chatId, text)));
+  return Promise.all(
+    chatIds.map((chatId) => sendTelegramMessage(chatId, text)),
+  );
 }
 
 async function loadTelegramSettings() {
@@ -129,8 +132,9 @@ function notifyAlarmTelegram(roomID, roomName) {
 }
 
 function notifyTemperatureTelegram(payload) {
-  const text = `TEMP ${String(payload.status || "")
-    .toUpperCase()}: ${payload.roomName || "Room"} ${payload.temperature}C (safe ${payload.minSafeTemperature}-${payload.maxSafeTemperature}C).`;
+  const text = `TEMP ${String(
+    payload.status || "",
+  ).toUpperCase()}: ${payload.roomName || "Room"} ${payload.temperature}C (safe ${payload.minSafeTemperature}-${payload.maxSafeTemperature}C).`;
   return notifyRoles(["staff"], text);
 }
 
@@ -184,6 +188,9 @@ app.get("/api/health", (_req, res) => {
 });
 
 const WAITING_AREA_NAME = "Waiting Area";
+const batteryAlertState = new Map();
+// key: sensorID
+// value: true (low) or false (normal)
 
 initializeDatabase()
   .then(() => loadTelegramSettings())
@@ -284,9 +291,7 @@ async function getClosestStaffToAlarm(roomID) {
   const activeStaff = staff.filter((s) => s.currentRoomID != null); // in a room / active
 
   const roomIDs = [...new Set(activeStaff.map((s) => s.currentRoomID))]; // unique room ids
-  const rooms = await Promise.all(
-    roomIDs.map(id => WardDAO.getWardById(id))
-  );
+  const rooms = await Promise.all(roomIDs.map((id) => WardDAO.getWardById(id)));
 
   //const rooms = await WardDAO.getRoomsByIds(roomIDs);
 
@@ -357,7 +362,29 @@ async function broadcastAlarm(roomID, roomName) {
   }
   //const closestStaff = await getClosestStaffToAlarm(roomID);
   /// DEMO with closest Staff
-  const DEBUGcloestStaff = [{staffID:1,name:"Matthew Smith",currentRoomID:6,staffType:"Nurse",distance:2},{staffID:2,name:"Millie Rol",currentRoomID:4,staffType:"Nurse",distance:3},{staffID:3,name:"Chris Ross",currentRoomID:4,staffType:"Nurse",distance:1}]; // DEBUG
+  const DEBUGcloestStaff = [
+    {
+      staffID: 1,
+      name: "Matthew Smith",
+      currentRoomID: 6,
+      staffType: "Nurse",
+      distance: 2,
+    },
+    {
+      staffID: 2,
+      name: "Millie Rol",
+      currentRoomID: 4,
+      staffType: "Nurse",
+      distance: 3,
+    },
+    {
+      staffID: 3,
+      name: "Chris Ross",
+      currentRoomID: 4,
+      staffType: "Nurse",
+      distance: 1,
+    },
+  ]; // DEBUG
   const closestStaff = DEBUGcloestStaff;
   console.log("Closest Staff to Alarm: ", closestStaff);
   console.log("Total Clients Connected: ", wss.clients.size);
@@ -490,23 +517,29 @@ async function broadcastRoomOccupancyUpdate(roomID) {
     console.log(`[BROADCAST] Starting occupancy broadcast for room ${roomID}`);
     const roomInfo = await executeQuery(
       `SELECT roomID, roomName, maxOccupancy, currentOccupancy FROM room WHERE roomID = ?`,
-      [roomID]
+      [roomID],
     );
     console.log(`[BROADCAST] Room info fetched:`, roomInfo);
-    
+
     if (roomInfo && roomInfo.length > 0) {
       const room = roomInfo[0];
-      console.log(`[BROADCAST] Broadcasting room occupancy update for room ${roomID}:`, room);
-      
-      const messageToSend = { 
-        type: "ROOM_OCCUPANCY_UPDATE", 
+      console.log(
+        `[BROADCAST] Broadcasting room occupancy update for room ${roomID}:`,
+        room,
+      );
+
+      const messageToSend = {
+        type: "ROOM_OCCUPANCY_UPDATE",
         roomID: room.roomID,
         roomName: room.roomName,
         currentOccupancy: room.currentOccupancy,
-        maxOccupancy: room.maxOccupancy
+        maxOccupancy: room.maxOccupancy,
       };
-      console.log(`[BROADCAST] Message to send:`, JSON.stringify(messageToSend));
-      
+      console.log(
+        `[BROADCAST] Message to send:`,
+        JSON.stringify(messageToSend),
+      );
+
       let clientCount = 0;
       wss.clients.forEach(function each(client) {
         if (client.readyState === WebSocket.OPEN) {
@@ -519,7 +552,10 @@ async function broadcastRoomOccupancyUpdate(roomID) {
       console.log(`[BROADCAST] No room found with ID ${roomID}`);
     }
   } catch (error) {
-    console.error(`[BROADCAST] Error broadcasting room occupancy update for room ${roomID}:`, error);
+    console.error(
+      `[BROADCAST] Error broadcasting room occupancy update for room ${roomID}:`,
+      error,
+    );
   }
 }
 
@@ -531,18 +567,26 @@ server.on("upgrade", (req, socket, head) => {
   });
 });
 
-async function broadcastWebSocketMsg(message){
+async function broadcastWebSocketMsg(message) {
   console.log("broadcasting message to all clients: ", message);
-      wss.clients.forEach(function each(client) {
-        if (client.readyState === WebSocket.OPEN) {
-          client.send(JSON.stringify(message));
-        }
-      });
+  wss.clients.forEach(function each(client) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(JSON.stringify(message));
+    }
+  });
 }
 // ------------------------
 // API Endpoints
 // ------------------------
-async function logAlarmToDB(type, status, code, meaning, description, roomID, roomName) {
+async function logAlarmToDB(
+  type,
+  status,
+  code,
+  meaning,
+  description,
+  roomID,
+  roomName,
+) {
   try {
     await AlertLogDAO.logAlert({
       type: type, // change to alertType if error.
@@ -559,31 +603,45 @@ async function logAlarmToDB(type, status, code, meaning, description, roomID, ro
 }
 // Animal Tracking - Escaped
 app.post("/tracking/animal/escaped", async (req, res) => {
-  try {    
-    const { currRoomID,assignedRoomID } = req.body || {};
-    if(currRoomID === undefined || assignedRoomID === undefined) {
-      return res.status(400).json({ error: "currRoomID and assignedRoomID are required" });
+  try {
+    const { currRoomID, assignedRoomID } = req.body || {};
+    if (currRoomID === undefined || assignedRoomID === undefined) {
+      return res
+        .status(400)
+        .json({ error: "currRoomID and assignedRoomID are required" });
     }
-    if(currRoomID === assignedRoomID) {
-      return res.status(400).json({ error: "currRoomID and assignedRoomID cannot be the same" });
+    if (currRoomID === assignedRoomID) {
+      return res
+        .status(400)
+        .json({ error: "currRoomID and assignedRoomID cannot be the same" });
     }
-    if(currRoomID !=assignedRoomID){
-      console.log("Animal Escaped from Room ID: ", currRoomID, " Assigned to Room ID: ", assignedRoomID);
+    if (currRoomID != assignedRoomID) {
+      console.log(
+        "Animal Escaped from Room ID: ",
+        currRoomID,
+        " Assigned to Room ID: ",
+        assignedRoomID,
+      );
       // Fetch the Animal Type from assigned Room ID
       const result = await AnimalTypeDAO.getAnimalTypeByRoomID(assignedRoomID);
       if (result.length === 0) {
         console.log("No animal found for this room");
         return;
       }
-    const { assignedRoomName, animalID, animalName} = result[0];
-      console.log("Animal Type for assigned room:", animalName, " in Room: ", assignedRoomName);
+      const { assignedRoomName, animalID, animalName } = result[0];
+      console.log(
+        "Animal Type for assigned room:",
+        animalName,
+        " in Room: ",
+        assignedRoomName,
+      );
       const currRes = await WardDAO.getWardById(currRoomID); // get currentRoomName
       const currRoomName = currRes ? currRes.roomName : "Unknown Room";
       console.log("Current Room Name: ", currRoomName);
       // Broadcast escape event with animal type & current Room to Websocket.
       const closestStaff = await getClosestStaffToAlarm(currRoomID); // fetch closest staff to new room
-      const messageToSend = { 
-        type: "ANIMAL_ESCAPED", 
+      const messageToSend = {
+        type: "ANIMAL_ESCAPED",
         currRoomID: currRoomID,
         assignedRoomID: assignedRoomID,
         animalType: animalName, // e.g. Elephant
@@ -592,18 +650,35 @@ app.post("/tracking/animal/escaped", async (req, res) => {
         //assignedRoomName: assignedRoomName
       };
       // LOG alarm to DB
-      logAlarmToDB("ANIMAL_ESCAPED", "triggered", "ANIMAL_ESCAPED", "Animal escaped", `Animal ${animalName} escaped from room ${assignedRoomID} to room ${currRoomID}`, currRoomID, currRoomName);
+      logAlarmToDB(
+        "ANIMAL_ESCAPED",
+        "triggered",
+        "ANIMAL_ESCAPED",
+        "Animal escaped",
+        `Animal ${animalName} escaped from room ${assignedRoomID} to room ${currRoomID}`,
+        currRoomID,
+        currRoomName,
+      );
       broadcastWebSocketMsg(messageToSend);
     }
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error handling animal escape:", error);
     res.status(500).json({ error: "Failed to handle animal escape" });
   }
-}
-);
+});
 
-
+//clear database
+app.post("/clear-database", async (req, res) => {
+  try {
+    // this clears all the data after sign in
+    console.log("clearing the dtaabase");
+    // await clearAllData();
+    res.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false });
+  }
+});
 // Debug / Test
 app.get("/api/debug/wards", async (req, res) => {
   try {
@@ -625,27 +700,51 @@ app.get("/api/debug/wards", async (req, res) => {
     res.status(500).json({ error: "Failed to delete animal type" });
   }
 }); */
-app.get('/api/debug/testEscapedAnimal', async (req, res) => {
+app.get("/api/debug/testEscapedAnimal", async (req, res) => {
   try {
-      const DEBUGcloestStaff = [{staffID:1,name:"Matthew Smith",currentRoomID:6,staffType:"Nurse",distance:2},{staffID:2,name:"Millie Rol",currentRoomID:4,staffType:"Nurse",distance:3},{staffID:3,name:"Chris Ross",currentRoomID:4,staffType:"Nurse",distance:1}]; // DEBUG
-// used for debug testing
-      const messageToSend = { 
-        type: "ANIMAL_ESCAPED", 
-        currRoomID: 23,
-        assignedRoomID: 12,
-        animalType: "Tiger", // e.g. Elephant
-        roomName: "Tiger Enclosure",
-        closestStaff:DEBUGcloestStaff // Include closest staff if available
-      };
-      console.log("Testing Animal Escaped Broadcast with message: ", messageToSend);
-      broadcastWebSocketMsg(messageToSend);
-      res.status(200).json({ message: "Test animal escape broadcast sent" });
-  }
-  catch(error) {
+    const DEBUGcloestStaff = [
+      {
+        staffID: 1,
+        name: "Matthew Smith",
+        currentRoomID: 6,
+        staffType: "Nurse",
+        distance: 2,
+      },
+      {
+        staffID: 2,
+        name: "Millie Rol",
+        currentRoomID: 4,
+        staffType: "Nurse",
+        distance: 3,
+      },
+      {
+        staffID: 3,
+        name: "Chris Ross",
+        currentRoomID: 4,
+        staffType: "Nurse",
+        distance: 1,
+      },
+    ]; // DEBUG
+    // used for debug testing
+    const messageToSend = {
+      type: "ANIMAL_ESCAPED",
+      currRoomID: 23,
+      assignedRoomID: 12,
+      animalType: "Tiger", // e.g. Elephant
+      roomName: "Tiger Enclosure",
+      closestStaff: DEBUGcloestStaff, // Include closest staff if available
+    };
+    console.log(
+      "Testing Animal Escaped Broadcast with message: ",
+      messageToSend,
+    );
+    broadcastWebSocketMsg(messageToSend);
+    res.status(200).json({ message: "Test animal escape broadcast sent" });
+  } catch (error) {
     console.error("Error in testEscapedAnimal endpoint:", error);
     res.status(500).json({ error: "Failed to test escaped animal" });
-  }        
-})
+  }
+});
 app.post("/api/debug/seed-test-rooms", async (req, res) => {
   try {
     const { branchName, roomsCount } = req.body || {};
@@ -801,12 +900,17 @@ app.post("/api/debug/seed-demo-analytics", async (req, res) => {
         );
         results.picoLogs += 1;
 
-        const visits = randomInt(0, Math.max(1, Math.round(room.maxOccupancy / 2)));
+        const visits = randomInt(
+          0,
+          Math.max(1, Math.round(room.maxOccupancy / 2)),
+        );
         for (let i = 0; i < visits; i += 1) {
           const checkIn = new Date(day);
           checkIn.setHours(9 + randomInt(0, 7), randomInt(0, 59), 0, 0);
           const durationMinutes = randomInt(20, 120);
-          const checkOut = new Date(checkIn.getTime() + durationMinutes * 60000);
+          const checkOut = new Date(
+            checkIn.getTime() + durationMinutes * 60000,
+          );
 
           await executeStatement(
             `INSERT INTO visitor_logs
@@ -856,7 +960,7 @@ app.delete("/api/rooms/:roomId", async (req, res) => {
 app.get("/api/rooms", async (req, res) => {
   try {
     const rooms = await executeQuery(
-      `SELECT roomID, roomName, roomStatus, maxOccupancy, currentOccupancy FROM room ORDER BY roomName`
+      `SELECT roomID, roomName, roomStatus, maxOccupancy, currentOccupancy FROM room ORDER BY roomName`,
     );
     res.json(rooms);
   } catch (error) {
@@ -868,7 +972,7 @@ app.get("/api/rooms", async (req, res) => {
 app.get("/api/testServer", (req, res) => {
   try {
     console.log("Test Server Endpoint Hit");
-    broadcastAlarm(5,"B74"); // Example roomID and roomName for testing
+    broadcastAlarm(5, "B74"); // Example roomID and roomName for testing
     console.log("Sent Alarm Broadcast");
     res.end("Server up!");
   } catch (error) {
@@ -948,8 +1052,8 @@ app.post("/api/appointments", async (req, res) => {
 
     const appointment = await AppointmentDAO.createAppointment({
       visitorIdOrName,
-      staffIdOrName: staffIdOrName || null, 
-      roomIdOrName: roomIdOrName || null, 
+      staffIdOrName: staffIdOrName || null,
+      roomIdOrName: roomIdOrName || null,
       title: appointmentTypeValue,
       durationMinutes,
       startTime,
@@ -1020,7 +1124,7 @@ app.post("/api/animal-types", async (req, res) => {
     const trimmedName = typeof name === "string" ? name.trim() : "";
     const min = Number(minSafeTemperature);
     const max = Number(maxSafeTemperature);
-    console.log(`(DEBUG - WS) Name ${name} minTemp ${min} maxTemp ${max}`)
+    console.log(`(DEBUG - WS) Name ${name} minTemp ${min} maxTemp ${max}`);
 
     if (!trimmedName || !Number.isFinite(min) || !Number.isFinite(max)) {
       return res.status(400).json({
@@ -1042,7 +1146,11 @@ app.post("/api/animal-types", async (req, res) => {
 
     return res.status(201).json(created);
   } catch (error) {
-    if (String(error?.message || "").toLowerCase().includes("unique")) {
+    if (
+      String(error?.message || "")
+        .toLowerCase()
+        .includes("unique")
+    ) {
       return res.status(409).json({ error: "Animal type already exists" });
     }
 
@@ -1195,7 +1303,42 @@ app.post("/api/sensorInfo", async (req, res) => {
       ...data,
       lastSeen: new Date().toISOString(),
     });
+    const test = 10;
 
+    const previousState = batteryAlertState.get(data.id);
+
+    // Only act if state changed
+    if (previousState) {
+      batteryAlertState.set(data.id, isLow);
+
+      if (test < 20) {
+        try {
+          await AlertLogDAO.logAlert({
+            type: "BATTERY_ROOM",
+            code: "Battery Alert",
+            meaning: "Sensor battery low",
+            description: `Battery low in ${data.roomName || "room"} (${data.roomID}) - Sensor ${data.id}: ${data.battery}%`,
+            roomID: Number(data.roomID) || null,
+            roomName: data.roomName || null,
+          });
+        } catch (error) {
+          console.error("Failed to persist BATTERY log:", error);
+        }
+        const batteryMessage = {
+          type: "BATTERY_ALERT",
+          roomID: data.roomID,
+          roomName: data.roomName,
+          sensorID: data.id,
+          batteryLevel: data.battery,
+          ts: Date.now(),
+        };
+        wss.clients.forEach((client) => {
+          if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(batteryMessage));
+          }
+        });
+      }
+    }
     res.json({ status: "ok" });
   } catch (err) {
     console.error("sensorInfo error:", err);
@@ -1250,8 +1393,13 @@ app.get("/api/temperature/history", async (req, res) => {
     const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
 
     if (bucket) {
-      const { days, bucket: bucketType, bucketCount, step, startIso } =
-        getBucketConfig(requestedDays, bucket, range);
+      const {
+        days,
+        bucket: bucketType,
+        bucketCount,
+        step,
+        startIso,
+      } = getBucketConfig(requestedDays, bucket, range);
       const buckets = await executeQuery(
         `
         WITH RECURSIVE buckets(ts, n) AS (
@@ -1388,8 +1536,13 @@ app.get("/api/pico/history", async (req, res) => {
     const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
 
     if (bucket) {
-      const { days, bucket: bucketType, bucketCount, step, startIso } =
-        getBucketConfig(requestedDays, bucket, range);
+      const {
+        days,
+        bucket: bucketType,
+        bucketCount,
+        step,
+        startIso,
+      } = getBucketConfig(requestedDays, bucket, range);
       const buckets = await PicoSensorDAO.getBucketedReadings({
         startIso,
         bucketCount,
@@ -1615,7 +1768,9 @@ app.patch("/api/staff/:staffID/room", async (req, res) => {
       return res.status(400).json({ error: "ROOM_ID_REQUIRED" });
     }
 
-    const updated = await StaffDAO.updateStaff(staffID, { currentRoomID: roomID });
+    const updated = await StaffDAO.updateStaff(staffID, {
+      currentRoomID: roomID,
+    });
     if (!updated) return res.status(404).json({ error: "STAFF_NOT_FOUND" });
 
     console.log(`Staff ${staffID} assigned to room/cage ${roomID}`);
@@ -1639,7 +1794,10 @@ app.get("/api/visitors/active", async (req, res) => {
 app.post("/api/visitors/clear-logs", async (req, res) => {
   try {
     console.log("Clearing visitor logs");
-    await Promise.all([VisitorDAO.clearVisitorLogs(), AlertLogDAO.clearAlertLogs()]);
+    await Promise.all([
+      VisitorDAO.clearVisitorLogs(),
+      AlertLogDAO.clearAlertLogs(),
+    ]);
     res.json({ success: true });
   } catch (error) {
     console.error("Error clearing visitor logs:", error);
@@ -1704,35 +1862,49 @@ app.get("/api/roomEntered/:staffID", async (req, res) => {
   }
 });
 
-app.post("/api/roomEntered", (req, res) => {
+app.post("/api/roomEntered", async (req, res) => {
   try {
     const staffID = req.body.staffID;
     let roomID = Number(req.body.closestRouter);
+
+    roomID = -48 == roomID ? 2 : roomID;
     console.log(staffID, "Entered: ", roomID);
 
-    switch (roomID) {
-      case 1:
-        roomID = 44;
-        break;
-      case 2:
-        roomID = 43;
-        break;
-      case 3:
-        roomID = 42;
-        break;
-      case 4:
-        roomID = 40;
-        break;
-      case 5:
-        roomID = 41;
-        break;
-      case 6:
-        roomID = 45;
-        break;
-
-      default:
-        break;
+    const staff = await StaffDAO.getStaffById(staffID);
+    if (!staff) {
+      console.log("Staff not found");
+      return res.status(404).json({ error: "Staff not found" });
+    } else {
+      StaffDAO.updateStaff(staffID, {
+        currentRoomID: roomID,
+      });
     }
+    console.log(staff);
+
+    // switch (roomID) {
+    //   case 1:
+    //     roomID = staffID;
+    //     break;
+    //   case 2:
+    //     roomID = staffID;
+    //     break;
+    //   case 3:
+    //     roomID = staffID;
+    //     break;
+    //   case 4:
+    //     roomID = staffID;
+    //     break;
+    //   case 5:
+    //     roomID = staffID;
+    //     break;
+    //   case 6:
+    //     roomID = staffID;
+    //     break;
+    //   case -48:
+    //     roomID = 2;
+    //   default:
+    //     break;
+    // }
 
     broadcastStaffInOut(staffID, roomID, "IN");
   } catch (error) {
@@ -1956,8 +2128,13 @@ app.get("/api/analytics/occupancy-trends", async (req, res) => {
     const roomId = Number.isFinite(parsedRoomId) ? parsedRoomId : null;
 
     if (bucket) {
-      const { days, bucket: bucketType, bucketCount, step, startIso } =
-        getBucketConfig(requestedDays, bucket, range);
+      const {
+        days,
+        bucket: bucketType,
+        bucketCount,
+        step,
+        startIso,
+      } = getBucketConfig(requestedDays, bucket, range);
       const buckets = await AnalyticsDAO.getOccupancyBuckets({
         startIso,
         bucketCount,
@@ -2080,17 +2257,12 @@ app.post("/api/telegram/admin-message", async (req, res) => {
 
 app.post("/api/emergency/alert", async (req, res) => {
   try {
-    const {
-      code,
-      meaning,
-      description,
-      action,
-      scope,
-      branchName,
-      roomId,
-    } = req.body || {};
+    const { code, meaning, description, action, scope, branchName, roomId } =
+      req.body || {};
     if (!code || !meaning || !description || !scope) {
-      return res.status(400).json({ error: "code, meaning, description, scope are required" });
+      return res
+        .status(400)
+        .json({ error: "code, meaning, description, scope are required" });
     }
     notifyEmergencyTelegram({
       code,
@@ -2184,7 +2356,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
           const staffID = app.staffID;
           const isZooSession = app.roomID != null; //zoo sessions have an assigned roomID
 
-          console.log(`[Check-in] Found appointment, staffID: ${staffID}, isZooSession: ${isZooSession}`);
+          console.log(
+            `[Check-in] Found appointment, staffID: ${staffID}, isZooSession: ${isZooSession}`,
+          );
 
           // Only check staff availability for hospital appointments (not zoo sessions)
           // Zoo sessions use private session blocking logic instead
@@ -2196,7 +2370,6 @@ app.post("/api/visitors/check-in", async (req, res) => {
             );
 
             if (staff && staff.length > 0 && staff[0].notAvailable === 1) {
-
               const waitingRooms = await executeQuery(
                 `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
                 [WAITING_AREA_NAME],
@@ -2241,7 +2414,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
               }
 
               if (!previousRoomID || previousRoomID !== waitingRoom.roomID) {
-                console.log(`[Check-in] previousRoomID: ${previousRoomID}, waitingRoom.roomID: ${waitingRoom.roomID}`);
+                console.log(
+                  `[Check-in] previousRoomID: ${previousRoomID}, waitingRoom.roomID: ${waitingRoom.roomID}`,
+                );
                 const incrementResult = await WardDAO.updateOccupancy(
                   waitingRoom.roomID,
                   true,
@@ -2253,7 +2428,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
                   incrementResult,
                 );
               } else {
-                console.log(`[Check-in] NOT incrementing waiting room - previousRoomID (${previousRoomID}) equals waitingRoom.roomID (${waitingRoom.roomID})`);
+                console.log(
+                  `[Check-in] NOT incrementing waiting room - previousRoomID (${previousRoomID}) equals waitingRoom.roomID (${waitingRoom.roomID})`,
+                );
               }
 
               const existingQueueEntry = await executeQuery(
@@ -2279,7 +2456,9 @@ app.post("/api/visitors/check-in", async (req, res) => {
               });
             }
           } else {
-            console.log(`[Check-in] Zoo session detected - skipping staff availability check, will use private session logic`);
+            console.log(
+              `[Check-in] Zoo session detected - skipping staff availability check, will use private session logic`,
+            );
           }
         }
       } catch (appointmentError) {
@@ -2294,7 +2473,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
     // Check if the target room has available capacity
     const roomInfo = await executeQuery(
       `SELECT roomID, roomName, maxOccupancy, currentOccupancy FROM room WHERE roomID = ?`,
-      [roomId]
+      [roomId],
     );
 
     console.log(`[Check-in] Room info for roomId ${roomId}:`, roomInfo);
@@ -2306,18 +2485,18 @@ app.post("/api/visitors/check-in", async (req, res) => {
     const room = roomInfo[0];
     if (room.currentOccupancy >= room.maxOccupancy) {
       console.log(
-        `[Check-in] Room ${roomId} is at capacity (${room.currentOccupancy}/${room.maxOccupancy}), routing to waiting area...`
+        `[Check-in] Room ${roomId} is at capacity (${room.currentOccupancy}/${room.maxOccupancy}), routing to waiting area...`,
       );
 
       const waitingRooms = await executeQuery(
         `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
-        [WAITING_AREA_NAME]
+        [WAITING_AREA_NAME],
       );
 
       if (!waitingRooms || waitingRooms.length === 0) {
         return res.status(409).json({
           error: "waiting_area_missing",
-          message: `Can't check-in visitor "${name}" - room is at capacity and waiting area not found.`
+          message: `Can't check-in visitor "${name}" - room is at capacity and waiting area not found.`,
         });
       }
 
@@ -2326,11 +2505,11 @@ app.post("/api/visitors/check-in", async (req, res) => {
       if (!visitor)
         visitor = await VisitorDAO.createVisitor({
           name,
-          currentRoomID: waitingRoom.roomID
+          currentRoomID: waitingRoom.roomID,
         });
       else
         visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
-          currentRoomID: waitingRoom.roomID
+          currentRoomID: waitingRoom.roomID,
         });
 
       if (previousRoomID && previousRoomID !== waitingRoom.roomID) {
@@ -2340,12 +2519,12 @@ app.post("/api/visitors/check-in", async (req, res) => {
 
       const incrementResult = await WardDAO.updateOccupancy(
         waitingRoom.roomID,
-        true
+        true,
       );
       await broadcastRoomOccupancyUpdate(waitingRoom.roomID);
       console.log(
         `[Check-in] Room full - sent to waiting area ${waitingRoom.roomID}:`,
-        incrementResult
+        incrementResult,
       );
 
       return res.status(409).json({
@@ -2353,7 +2532,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
         message: `Can't check-in visitor "${name}" - ${room.roomName} is at capacity. Visitor has been sent to the Waiting Area.`,
         waitingRoomId: waitingRoom.roomID,
         waitingRoomName: waitingRoom.roomName,
-        queued: true
+        queued: true,
       });
     }
 
@@ -2364,26 +2543,34 @@ app.post("/api/visitors/check-in", async (req, res) => {
       if (appointmentId) {
         const apptData = await executeQuery(
           `SELECT appointmentType FROM appointments WHERE appointmentID = ?`,
-          [appointmentId]
+          [appointmentId],
         );
         //checks if appointment type includes either private or photography if so then it is a zoo private session so visitor can be sent to waiting area if cage isn't empty
-        const appointmentType = apptData?.[0]?.appointmentType || '';
-        isIncomingPrivate = appointmentType.toLowerCase().includes('private') || 
-                           appointmentType.toLowerCase().includes('photography');
+        const appointmentType = apptData?.[0]?.appointmentType || "";
+        isIncomingPrivate =
+          appointmentType.toLowerCase().includes("private") ||
+          appointmentType.toLowerCase().includes("photography");
       }
 
       //Case 1: Private session visitor trying to enter occupied cage
       //they need the cage to be empty for their private session
       if (isIncomingPrivate && room.currentOccupancy > 0) {
+<<<<<<< HEAD
+=======
+        console.log(
+          `[Check-in] Private session visitor "${name}" cannot enter ${room.roomName} - cage occupied (${room.currentOccupancy}/${room.maxOccupancy})`,
+        );
+
+>>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
         const waitingRooms = await executeQuery(
           `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
-          [WAITING_AREA_NAME]
+          [WAITING_AREA_NAME],
         );
 
         if (!waitingRooms || waitingRooms.length === 0) {
           return res.status(409).json({
             error: "waiting_area_missing",
-            message: `Can't check-in private session visitor "${name}" - cage is occupied and waiting area not found.`
+            message: `Can't check-in private session visitor "${name}" - cage is occupied and waiting area not found.`,
           });
         }
 
@@ -2393,11 +2580,11 @@ app.post("/api/visitors/check-in", async (req, res) => {
           visitor = await VisitorDAO.createVisitor({
             name,
             currentRoomID: waitingRoom.roomID,
-            isPrivate: 1
+            isPrivate: 1,
           });
         else
           visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
-            currentRoomID: waitingRoom.roomID
+            currentRoomID: waitingRoom.roomID,
           });
 
         if (previousRoomID && previousRoomID !== waitingRoom.roomID) {
@@ -2413,7 +2600,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
           message: `Can't check-in visitor "${name}" - private session requires empty cage but ${room.roomName} has ${room.currentOccupancy} visitor(s). Visitor has been sent to the Waiting Area.`,
           waitingRoomId: waitingRoom.roomID,
           waitingRoomName: waitingRoom.roomName,
-          queued: true
+          queued: true,
         });
       }
 
@@ -2423,19 +2610,26 @@ app.post("/api/visitors/check-in", async (req, res) => {
         `SELECT v.visitorID, v.name FROM visitors v
          WHERE v.currentRoomID = ? AND v.isPrivate = 1
          LIMIT 1`,
-        [roomId]
+        [roomId],
       );
 
       if (privateVisitorInRoom && privateVisitorInRoom.length > 0) {
+<<<<<<< HEAD
+=======
+        console.log(
+          `[Check-in] Private session in progress at ${room.roomName} (visitor: ${privateVisitorInRoom[0].name}), routing "${name}" to waiting area`,
+        );
+
+>>>>>>> b27289c66473acd35b1af24849fa5837d429fcdf
         const waitingRooms = await executeQuery(
           `SELECT roomID, roomName FROM room WHERE roomName = ? LIMIT 1`,
-          [WAITING_AREA_NAME]
+          [WAITING_AREA_NAME],
         );
 
         if (!waitingRooms || waitingRooms.length === 0) {
           return res.status(409).json({
             error: "waiting_area_missing",
-            message: `Can't check-in visitor "${name}" - private session in progress and waiting area not found.`
+            message: `Can't check-in visitor "${name}" - private session in progress and waiting area not found.`,
           });
         }
 
@@ -2445,11 +2639,11 @@ app.post("/api/visitors/check-in", async (req, res) => {
           visitor = await VisitorDAO.createVisitor({
             name,
             currentRoomID: waitingRoom.roomID,
-            isPrivate: isIncomingPrivate ? 1 : 0
+            isPrivate: isIncomingPrivate ? 1 : 0,
           });
         else
           visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
-            currentRoomID: waitingRoom.roomID
+            currentRoomID: waitingRoom.roomID,
           });
 
         if (previousRoomID && previousRoomID !== waitingRoom.roomID) {
@@ -2466,26 +2660,28 @@ app.post("/api/visitors/check-in", async (req, res) => {
           waitingRoomId: waitingRoom.roomID,
           waitingRoomName: waitingRoom.roomName,
           privateVisitor: privateVisitorInRoom[0].name,
-          queued: true
+          queued: true,
         });
       }
     } catch (privateCheckError) {
-      console.error("Error checking private session status:", privateCheckError.message);
+      console.error(
+        "Error checking private session status:",
+        privateCheckError.message,
+      );
       // Continue with check-in if we can't verify
     }
 
     let visitor = existingVisitor;
-    if (!visitor) // if not a existing visitor
+    if (!visitor)
+      // if not a existing visitor
       visitor = await VisitorDAO.createVisitor({ name, currentRoomID: roomId });
-    else
-      {
-        visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
-          currentRoomID: roomId,
-        });
-      } // set to room id
+    else {
+      visitor = await VisitorDAO.updateVisitor(visitor.visitorID, {
+        currentRoomID: roomId,
+      });
+    } // set to room id
 
-
-      // Successful CHECK-IN 
+    // Successful CHECK-IN
     console.log(
       `[Check-in] Visitor updated (normal), visitorID: ${visitor.visitorID}, currentRoomID: ${visitor.currentRoomID}`,
     );
@@ -2533,30 +2729,32 @@ app.post("/api/visitors/check-in", async (req, res) => {
           const app = appointment[0];
           const staffID = app.staffID;
 
-          //difficulty calculated based on occupancy of the cage the zoo keeper is in charge of 
+          //difficulty calculated based on occupancy of the cage the zoo keeper is in charge of
           // Otherwise use appointmentType for hospital
           let difficulty = app.appointmentType || "Low"; //default to low
-          
+
           if (app.roomID) {
             //Zoo session: Calculate difficulty based on cage occupancy
             const roomInfo = await executeQuery(
               `SELECT currentOccupancy, maxOccupancy FROM room WHERE roomID = ?`,
-              [app.roomID]
+              [app.roomID],
             );
-            
+
             if (roomInfo && roomInfo.length > 0) {
               const room = roomInfo[0];
               const occupancyRatio = room.currentOccupancy / room.maxOccupancy;
-              
+
               //≤ 1/3: Low, > 1/3 and ≤ 2/3: Medium, > 2/3: High
-              if (occupancyRatio > 2/3) {
+              if (occupancyRatio > 2 / 3) {
                 difficulty = "High";
-              } else if (occupancyRatio > 1/3) {
+              } else if (occupancyRatio > 1 / 3) {
                 difficulty = "Medium";
               } else {
                 difficulty = "Low";
               }
-              console.log(`[Zoo Check-in] Cage ${app.roomID} occupancy: ${room.currentOccupancy}/${room.maxOccupancy} (${(occupancyRatio * 100).toFixed(1)}%), difficulty: ${difficulty}`);
+              console.log(
+                `[Zoo Check-in] Cage ${app.roomID} occupancy: ${room.currentOccupancy}/${room.maxOccupancy} (${(occupancyRatio * 100).toFixed(1)}%), difficulty: ${difficulty}`,
+              );
             }
           } else {
             //Hospital appointment: Use appointmentType as difficulty
@@ -2607,19 +2805,21 @@ app.post("/api/visitors/check-in", async (req, res) => {
         //calculate difficulty based on room occupancy
         const roomOccInfo = await executeQuery(
           `SELECT currentOccupancy, maxOccupancy FROM room WHERE roomID = ?`,
-          [roomId]
+          [roomId],
         );
-        
+
         let difficulty = "Low";
         if (roomOccInfo && roomOccInfo.length > 0) {
           const room = roomOccInfo[0];
           const occupancyRatio = room.currentOccupancy / room.maxOccupancy;
-          if (occupancyRatio > 2/3) {
+          if (occupancyRatio > 2 / 3) {
             difficulty = "High";
-          } else if (occupancyRatio > 1/3) {
+          } else if (occupancyRatio > 1 / 3) {
             difficulty = "Medium";
           }
-          console.log(`[Zoo Keeper Check-in] Cage ${roomId} occupancy: ${room.currentOccupancy}/${room.maxOccupancy}, difficulty: ${difficulty}`);
+          console.log(
+            `[Zoo Keeper Check-in] Cage ${roomId} occupancy: ${room.currentOccupancy}/${room.maxOccupancy}, difficulty: ${difficulty}`,
+          );
         }
 
         //creates working hours entry for zoo keeper
@@ -2632,16 +2832,21 @@ app.post("/api/visitors/check-in", async (req, res) => {
           hoursWorked: 0,
           difficulty,
         });
-        
+
         //updates zoo keeper's currentRoomID so dynamic difficulty updates will find them
         await executeStatement(
           `UPDATE staff SET currentRoomID = ? WHERE staffID = ?`,
-          [roomId, zooKeeperStaffId]
+          [roomId, zooKeeperStaffId],
         );
-        
-        console.log(`[Zoo Keeper Check-in] Created working hours entry for staff ${zooKeeperStaffId}, assigned to room ${roomId}`);
+
+        console.log(
+          `[Zoo Keeper Check-in] Created working hours entry for staff ${zooKeeperStaffId}, assigned to room ${roomId}`,
+        );
       } catch (zkError) {
-        console.error("Failed to create zoo keeper working hours entry:", zkError.message);
+        console.error(
+          "Failed to create zoo keeper working hours entry:",
+          zkError.message,
+        );
       }
     }
 
@@ -2650,18 +2855,18 @@ app.post("/api/visitors/check-in", async (req, res) => {
     try {
       const roomOccupancy = await executeQuery(
         `SELECT currentOccupancy, maxOccupancy FROM room WHERE roomID = ?`,
-        [roomId]
+        [roomId],
       );
 
       if (roomOccupancy && roomOccupancy.length > 0) {
         const occ = roomOccupancy[0];
         const occupancyRatio = occ.currentOccupancy / occ.maxOccupancy;
-        
+
         // Calculate difficulty: ≤1/3 Low, >1/3 and ≤2/3 Medium, >2/3 High
         let newDifficulty = "Low";
-        if (occupancyRatio > 2/3) {
+        if (occupancyRatio > 2 / 3) {
           newDifficulty = "High";
-        } else if (occupancyRatio > 1/3) {
+        } else if (occupancyRatio > 1 / 3) {
           newDifficulty = "Medium";
         }
 
@@ -2677,7 +2882,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
            FROM workingHoursLog wh
            JOIN staff s ON wh.staffID = s.staffID
            WHERE s.currentRoomID = ? AND wh.appointmentID IS NULL AND wh.checkOutTime IS NULL`,
-          [roomId, roomId]
+          [roomId, roomId],
         );
 
         if (activeStaffEntries && activeStaffEntries.length > 0) {
@@ -2685,15 +2890,20 @@ app.post("/api/visitors/check-in", async (req, res) => {
             if (entry.difficulty !== newDifficulty) {
               await executeStatement(
                 `UPDATE workingHoursLog SET difficulty = ? WHERE logID = ?`,
-                [newDifficulty, entry.logID]
+                [newDifficulty, entry.logID],
               );
-              console.log(`[Dynamic Difficulty] Updated staff ${entry.staffID} difficulty from ${entry.difficulty} to ${newDifficulty} (room ${roomId}: ${occ.currentOccupancy}/${occ.maxOccupancy})`);
+              console.log(
+                `[Dynamic Difficulty] Updated staff ${entry.staffID} difficulty from ${entry.difficulty} to ${newDifficulty} (room ${roomId}: ${occ.currentOccupancy}/${occ.maxOccupancy})`,
+              );
             }
           }
         }
       }
     } catch (difficultyError) {
-      console.error("Failed to update dynamic difficulty:", difficultyError.message);
+      console.error(
+        "Failed to update dynamic difficulty:",
+        difficultyError.message,
+      );
       // Don't throw - allow check-in to succeed
     }
 
@@ -2703,30 +2913,32 @@ app.post("/api/visitors/check-in", async (req, res) => {
       // Find staff assigned to this cage
       const cageStaff = await executeQuery(
         `SELECT staffID, name FROM staff WHERE currentRoomID = ?`,
-        [roomId]
+        [roomId],
       );
 
       if (cageStaff && cageStaff.length > 0) {
         // Get room occupancy to calculate difficulty
         const roomInfo = await executeQuery(
           `SELECT roomID, currentOccupancy, maxOccupancy FROM room WHERE roomID = ?`,
-          [roomId]
+          [roomId],
         );
 
         if (roomInfo && roomInfo.length > 0) {
           const room = roomInfo[0];
           const occupancyRatio = room.currentOccupancy / room.maxOccupancy;
-          
+
           // Calculate difficulty based on occupancy
           // ≤ 1/3: Low, > 1/3 and ≤ 2/3: Medium, > 2/3: High
           let difficulty = "Low";
-          if (occupancyRatio > 2/3) {
+          if (occupancyRatio > 2 / 3) {
             difficulty = "High";
-          } else if (occupancyRatio > 1/3) {
+          } else if (occupancyRatio > 1 / 3) {
             difficulty = "Medium";
           }
 
-          console.log(`[Zoo Check-in] Room ${roomId} occupancy: ${room.currentOccupancy}/${room.maxOccupancy} (${(occupancyRatio * 100).toFixed(1)}%), difficulty: ${difficulty}`);
+          console.log(
+            `[Zoo Check-in] Room ${roomId} occupancy: ${room.currentOccupancy}/${room.maxOccupancy} (${(occupancyRatio * 100).toFixed(1)}%), difficulty: ${difficulty}`,
+          );
 
           // For each staff member assigned to this cage, start or update working hours
           for (const staff of cageStaff) {
@@ -2735,7 +2947,7 @@ app.post("/api/visitors/check-in", async (req, res) => {
               `SELECT logID, difficulty FROM workingHoursLog 
                WHERE staffID = ? AND checkOutTime IS NULL 
                ORDER BY checkInTime DESC LIMIT 1`,
-              [staff.staffID]
+              [staff.staffID],
             );
 
             if (activeEntry && activeEntry.length > 0) {
@@ -2743,9 +2955,11 @@ app.post("/api/visitors/check-in", async (req, res) => {
               if (activeEntry[0].difficulty !== difficulty) {
                 await executeStatement(
                   `UPDATE workingHoursLog SET difficulty = ? WHERE logID = ?`,
-                  [difficulty, activeEntry[0].logID]
+                  [difficulty, activeEntry[0].logID],
                 );
-                console.log(`[Zoo Check-in] Updated difficulty for staff ${staff.staffID} to ${difficulty}`);
+                console.log(
+                  `[Zoo Check-in] Updated difficulty for staff ${staff.staffID} to ${difficulty}`,
+                );
               }
             } else {
               // Create new working hours entry for this staff
@@ -2758,13 +2972,18 @@ app.post("/api/visitors/check-in", async (req, res) => {
                 hoursWorked: 0,
                 difficulty,
               });
-              console.log(`[Zoo Check-in] Started working hours for staff ${staff.name} (${staff.staffID}) at cage ${roomId}, difficulty: ${difficulty}`);
+              console.log(
+                `[Zoo Check-in] Started working hours for staff ${staff.name} (${staff.staffID}) at cage ${roomId}, difficulty: ${difficulty}`,
+              );
             }
           }
         }
       }
     } catch (zooError) {
-      console.error("Failed to track zoo working hours on check-in:", zooError.message);
+      console.error(
+        "Failed to track zoo working hours on check-in:",
+        zooError.message,
+      );
       // Don't throw - allow check-in to succeed
     }
 
@@ -2815,7 +3034,10 @@ app.post("/api/visitors/check-out", async (req, res) => {
       }
 
       if (log.roomID) {
-        const decrementResult = await WardDAO.updateOccupancy(log.roomID, false);
+        const decrementResult = await WardDAO.updateOccupancy(
+          log.roomID,
+          false,
+        );
         await broadcastRoomOccupancyUpdate(log.roomID);
         console.log(
           `[Check-out] Decremented occupancy for room ${log.roomID}:`,
@@ -2825,15 +3047,15 @@ app.post("/api/visitors/check-out", async (req, res) => {
 
       return res.json({ success: true });
     }
-    console.log("ID: ",id,"Name:",name)
+    console.log("ID: ", id, "Name:", name);
     if (!name && !id)
       return res.status(400).json({ error: "external id or name is required" });
 
     let visitor = null;
     let visitorFromLog = null;
-    
+
     // First try to find visitor in active visitors table
-    if (name){ 
+    if (name) {
       visitor = await VisitorDAO.getVisitorByName(name);
     }
 
@@ -2843,9 +3065,9 @@ app.post("/api/visitors/check-out", async (req, res) => {
         `SELECT visitorID, visitorName, roomID FROM visitor_logs 
          WHERE visitorName = ? AND checkOutTime IS NULL 
          ORDER BY logID DESC LIMIT 1`,
-        [name]
+        [name],
       );
-      
+
       if (logs && logs.length > 0) {
         visitorFromLog = logs[0];
         console.log("Found visitor in logs:", visitorFromLog);
@@ -2855,14 +3077,20 @@ app.post("/api/visitors/check-out", async (req, res) => {
           `SELECT visitorID, visitorName, checkOutTime FROM visitor_logs 
            WHERE visitorName = ? 
            ORDER BY logID DESC LIMIT 1`,
-          [name]
+          [name],
         );
-        
-        if (checkedOutLogs && checkedOutLogs.length > 0 && checkedOutLogs[0].checkOutTime) {
-          console.log(`Visitor ${name} was already checked out at ${checkedOutLogs[0].checkOutTime}`);
-          return res.status(400).json({ 
+
+        if (
+          checkedOutLogs &&
+          checkedOutLogs.length > 0 &&
+          checkedOutLogs[0].checkOutTime
+        ) {
+          console.log(
+            `Visitor ${name} was already checked out at ${checkedOutLogs[0].checkOutTime}`,
+          );
+          return res.status(400).json({
             error: "Visitor already checked out",
-            message: `${name} was already checked out`
+            message: `${name} was already checked out`,
           });
         }
       }
@@ -2870,14 +3098,18 @@ app.post("/api/visitors/check-out", async (req, res) => {
 
     // If visitor not found in either table, return error
     if (!visitor && !visitorFromLog) {
-      console.log(`Visitor not found in visitors or logs - ID: ${id}, Name: ${name}`);
+      console.log(
+        `Visitor not found in visitors or logs - ID: ${id}, Name: ${name}`,
+      );
       return res.status(404).json({ error: "Visitor not found" });
     }
 
     // Use visitor from table if available, otherwise from log
     const visitorID = visitor ? visitor.visitorID : visitorFromLog.visitorID;
     const visitorName = visitor ? visitor.name : visitorFromLog.visitorName;
-    const previousRoomID = visitor ? visitor.currentRoomID : visitorFromLog.roomID;
+    const previousRoomID = visitor
+      ? visitor.currentRoomID
+      : visitorFromLog.roomID;
 
     console.log("Checking out visitor - ID:", visitorID, "Name:", visitorName);
 
@@ -2898,32 +3130,46 @@ app.post("/api/visitors/check-out", async (req, res) => {
       externalId: externalId,
       visitorID: visitorID,
     });
-    
-    if(checkOutResult){console.log("Checkout successful");}
-    
+
+    if (checkOutResult) {
+      console.log("Checkout successful");
+    }
+
     // Decrement room occupancy if there was a previous room
     if (previousRoomID) {
-      const decrementResult = await WardDAO.updateOccupancy(previousRoomID, false);
+      const decrementResult = await WardDAO.updateOccupancy(
+        previousRoomID,
+        false,
+      );
       await broadcastRoomOccupancyUpdate(previousRoomID);
-      console.log(`Decremented occupancy for room ${previousRoomID}:`, decrementResult);
+      console.log(
+        `Decremented occupancy for room ${previousRoomID}:`,
+        decrementResult,
+      );
     }
 
     // Log working hours if we have an appointment
-      if (checkInLog && checkInLog.length > 0) {
-        const log = checkInLog[0];
-        const appointmentID = log.appointmentID;
-        const checkInTime = new Date(log.checkInTime);
-        const checkOutTime = new Date();
+    if (checkInLog && checkInLog.length > 0) {
+      const log = checkInLog[0];
+      const appointmentID = log.appointmentID;
+      const checkInTime = new Date(log.checkInTime);
+      const checkOutTime = new Date();
 
-        console.log(
-          `Check-out: Found check-in log with appointmentID: ${appointmentID || "NONE"}`,
+      console.log(
+        `Check-out: Found check-in log with appointmentID: ${appointmentID || "NONE"}`,
+      );
+
+      if (appointmentID) {
+        // Get appointment details to find staff and difficulty
+        const appointment = await executeQuery(
+          `SELECT appointmentID, staffID, appointmentType FROM appointments WHERE appointmentID = ?`,
+          [appointmentID],
         );
 
         if (appointmentID) {
           // Calculate hours worked
           const hoursWorked =
-            (checkOutTime.getTime() - checkInTime.getTime()) /
-            (1000 * 60 * 60);
+            (checkOutTime.getTime() - checkInTime.getTime()) / (1000 * 60 * 60);
 
           // First try to find active working hours entry directly by appointmentID
           // This works even if the appointment record was deleted
@@ -2932,7 +3178,7 @@ app.post("/api/visitors/check-out", async (req, res) => {
               `SELECT logID, staffID FROM workingHoursLog 
                WHERE appointmentID = ? AND checkOutTime IS NULL 
                ORDER BY checkInTime DESC LIMIT 1`,
-              [appointmentID]
+              [appointmentID],
             );
 
             if (activeEntryByAppt && activeEntryByAppt.length > 0) {
@@ -2988,63 +3234,58 @@ app.post("/api/visitors/check-out", async (req, res) => {
             // Don't throw - allow check-out to succeed even if working hours update fails
           }
         } else {
-          console.log(`Check-out: No appointmentID in check-in log`);
-        }
-      } else {
-        console.log(
-          `Check-out: No check-in log found for visitor ${visitorID}`,
-        );
-      }
-
-      if (previousRoomID) {
-        const result = await WardDAO.updateOccupancy(previousRoomID, false);
-        if (!result.updated) {
-          console.warn(
-            `Failed to update occupancy for roomID ${previousRoomID} on visitor check-out: ${result.reason}`,
+          console.log(
+            `No appointment found for appointmentID: ${appointmentID}`,
           );
         }
-        
+
         // Zoo domain: Check if cage occupancy is now 0 and stop working hours for assigned staff
         try {
           const roomInfo = await executeQuery(
             `SELECT roomID, roomName, currentOccupancy, maxOccupancy FROM room WHERE roomID = ?`,
-            [previousRoomID]
+            [previousRoomID],
           );
 
           if (roomInfo && roomInfo.length > 0) {
             const room = roomInfo[0];
-            console.log(`[Zoo Check-out] Room ${previousRoomID} (${room.roomName}) occupancy now: ${room.currentOccupancy}/${room.maxOccupancy}`);
+            console.log(
+              `[Zoo Check-out] Room ${previousRoomID} (${room.roomName}) occupancy now: ${room.currentOccupancy}/${room.maxOccupancy}`,
+            );
 
             if (room.currentOccupancy === 0) {
               // Find staff assigned to this cage
               const cageStaff = await executeQuery(
                 `SELECT staffID, name FROM staff WHERE currentRoomID = ?`,
-                [previousRoomID]
+                [previousRoomID],
               );
 
               if (cageStaff && cageStaff.length > 0) {
                 const checkOutTime = new Date();
-                
+
                 for (const staff of cageStaff) {
                   // Find and close their active working hours entry
                   const activeEntries = await executeQuery(
                     `SELECT logID, checkInTime FROM workingHoursLog 
                      WHERE staffID = ? AND checkOutTime IS NULL 
                      ORDER BY checkInTime DESC`,
-                    [staff.staffID]
+                    [staff.staffID],
                   );
 
                   if (activeEntries && activeEntries.length > 0) {
                     for (const entry of activeEntries) {
                       const checkInTime = new Date(entry.checkInTime);
-                      const hoursWorked = (checkOutTime.getTime() - checkInTime.getTime()) / (1000 * 60 * 60);
-                      
+                      const hoursWorked =
+                        (checkOutTime.getTime() - checkInTime.getTime()) /
+                        (1000 * 60 * 60);
+
                       await WorkingHoursDAO.updateWorkingHours(
                         entry.logID,
                         checkOutTime.toISOString(),
-                        Math.max(0, hoursWorked)
+                        Math.max(0, hoursWorked),
                       );
-                      console.log(`[Zoo Check-out] Stopped working hours for staff ${staff.name} (${staff.staffID}), worked ${hoursWorked.toFixed(2)} hours`);
+                      console.log(
+                        `[Zoo Check-out] Stopped working hours for staff ${staff.name} (${staff.staffID}), worked ${hoursWorked.toFixed(2)} hours`,
+                      );
                     }
                   }
                 }
@@ -3053,15 +3294,16 @@ app.post("/api/visitors/check-out", async (req, res) => {
               // Occupancy > 0: Update difficulty for staff based on new occupancy
               const cageStaff = await executeQuery(
                 `SELECT staffID FROM staff WHERE currentRoomID = ?`,
-                [previousRoomID]
+                [previousRoomID],
               );
 
               if (cageStaff && cageStaff.length > 0) {
-                const occupancyRatio = room.currentOccupancy / room.maxOccupancy;
+                const occupancyRatio =
+                  room.currentOccupancy / room.maxOccupancy;
                 let difficulty = "Low";
-                if (occupancyRatio > 2/3) {
+                if (occupancyRatio > 2 / 3) {
                   difficulty = "High";
-                } else if (occupancyRatio > 1/3) {
+                } else if (occupancyRatio > 1 / 3) {
                   difficulty = "Medium";
                 }
 
@@ -3069,18 +3311,35 @@ app.post("/api/visitors/check-out", async (req, res) => {
                   await executeStatement(
                     `UPDATE workingHoursLog SET difficulty = ? 
                      WHERE staffID = ? AND checkOutTime IS NULL`,
-                    [difficulty, staff.staffID]
+                    [difficulty, staff.staffID],
                   );
                 }
-                console.log(`[Zoo Check-out] Updated difficulty to ${difficulty} for cage ${previousRoomID} staff (occupancy: ${(occupancyRatio * 100).toFixed(1)}%)`);
+                console.log(
+                  `[Zoo Check-out] Updated difficulty to ${difficulty} for cage ${previousRoomID} staff (occupancy: ${(occupancyRatio * 100).toFixed(1)}%)`,
+                );
               }
             }
           }
         } catch (zooError) {
-          console.error("Failed to handle zoo working hours on check-out:", zooError.message);
+          console.error(
+            "Failed to handle zoo working hours on check-out:",
+            zooError.message,
+          );
           // Don't throw - allow check-out to succeed
         }
       }
+    } else {
+      console.log(`Check-out: No check-in log found for visitor ${visitorID}`);
+    }
+
+    if (previousRoomID) {
+      const result = await WardDAO.updateOccupancy(previousRoomID, false);
+      if (!result.updated) {
+        console.warn(
+          `Failed to update occupancy for roomID ${previousRoomID} on visitor check-out: ${result.reason}`,
+        );
+      }
+    }
 
     return res.json({ success: true });
   } catch (error) {
