@@ -3,13 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Redirect } from 'expo-router';
+import { useDomain } from '@/contexts/DomainContext';
 import '@/data/config'; 
 
 export default function StaffLayout() {
   const { isAuthenticated, role } = useAuth();
+  const { domain } = useDomain();
   const isReceptionRole = role === 'reception' || role === 'staff_reception';
-  const domainName = ((globalThis as { domainName?: string }).domainName || '').toLowerCase(); //for testing my zoo features, can be deleted once eddie adds the domain button on the log-in page
-  const isZooDomain = domainName === 'zoo';
+  const isZooDomain = domain === 'zoo';
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/signin" />;

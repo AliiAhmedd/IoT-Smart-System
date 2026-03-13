@@ -1048,8 +1048,7 @@ app.post("/api/appointments", async (req, res) => {
       });
     }
 
-    // Use difficulty if provided, otherwise use title
-    const appointmentTypeValue = difficulty || title;
+    const appointmentTypeValue = title;
 
     const appointment = await AppointmentDAO.createAppointment({
       visitorIdOrName,
