@@ -183,17 +183,17 @@ export default function StaffManagement() {
     setRoleModalVisible(true);
   };
 
-/*   const assignBranch = (branchName: string) => {
+  const assignBranch = (branchName: string) => {
     if (!selectedStaff) return;
-    setStaff((prev) =>
+    /*     setStaff((prev) =>
       prev.map((member) =>
         member.id === selectedStaff.id ? { ...member, branchName } : member,
       ),
-    );
+    ); */
     setAssignModalVisible(false);
     setSelectedStaff(null);
     Alert.alert("Success", `Assigned to ${branchName}`);
-  }; */
+  };
 
   const assignRoleUI = async (role: StaffRole) => {
     if (!selectedStaff) return;
