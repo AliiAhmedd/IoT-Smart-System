@@ -1358,7 +1358,7 @@ export default function AdminDashboard() {
           {getActiveVisitors().length > 0 ? (
             getActiveVisitors().map((visitor) => (
               <View key={visitor.id} style={styles.visitorItem}>
-                <Text style={styles.visitorName}>{visitor.name}</Text>
+                <Text style={styles.visitorName}>{visitor.visitorName}</Text>
                 <Text style={styles.visitorPhone}>{visitor.phoneNumber}</Text>
                 <Text style={styles.visitorRoom}>Cage {visitor.roomId}</Text>
                 <Text style={styles.visitorTime}>
@@ -1798,7 +1798,6 @@ export default function AdminDashboard() {
                 <Text style={styles.alertTitle}>Configured Animal Types</Text>
                 {animalTypes.map((animal) => (
                   <Text key={String(animal.animalID)} style={styles.alertItem}>
-                    {animal.animalID}
                     {animal.name}: {animal.minSafeTemperature}°C to{" "}
                     {animal.maxSafeTemperature}°C
                   </Text>

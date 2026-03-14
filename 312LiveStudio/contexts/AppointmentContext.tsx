@@ -61,9 +61,6 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
   const { activeBranch } = useBranch();
 
   //Check domain for zoo-specific behavior
-  const domainName = (
-    (globalThis as { domainName?: string }).domainName || ""
-  ).toLowerCase();
   const isZooDomain = domain === "zoo";
 
   useEffect(() => {

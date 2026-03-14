@@ -18,7 +18,7 @@ import { useDomain } from "@/contexts/DomainContext";
 
 const deriveDifficulty = (title: string) => {
   const normalized = title.toLowerCase(); //normalize appointment title for easier matching
-  if (/(surgery|critical-condition|complex|trauma|high)/.test(normalized)) {
+  if (/(surgery|critical-condition|complex|trauma|high|intensive therapy|nerosurgery)/.test(normalized)) {
     return "High";
   }
   if (/(assessment|procedure|follow-up|consultation|medium)/.test(normalized)) {
@@ -53,9 +53,6 @@ export default function ExpectedAppointments() {
   const { appointments, addAppointment, removeAppointment } = useAppointments();
   const { rooms } = useRooms();
   const { domain, theme } = useDomain();
-  const domainName = (
-    (globalThis as { domainName?: string }).domainName || ""
-  ).toLowerCase(); //for testing my zoo features, can be deleted once eddie adds the domain button on the log-in page
   const isZooDomain = domain === "zoo";
   const [modalVisible, setModalVisible] = useState(false);
   const [visitorIdOrName, setVisitorIdOrName] = useState("");

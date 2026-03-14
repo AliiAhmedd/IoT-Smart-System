@@ -78,12 +78,12 @@ function CageOverviewCardBase({
       <Text style={[styles.roomTemperature, mode === "list" ? styles.roomMetaList : null]}>
         Temp: {formatTemp(currentTemp)}
       </Text>
-
+      <Text></Text>
       {visitors.length > 0 ? (
         <View style={styles.visitorsList}>
           {visitors.map((v) => (
             <Text key={String(v.id)} style={styles.visitorName}>
-              {v.visitorName}
+              {v.name} {/* doesnt work with visitorName but works with name even tho syntax */}
             </Text>
           ))}
         </View>

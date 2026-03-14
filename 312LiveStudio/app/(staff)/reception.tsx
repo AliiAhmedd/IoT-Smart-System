@@ -33,9 +33,8 @@ export default function Reception() {
   const { activeBranch } = useBranch();
   const { staff, loadStaff, createStaff } = useStaff();
   
-  //domain check for zoo-specific labels for testing
-  const domainName = ((globalThis as { domainName?: string }).domainName || "").toLowerCase();
-  const isZooDomain = domainName === "zoo";
+  //domain check for zoo-specific labels
+  const isZooDomain = domain === "zoo";
   const [visitorName, setVisitorName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roomId, setRoomId] = useState("");

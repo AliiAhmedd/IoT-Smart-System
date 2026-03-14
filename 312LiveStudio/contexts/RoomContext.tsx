@@ -192,7 +192,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       name,
       maxCapacity,
       cells: cells,
-      animalTypeId,
+      animalTypeId: animalTypeId ? animalTypeId : null,
     };
     const updated = [...rooms, newRoom];
     await saveRooms(updated);
