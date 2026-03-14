@@ -164,16 +164,19 @@ export default function MapCreator() {
       return;
     }
 
-    if (!animalType && domain === "zoo") {
+/*     if (!animalType && domain === "zoo") {
       popupError("Please select an animal type");
       return;
-    }
+    } */
 
     const parsedAnimalCount = parseInt(animalCount);
-    if (isNaN(parsedAnimalCount) || parsedAnimalCount < 1) {
-      popupError("Please enter a valid animal quantity (minimum 1)");
-      return;
+    if(domain=="zoo" && animalType !=null){ // only if animal type is defined
+        if (isNaN(parsedAnimalCount) || parsedAnimalCount < 1) { 
+          popupError("Please enter a valid animal quantity (minimum 1)");
+          return;
+        }
     }
+
 
     if (
       rooms.some((r) => r.name.toLowerCase() === roomName.trim().toLowerCase())
@@ -192,7 +195,7 @@ export default function MapCreator() {
         roomName.trim(),
         capacity,
         Array.from(selected),
-        domain === "zoo" ? animalType.animalID : null,
+        domain === "zoo" ? animalType?.animalID ?? null : null,
       );
 
       if (domain === "zoo") {
@@ -200,8 +203,8 @@ export default function MapCreator() {
         setCageAnimalInfo((prev) => ({
           ...prev,
           [cageKey]: {
-            animalType: animalType.name,
-            count: parsedAnimalCount,
+            animalType: animalType?.name ?? "",
+            count: parsedAnimalCount??0,
           },
         }));
         setAnimalType(null);
@@ -215,7 +218,7 @@ export default function MapCreator() {
       setMaxCapacity("");
       setShowAddForm(false);
     } catch (error) {
-      popupError("Failed to add cage");
+      popupError(`Failed to add cage Error: ${error}`);
     }
   };
 
@@ -692,11 +695,11 @@ export default function MapCreator() {
                       </Text>
                       <Text style={styles.roomMeta}>Temp: --</Text>
                       <Text style={styles.roomMeta}>Cage ID: {room.id}</Text>
-                      {cageInfo ? (
+{/*                       {cageInfo ? (
                         <Text style={styles.roomMeta}>
                           Animal: {cageInfo.animalType} ({cageInfo.count})
                         </Text>
-                      ) : null}
+                      ) : null} */}
                       <Text style={styles.AlarmText}>
                         {isAlarmActive ? "ALARM TRIGGERED" : ""}
                       </Text>

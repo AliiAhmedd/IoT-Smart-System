@@ -45,13 +45,13 @@ export default function SignIn() {
         console.log("lastDomain", lastDomain);
         console.log("domain", domain);
 
-        if (lastDomain && lastDomain !== domain) {
+/*         if (lastDomain && lastDomain !== domain) {
           try {
-            const response = await fetch(`${SERVER_URL}/clear-database`, {
+             const response = await fetch(`${SERVER_URL}/clear-database`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ domain }),
-            });
+            }); 
 
             const data = await response.json();
 
@@ -61,7 +61,7 @@ export default function SignIn() {
           } catch (err) {
             console.error("Error clearing domain data:", err);
           }
-        }
+        } */
 
         // Save domain for next login
         await AsyncStorage.setItem("lastDomain", domain);
