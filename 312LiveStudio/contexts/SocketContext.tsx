@@ -178,12 +178,18 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
           break;
         case "ANIMAL_ESCAPED":
           console.log("Animal Escaped event received:", data);
-          const { currRoomID, assignedRoomID, animalType, roomName:currRoomName,closestStaff } = data;
+          const {
+            currRoomID,
+            assignedRoomID,
+            animalType,
+            roomName: currRoomName,
+            closestStaff,
+          } = data;
           const escapeAlert: LiveAlert = {
             id: `escape_${currRoomID}_${Date.now()}`,
             code: "ANIMAL ESCAPED",
             meaning: "An animal has escaped its enclosure",
-            description: `${animalType} escaped from its Enclosure ${assignedRoomID} and is now in ${currRoomName?currRoomName:currRoomID}`,
+            description: `${animalType} escaped from its Enclosure ${assignedRoomID} and is now in ${currRoomName ? currRoomName : currRoomID}`,
             roomId: String(currRoomID),
             roomName: currRoomName,
             timestamp: Date.now(),
@@ -194,7 +200,7 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
             roomID: String(currRoomID), // current room ID where the animal is now
             roomName: currRoomName, // new Current Room
             ts: Date.now(),
-            closestStaff : closestStaff ?? [], // normal - use []
+            closestStaff: closestStaff ?? [], // normal - use []
           };
           //setActiveAlarm(escapeAlert);
           setActiveAlarm(animalAlarm);
@@ -245,8 +251,16 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
             scope: "global",
           };
 
+          const bateryAlarm: Alarm = {
+            id: `alarm_${data.roomID}_${alertTs}`,
+            roomID: String(data.roomID ?? ""),
+            roomName: data.roomName,
+            ts: alertTs,
+            closestStaff: [],
+          };
+
+          setActiveAlarm(bateryAlarm);
           setLiveAlerts((prevAlerts) => [alertItem, ...prevAlerts]);
-          setActiveBatteryAlert(alertItem);
           break;
         }
         default:
