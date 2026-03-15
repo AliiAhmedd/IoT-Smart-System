@@ -299,21 +299,28 @@ export default function Reception() {
   };
 
   const handleCheckOut = async () => {
+    console.log("start checkout");
     if (!selectedVisitorId) {
       showAlert("Error", "Please select a visitor to check out");
       return;
     }
 
     try {
-      await checkOut(selectedVisitorId);
+      console.log("Starting check out for visitor ID:",selectedVisitorId);
+      await checkOut(parseInt(selectedVisitorId));
+      console.log("Checkout ok");
       // Reload visitor data to update room occupancy
-      await loadData();
+      //await loadData();
+      console.log("load fine no error");
       await refreshWorkingHours();
+      console.log("refresh work hrs no error");
       await loadRooms();
+      console.log("Load rooms okay");
       showAlert("Success", "Visitor checked out successfully");
       setSelectedVisitorId(null);
     } catch (error) {
       showAlert("Error", "Failed to check out visitor");
+      console.log("Check-out error:", error);
     }
   };
 
@@ -429,7 +436,7 @@ export default function Reception() {
                   `${SERVER_URL}/api/visitors/sync`,
                   {
                     visitors: activeVisitors.map((v) => ({
-                      name: v.name,
+                      name: v.visitorName,
                       phoneNumber: v.phoneNumber,
                       roomId: v.roomId,
                     })),

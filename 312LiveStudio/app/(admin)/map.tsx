@@ -263,7 +263,7 @@ export default function Map() {
         onClose={() => setShowHelp(false)}
         title="Instructions"
         lines={[
-          "To filter: press the cage you want to view",
+          `To filter: press the ${domain=="zoo" ?"cage" : domain=="hospital" ? "ward" : "room"} you want to view`,
           'To show all, select an empty cell or press "Reset Filter"',
         ]}
       />

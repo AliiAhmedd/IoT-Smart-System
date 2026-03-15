@@ -66,9 +66,18 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
           .catch(() => ({ data: [] })),
       ]);
 
-      const activeData = activeResponse.data.map((v: any) => ({
+/*       const activeData = activeResponse.data.map((v: any) => ({
         id: v.visitorID || v.id,
         name: v.name ,
+        phoneNumber: v.phoneNumber || "No Number Provided",
+        roomId: Number(v.currentRoomID) || Number(v.roomId) || 0,
+        appointmentId: v.appointmentId || v.appointmentID || undefined,
+        checkInTime: v.checkInTime ? new Date(v.checkInTime) : "N/A",
+      })); */
+      // TESTING
+        const activeData = activeResponse.data.map((v: any) => ({
+        id: v.visitorID || v.id,
+        visitorName: v.visitorName || v.name || "N/A" ,
         phoneNumber: v.phoneNumber || "No Number Provided",
         roomId: Number(v.currentRoomID) || Number(v.roomId) || 0,
         appointmentId: v.appointmentId || v.appointmentID || undefined,
@@ -169,11 +178,25 @@ const clearLogs = async () => {
     console.log("Active Visitors: ",activeVisitors);
     console.log("Visitor:",visitor);
     if (!visitor) return;
+    const payload = {
+      logId: visitor.id,
+      visitorId: visitorId,
+      name: visitor.visitorName,
+    };
+    const activeLog = visitorLogs.find(
+      (log) => log.visitorId === visitor.id && log.checkOutTime === null
+    );
 
+    if (!activeLog) {
+      console.error("No active log found for visitor");
+      return;
+    }
+    console.log("Checkout payload:", payload);
     try {
       await axios.post(`${SERVER_URL}/api/visitors/check-out`, {
-        logId: visitor.id,
-        visitorId: visitor.visitorId,
+        //logId: visitor.id,
+        logId:activeLog.id,
+        visitorId: visitor.id,
         name: visitor.visitorName,
       });
       console.log("[VIS Context] Checked Out - Post Completed");
