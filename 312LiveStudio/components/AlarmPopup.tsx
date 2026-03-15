@@ -2,7 +2,7 @@ import { useSocket } from "@/contexts/SocketContext";
 import { Modal, Pressable, Text, View } from "react-native";
 
 function AlarmPopup() {
-  const { activeAlarm,acknowledgeAlarm} = useSocket();
+  const { activeAlarm, acknowledgeAlarm } = useSocket();
 
   return (
     <Modal
@@ -34,17 +34,17 @@ function AlarmPopup() {
           </Text>
 
           <Text style={{ fontSize: 16, marginBottom: 16 }}>
-            Cage: <Text style={{ fontWeight: "700" }}>{activeAlarm?.roomID}</Text>
+            Cage:{" "}
+            <Text style={{ fontWeight: "700" }}>{activeAlarm?.roomID}</Text>
           </Text>
-          <Text style={{ fontSize: 16, marginBottom: 16 }}>
-            Closest Staff:
-          </Text>
-            {activeAlarm?.closestStaff.map((staff) => (
-              <Text
-                key={staff.staffID}
-                style={{ fontSize: 14, marginBottom: 8, marginLeft: 12 }}
-              >
-              - {staff.name} ({staff.staffType}) - {staff.distance.toFixed(2)} grids away.
+          <Text style={{ fontSize: 16, marginBottom: 16 }}>Closest Staff:</Text>
+          {activeAlarm?.closestStaff.map((staff) => (
+            <Text
+              key={staff.staffID}
+              style={{ fontSize: 14, marginBottom: 8, marginLeft: 12 }}
+            >
+              - {staff.name} ({staff.staffType}) - {staff.distance.toFixed(2)}{" "}
+              grids away.
             </Text>
           ))}
 
@@ -66,4 +66,6 @@ function AlarmPopup() {
     </Modal>
   );
 }
+import { useDomain } from "@/contexts/DomainContext";
 export default AlarmPopup;
+
