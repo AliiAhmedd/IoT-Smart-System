@@ -1,20 +1,29 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { User, UserRole } from '@/types/user';
-import { USERS } from '@/data/users';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { User, UserRole } from "@/types/user";
+import { USERS } from "@/data/users";
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signIn: (
+    email: string,
+    password: string,
+  ) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
   role: UserRole | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const STORAGE_KEY = '@auth_user';
+const STORAGE_KEY = "@auth_user";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -28,25 +37,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadSession = async () => {
     try {
       const savedUser = await AsyncStorage.getItem(STORAGE_KEY);
+
+      console.log("🔍 STORAGE_KEY:", STORAGE_KEY);
+      console.log("🔍 Loaded user from storage:", savedUser);
+
       if (savedUser) {
-        setUser(JSON.parse(savedUser));
+        const parsedUser = JSON.parse(savedUser);
+        console.log("✅ Parsed user:", parsedUser);
+        setUser(parsedUser);
+      } else {
+        console.log("❌ No user found in storage");
       }
     } catch (error) {
-      console.error('Error loading session:', error);
+      console.error("🚨 Error loading session:", error);
     } finally {
       setIsLoading(false);
     }
   };
-
-  const signIn = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const signIn = async (
+    email: string,
+    password: string,
+  ): Promise<{ success: boolean; error?: string }> => {
     try {
       // Find user by email and password
       const foundUser = USERS.find(
-        (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
+        (u) =>
+          u.email.toLowerCase() === email.toLowerCase() &&
+          u.password === password,
       );
 
       if (!foundUser) {
-        return { success: false, error: 'Invalid email or password' };
+        return { success: false, error: "Invalid email or password" };
       }
 
       const userToSave = { ...foundUser };
@@ -55,8 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return { success: true };
     } catch (error) {
-      console.error('Error signing in:', error);
-      return { success: false, error: 'An error occurred during sign in' };
+      console.error("Error signing in:", error);
+      return { success: false, error: "An error occurred during sign in" };
     }
   };
 
@@ -65,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       await AsyncStorage.removeItem(STORAGE_KEY);
     } catch (error) {
-      console.error('Error signing out:', error);
+      console.error("Error signing out:", error);
     }
   };
 
@@ -88,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 }

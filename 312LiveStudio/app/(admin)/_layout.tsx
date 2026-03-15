@@ -7,7 +7,7 @@ import "@/data/config";
 import { useDomain } from "@/contexts/DomainContext";
 
 export default function AdminLayout() {
-  const { isAuthenticated, role } = useAuth();
+  const { isAuthenticated, role, isLoading } = useAuth();
   const { domain } = useDomain();
   // const domainName = ((globalThis as { domainName?: string }).domainName || '').toLowerCase();
   const isZooDomain = domain === "zoo";
@@ -16,6 +16,9 @@ export default function AdminLayout() {
     tabBarButton: () => null,
   };
 
+  if (isLoading) {
+    return null;
+  }
   if (!isAuthenticated || role !== "admin") {
     return <Redirect href="/(auth)/signin" />;
   }
