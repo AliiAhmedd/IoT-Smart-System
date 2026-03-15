@@ -83,7 +83,7 @@ function CageOverviewCardBase({
         <View style={styles.visitorsList}>
           {visitors.map((v) => (
             <Text key={String(v.id)} style={styles.visitorName}>
-              {v.name} {/* doesnt work with visitorName but works with name even tho syntax */}
+              {v.visitorName} {/* doesnt work with visitorName but works with name even tho syntax */}
             </Text>
           ))}
         </View>
