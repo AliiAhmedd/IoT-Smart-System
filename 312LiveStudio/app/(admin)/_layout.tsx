@@ -19,6 +19,7 @@ export default function AdminLayout() {
   if (isLoading) {
     return null;
   }
+
   if (!isAuthenticated || role !== "admin") {
     return <Redirect href="/(auth)/signin" />;
   }
