@@ -1,5 +1,10 @@
+process.env.DB_KEY = process.env.DB_KEY || 'Group4IsTheBest';
+
 const WorkingHoursDAO = require('../backend/db/dao/WorkingHoursDAO');
 const AnimalTypeDAO = require('../backend/db/dao/AnimalTypeDAO');
+const MapDAO = require('../backend/db/dao/MapDAO');
+const WardDAO = require('../backend/db/dao/WardDAO');
+const BranchDAO = require('../backend/db/dao/BranchDAO');
 const { initializeDatabase, executeQuery, executeStatement } = require('../backend/db/db');
 
 async function workingHoursTest() {
@@ -127,6 +132,74 @@ async function animalTemperatureThresholdTests() {
   await executeStatement('DELETE FROM animal_types WHERE animalID IN (?, ?)', [animalType.animalID, penguinType.animalID]);
 }
 
+async function saveMapLayoutTests() {
+  process.env.DB_KEY = 'Group4IsTheBest';
+  await initializeDatabase();
+
+  const timestamp = Date.now();
+  const branchName = `Unit Test Branch ${timestamp}`;
+  const mapName = `Unit Test Map ${timestamp}`;
+
+  const roomsPayload = [
+    {
+      name: `North Ward ${timestamp}`,
+      maxCapacity: 4,
+      currentOccupancy: 1,
+      nurses: 2,
+      cells: [{ r: 0, c: 0 }, { r: 0, c: 1 }]
+    },
+    {
+      name: `South Ward ${timestamp}`,
+      maxCapacity: 6,
+      currentOccupancy: 2,
+      nurses: 1,
+      cells: [{ r: 1, c: 0 }, { r: 1, c: 1 }]
+    }
+  ];
+
+  await BranchDAO.addBranch(branchName);
+  const createdMap = await MapDAO.createMap({
+    mapName,
+    rows: 3,
+    columns: 3,
+    branchName
+  });
+
+  for (const room of roomsPayload) {
+    await WardDAO.createWard({
+      mapID: createdMap.mapID,
+      roomName: room.name,
+      position: JSON.stringify(room.cells),
+      maxOccupancy: room.maxCapacity,
+      currentOccupancy: room.currentOccupancy,
+      numberOfNurses: room.nurses,
+      animalTypeId: null
+    });
+  }
+
+  const savedMap = await MapDAO.getMapById(createdMap.mapID);
+  const savedRooms = await MapDAO.getWardsByMap(createdMap.mapID);
+
+  expect(savedMap).toBeDefined();
+  expect(savedMap.mapName).toBe(mapName);
+  expect(savedMap.rows).toBe(3);
+  expect(savedMap.columns).toBe(3);
+  expect(savedMap.branchName).toBe(branchName);
+
+  expect(savedRooms).toHaveLength(roomsPayload.length);
+
+  const firstSavedRoom = savedRooms.find((room) => room.roomName === roomsPayload[0].name);
+  expect(firstSavedRoom).toBeDefined();
+  expect(firstSavedRoom.maxOccupancy).toBe(roomsPayload[0].maxCapacity);
+  expect(firstSavedRoom.currentOccupancy).toBe(roomsPayload[0].currentOccupancy);
+  expect(firstSavedRoom.numberOfNurses).toBe(roomsPayload[0].nurses);
+  expect(JSON.parse(firstSavedRoom.position)).toEqual(roomsPayload[0].cells);
+
+  await executeStatement('DELETE FROM room WHERE mapID = ?', [createdMap.mapID]);
+  await executeStatement('DELETE FROM maps WHERE mapID = ?', [createdMap.mapID]);
+  await executeStatement('DELETE FROM branches WHERE name = ?', [branchName]);
+}
+
 // describe basically just wraps the tests together and gives a name to the test suite/report
 describe('WorkingHoursDAO Tests', () => {
   test('should successfully log working hours', async () => {
@@ -141,5 +214,11 @@ describe('WorkingHoursDAO Tests', () => {
 describe('AnimalTypeDAO - Temperature Threshold Tests', () => {
   test('should retrieve min/max temperature thresholds by animal ID via room', async () => {
     await animalTemperatureThresholdTests();
+  });
+});
+
+describe('Map Save Tests', () => {
+  test('should save a map and its rooms to the database', async () => {
+    await saveMapLayoutTests();
   });
 });

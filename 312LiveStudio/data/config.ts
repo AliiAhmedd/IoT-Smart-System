@@ -1,5 +1,5 @@
-// const IP = "172.20.10.2:3000";
-const IP = "10.32.41.98:3000";
+const IP = "10.50.27.102:3000";
+//const IP = "10.32.41.98:3000";
 const LOCAL_IP = `http://${IP}`;
 // 172.20.10.2 - harvey phone hotspot
 

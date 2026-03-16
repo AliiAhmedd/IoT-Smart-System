@@ -354,13 +354,13 @@ export default function MapCreator() {
             <Text style={styles.topPillText}>Heat Map</Text>
           </Pressable>
         </View> */}
-        <Text style={styles.topTitle}>
+{/*         <Text style={styles.topTitle}>
           {domain == "zoo"
             ? "Smart Zoo"
             : domain == "hospital"
               ? "Smart Hospital"
               : "Smart University"}
-        </Text>
+        </Text> */}
         <Pressable
           style={styles.branchChip}
           onPress={() => setBranchModalVisible(true)}
