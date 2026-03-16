@@ -393,21 +393,20 @@ export default function MapCreator() {
                   style={styles.gridInput}
                   placeholder="Enter Rows"
                   keyboardType="numeric"
-                  value={rows}
+                  value={draftRows} // setting draft rows for visual changes was rows
                   onChangeText={setDraftRows}
                   //editable={!hasExistingMap}
-                  defaultValue={rows}
+                  defaultValue={rows} // was rows
                   // editable={!hasExistingMap}
                 />
                 <TextInput
                   style={styles.gridInput}
                   placeholder="Enter Columns"
                   keyboardType="numeric"
-                  value={cols}
+                  value={draftCols}
                   onChangeText={setDraftCols}
                   //editable={!hasExistingMap}
                   defaultValue={cols}
-                  onChangeText={setDraftCols}
                   // editable={!hasExistingMap}
                 />
               </View>
@@ -415,8 +414,8 @@ export default function MapCreator() {
               {parseInt(rows) > 0 && parseInt(cols) > 0 ? (
                 <View style={styles.mapContainer}>
                   <GridMap
-                    rows={parseInt(rows) || 0}
-                    cols={parseInt(cols) || 0}
+                    rows={parseInt(draftRows) || 0} // was rows - swapped to draft rows so can edit
+                    cols={parseInt(draftCols) || 0} // was rows now draft rows so editable
                     cellSize={isWide ? 62 : 48}
                     saved={saved}
                     selected={selected}

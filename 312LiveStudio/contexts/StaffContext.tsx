@@ -95,7 +95,8 @@ export function StaffProvider({ children }: { children: React.ReactNode }) {
       });
     } catch (e) {
       setStaff(prev); // rollback
-      throw e;
+      console.log("Error on asign Role to Staff ID: ",staffID);
+      //throw e;
     }
   };
   const removeStaff = async (staffID: number) => {
